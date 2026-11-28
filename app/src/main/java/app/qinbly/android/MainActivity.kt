@@ -4532,10 +4532,25 @@ private fun QinblyFollowButton(
     large: Boolean = false,
     modifier: Modifier = Modifier,
     idleLabel: String = "Seguir",
-    thin: Boolean = false
+    thin: Boolean = false,
+    compact: Boolean = false
 ) {
     val accent = QinblyBrand.Accent
     val outline = if (tone == QinblyTone.Overlay) Color.White else accent
+    if (compact) {
+        // Versão pequena (visualizador de vídeos): o botão padrão do Material tem altura mínima de 48dp; esta fica com 25dp.
+        val compactShape = RoundedCornerShape(10.dp)
+        Box(
+            modifier.height(25.dp).widthIn(min = 43.dp).clip(compactShape)
+                .then(if (following) Modifier.border(1.dp, outline, compactShape) else Modifier.background(qinblyAccentBrushH(1f)))
+                .clickable(enabled = !busy, onClick = onClick)
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (following) outline else Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        return
+    }
     val sizing = if (large) modifier.height(34.dp) else modifier.height(32.dp).widthIn(min = 84.dp)
     val shape = RoundedCornerShape(if (large) 10.dp else 18.dp)
     val label: @Composable () -> Unit = {
@@ -4780,7 +4795,8 @@ private fun QinblyVideoPager(
                             following = QinblyEngagement.isFollowing(prefs, post.username, post.isFollowing),
                             busy = QinblyEngagement.isFollowBusy(post.username),
                             onClick = { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) },
-                            tone = QinblyTone.Overlay
+                            tone = QinblyTone.Overlay,
+                            compact = true
                         )
                     }
                 }
