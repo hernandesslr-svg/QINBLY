@@ -16863,7 +16863,7 @@ private fun QinblyPeopleToFollowStrip(feed: List<QinblyApi.PostSummary>, prefs: 
                         following = QinblyEngagement.isFollowing(prefs, person.username, person.isFollowing),
                         busy = QinblyEngagement.isFollowBusy(person.username),
                         onClick = { QinblyEngagement.toggleFollow(prefs, person.username, person.authorId, person.displayName, onNotice) },
-                        modifier = Modifier.fillMaxWidth()
+                        compact = true
                     )
                 }
             }
