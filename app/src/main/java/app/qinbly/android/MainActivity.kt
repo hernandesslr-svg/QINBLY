@@ -16510,9 +16510,7 @@ private fun QinblyVideoSideButtons(post: QinblyApi.PostSummary, prefs: android.c
         QinblyVideoSideItem(if (saved) "Remover dos salvos" else "Salvar publicação", "Salvar", { QinblyEngagement.toggleSaved(prefs, post, onNotice) }) { c ->
             Icon(Icons.Default.Bookmark, contentDescription = null, tint = if (saved && c != Color.Black) Color(0xFFFFD54F) else c, modifier = Modifier.size(35.dp))
         }
-        QinblyVideoSideItem("Enviar publicação", "Enviar", onShare) { c ->
-            androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 32.dp) { RoundedPaperPlaneIcon(tint = c) }
-        }
+        QinblyVideoSideItem("Enviar publicação", "Enviar", onShare) { c -> QinblyShareArrowIcon(tint = c, iconSize = 35.dp * 0.95f) }
     }
 }
 
