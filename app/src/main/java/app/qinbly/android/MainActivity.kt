@@ -4579,7 +4579,8 @@ private fun QinblyCardFollow(post: QinblyApi.PostSummary, prefs: android.content
         QinblyFollowButton(
             following = following,
             busy = QinblyEngagement.isFollowBusy(post.username),
-            onClick = { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
+            onClick = { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) },
+            compact = true
         )
         Spacer(Modifier.width(3.dp))
     }
@@ -4605,12 +4606,12 @@ private fun QinblyFollowButton(
         val compactShape = RoundedCornerShape(10.dp)
         Box(
             modifier.height(25.dp).widthIn(min = 43.dp).clip(compactShape)
-                .then(if (following) Modifier.border(1.dp, outline, compactShape) else Modifier.background(qinblyAccentBrushH(1f)))
+                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(qinblyAccentBrushH(1f)))
                 .clickable(enabled = !busy, onClick = onClick)
                 .padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (following) outline else Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) Color.White else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         return
     }
@@ -9444,7 +9445,8 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                 QinblyFollowButton(
                     following = QinblyEngagement.isFollowing(prefs, person.username, person.isFollowing),
                     busy = QinblyEngagement.isFollowBusy(person.username),
-                    onClick = { QinblyEngagement.toggleFollow(prefs, person.username, person.authorId, person.displayName, onNotice) }
+                    onClick = { QinblyEngagement.toggleFollow(prefs, person.username, person.authorId, person.displayName, onNotice) },
+                    compact = true
                 )
             }
         }
