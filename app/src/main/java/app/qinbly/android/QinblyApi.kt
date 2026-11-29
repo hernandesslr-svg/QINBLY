@@ -865,11 +865,11 @@ object QinblyApi {
     private const val STORAGE_PUBLIC = "https://qinbly.pages.dev/storage/v1/object/public/post-media/"
     private fun pubUrl(path: String?): String = if (path.isNullOrBlank()) "" else if (path.startsWith("http")) path else STORAGE_PUBLIC + path
     internal fun publicMediaUrl(path: String?): String = pubUrl(path)
-    internal fun isCollabCaption(caption: String) = caption.startsWith("qinbly:collab:")
+    internal fun isCollabCaption(caption: String) = false
 
     fun getStoryTray(token: String): List<TrayEntry> {
         val base = getStoryTrayBase(token)
-        return try { withCollab(token, base) } catch (_: Exception) { base }
+        return base
     }
 
     /** Junta à bandeja os stories coletivos que chegam até você por quem você segue ter respondido, e as bolinhas de quem já respondeu. */

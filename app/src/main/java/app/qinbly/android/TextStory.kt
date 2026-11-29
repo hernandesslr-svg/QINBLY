@@ -91,7 +91,7 @@ internal fun qinblyParseTextStory(caption: String): QinblyTextStory? {
     val nl = caption.indexOf('\n')
     val head = (if (nl >= 0) caption.substring(0, nl) else caption).split(":")
     if (head.size < 5) return null
-    return QinblyTextStory(head[2].toIntOrNull() ?: 0, head[3].toIntOrNull() ?: 0, head[4].toIntOrNull() ?: 1, if (nl >= 0) caption.substring(nl + 1) else "", collab, head.getOrNull(5)?.toIntOrNull() ?: 0, head.getOrNull(6)?.toIntOrNull() ?: 0)
+    return QinblyTextStory(head[2].toIntOrNull() ?: 0, head[3].toIntOrNull() ?: 0, head[4].toIntOrNull() ?: 1, if (nl >= 0) caption.substring(nl + 1) else "", false, head.getOrNull(5)?.toIntOrNull() ?: 0, head.getOrNull(6)?.toIntOrNull() ?: 0)
 }
 
 private fun textSizeFor(len: Int): Int = when { len < 40 -> 32; len < 100 -> 26; len < 220 -> 21; len < 450 -> 18; len < 900 -> 16; else -> 14 }

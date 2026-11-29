@@ -181,11 +181,6 @@ internal fun QinblyStoryMenu(
                 }
             }
         }
-        "collab" -> QinblyContributeFlow(
-            storyId = "", newCollab = true, onNotice = onNotice,
-            onCamera = { qinblyStartCollabStory(); onDismiss(); onAddStory() },
-            onDone = { onChanged(); onDismiss() }, onDismiss = { step = "menu" }
-        )
         "music" -> QinblyMusicPicker(
             onPick = { m ->
                 val token = prefs.getString("token", null)
@@ -314,8 +309,6 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
         mutableStateListOf<QinblyApi.StoryItem>().apply {
             entry.stories.forEach { st ->
                 add(st)
-                // Story coletivo: depois do tema e das respostas vem a página final com o botão Participar.
-                if (QinblyApi.isCollabCaption(st.caption)) add(st.copy(id = st.id + "#invite", page = "invite", parentId = st.id))
             }
         }
     }
@@ -346,13 +339,6 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                 page = "contrib", contribId = c.id, authorName = c.displayName.ifBlank { c.username }, authorUsername = c.username, authorAvatar = c.avatarUrl, authorMine = c.mine, parentId = storyId)
         })
         if (curId != null) { val ni = items.indexOfFirst { it.id == curId }; if (ni >= 0) index = ni }
-    }
-    LaunchedEffect(entry.username, reloadContribs) {
-        if (token.isNullOrBlank()) return@LaunchedEffect
-        for (st in entry.stories.filter { QinblyApi.isCollabCaption(it.caption) }) {
-            val list = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getContributions(token, st.id) } } catch (_: Exception) { continue }
-            applyContribs(st.id, list)
-        }
     }
     if (items.isEmpty()) { LaunchedEffect(Unit) { onDismiss() }; return }
     val current = items[index.coerceIn(0, items.lastIndex)]
@@ -558,10 +544,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                     Text(qinblyDisplayCaption(current.caption), color = Color.White, fontSize = 16.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x88000000)).padding(horizontal = 12.dp, vertical = 8.dp))
                 }
                 val isCollab = QinblyApi.isCollabCaption(current.caption)
-                if (current.page == "invite") {
-                    Text("Participar", color = Color(0xFF26215C), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White).clickable { contribTarget = current.parentId }.padding(vertical = 15.dp))
-                } else if (current.page == "story" && !isCollab) {
+                if (current.page == "story" && !isCollab) {
                     // Sem comentários no story: quem vê só envia mensagem (texto) no privado da pessoa.
                     if (!entry.mine) QinblyStoryMessageBar(entry.username, Color(0x66000000), Color(0xCCFFFFFF), onNotice,
                         onSent = { focusManager.clearFocus() }, onFocus = { replying = it }, liked = liked, onLike = { toggleLike() })
@@ -591,16 +574,6 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
             }
         }
     }
-
-    if (contribTarget.isNotBlank()) {
-        QinblyContributeFlow(
-            storyId = contribTarget, onNotice = onNotice,
-            onCamera = { val sid = contribTarget; contribTarget = ""; onCamera(sid); onDismiss() },
-            onDone = { contribTarget = ""; reloadContribs++ },
-            onDismiss = { contribTarget = "" }
-        )
-    }
-
 
     if (showViewers) QinblyStorySummary(current.id, current.createdAt, accent, { showViewers = false }, onNotice, onOpenProfile = { u -> showViewers = false; onOpenProfile(u, index) })
 

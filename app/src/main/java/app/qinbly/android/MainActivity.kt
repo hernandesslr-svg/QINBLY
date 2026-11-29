@@ -13245,7 +13245,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             sourceUri = null; selectedUri = null; bakedUri = null
             editorText = ""; editorTextEditing = false; editorTextDx = 0f; editorTextDy = 0f; editorStickers.clear(); editorSelSticker = null; editorTextScale = 1f; editorTextSelected = false; editorWordColors.clear(); editorSelWord = -1
             editorStrokes.clear(); editorStrokeMeta.clear(); editorRedo.clear()
-            showCollabGallery = true
+            onCameraCancelled()
         } else if (initialMode == "gallery") returnToGallery()
         else {
             publishSettings = false
@@ -13274,20 +13274,6 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     BackHandler(enabled = showComposer && !publishSettings && (editorTool == "Ajustar" || editorTool == "Stickers" || editorTool == "Desenho" || editorTool == "Texto" || editorTool == "HDR")) {
         if (editorTextEditing) editorTextEditing = false else editorTool = "Filtros"
     }
-    if (showCollabGallery) QinblyContributeFlow(
-        storyId = QinblyComposeSeed.contribTo, newCollab = QinblyComposeSeed.collabNew, onNotice = onNotice,
-        onCamera = { if (QinblyComposeSeed.pickedUri != null) applyPicked() else showCollabGallery = false },
-        onDone = {
-            showCollabGallery = false
-            QinblyComposeSeed.story = false; QinblyComposeSeed.contribTo = ""; QinblyComposeSeed.collabNew = false; QinblyComposeSeed.fromGallery = false
-            onCameraCancelled()
-        },
-        onDismiss = {
-            showCollabGallery = false
-            QinblyComposeSeed.story = false; QinblyComposeSeed.contribTo = ""; QinblyComposeSeed.collabNew = false; QinblyComposeSeed.fromGallery = false
-            onCameraCancelled()
-        }
-    )
     LaunchedEffect(initialMode) {
         if (initialMode == "gallery") openQinblyGallery()
     }
