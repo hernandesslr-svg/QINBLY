@@ -208,7 +208,8 @@ private object QinblyVoicePlayback {
 
 /** Balão de mensagem de voz: play/pausa, ondas com progresso e duração. */
 @Composable
-internal fun QinblyAudioBubble(url: String, seconds: Int, accent: Color, own: Boolean, textColor: Color) {
+internal fun QinblyAudioBubble(url: String, seconds: Int, accent: Color, own: Boolean, textColor: Color, messageId: String = "") {
+    val audioContext = androidx.compose.ui.platform.LocalContext.current
     var playing by remember(url) { mutableStateOf(false) }
     var progress by remember(url) { mutableFloatStateOf(0f) }
     var failed by remember(url) { mutableStateOf(false) }
@@ -251,6 +252,11 @@ internal fun QinblyAudioBubble(url: String, seconds: Int, accent: Color, own: Bo
             Modifier.size(38.dp).clip(CircleShape).background(circleColor).clickable {
                 if (playing) { stop(); return@clickable }
                 QinblyVoicePlayback.stopCurrent?.invoke()
+                // Quem recebe o áudio e dá o play avisa o servidor (vira o "Ouvido" na tela Sobre a mensagem da outra pessoa).
+                if (!own && messageId.isNotBlank()) {
+                    val tk = audioContext.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount().getString("token", null)
+                    if (!tk.isNullOrBlank()) Thread { QinblyApi.markAudioPlayed(tk, messageId) }.start()
+                }
                 try {
                     var p = player[0]
                     if (p == null) {

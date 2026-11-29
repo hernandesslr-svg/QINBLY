@@ -239,9 +239,14 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       const rows = (await rest(`communities?select=*&order=created_at.desc&limit=100`)) || [];
       const members = rows.length ? (await rest(`community_members?community_id=in.(${inList(rows.map((r: any) => r.id))})&select=community_id,user_id,role`)) || [] : [];
       const owners = await profilesByIds(rows.map((r: any) => r.owner_id));
-      let list = rows.map((c: any) => communityDto(c, members, owners.get(c.owner_id)));
+      // Última mensagem de cada comunidade (para a lista).
+      const lastMsgs = rows.length ? (await rest(`community_messages?community_id=in.(${inList(rows.map((r: any) => r.id))})&select=community_id,body,created_at&order=created_at.desc&limit=400`)) || [] : [];
+      const lastBy = new Map<string, any>();
+      for (const m of lastMsgs) if (!lastBy.has(m.community_id)) lastBy.set(m.community_id, m);
+      let list = rows.map((c: any) => ({ ...communityDto(c, members, owners.get(c.owner_id)), lastMessage: lastBy.has(c.id) ? previewOf(String(lastBy.get(c.id).body || "")) : "", lastAt: lastBy.get(c.id)?.created_at || "" }));
       if (filter === "mine") list = list.filter((c: any) => c.joined);
-      else if (filter === "discover") list = list.filter((c: any) => !c.joined);
+      // Descobrir mostra todas as comunidades (inclusive as suas).
+
       else if (filter === "trending") list = list.sort((a: any, b: any) => b.members - a.members);
       return list;
     };
@@ -746,10 +751,34 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       const blocks = new Set(blockList);
       const latest = new Map<string, any>();
       for (const m of rows || []) { const peer = m.sender_id === id ? m.recipient_id : m.sender_id; if (!blocks.has(peer) && !latest.has(peer)) latest.set(peer, m); }
+      // Solicitação = pessoa sem ligação com você (nem você segue, nem ela te segue) e para quem você nunca escreveu.
+      const [followingNow, followerRows] = await Promise.all([myFollowing(), rest(`follows?following_id=eq.${id}&select=follower_id`)]);
+      const connected = new Set<string>([...followingNow, ...((followerRows || []).map((r: any) => r.follower_id))]);
+      const iSentTo = new Set<string>((rows || []).filter((m: any) => m.sender_id === id).map((m: any) => m.recipient_id));
       const profiles = await profilesByIds([...latest.keys()]);
       const unreadCounts = new Map<string, number>();
       for (const m of unread || []) unreadCounts.set(m.sender_id, (unreadCounts.get(m.sender_id) || 0) + 1);
-      return reply({ conversations: [...latest.entries()].map(([pid, m]) => { const p = profiles.get(pid) || {}; return { username: p.username || "", displayName: p.display_name || "", avatarUrl: pub(p.avatar_path), body: previewOf(m.body), createdAt: m.created_at, unreadCount: unreadCounts.get(pid) || 0 }; }) });
+      return reply({ conversations: [...latest.entries()].map(([pid, m]) => { const p = profiles.get(pid) || {}; return { username: p.username || "", displayName: p.display_name || "", avatarUrl: pub(p.avatar_path), body: previewOf(m.body), createdAt: m.created_at, unreadCount: unreadCounts.get(pid) || 0, request: !connected.has(pid) && !iSentTo.has(pid) }; }) });
+    }
+    const playedM = path.match(/^\/api\/message-played\/([0-9a-f-]{36})$/i);
+    if (playedM && method === "POST") {
+      const id = need();
+      const m = (await rest(`messages?id=eq.${playedM[1]}&recipient_id=eq.${id}&select=id,body`))?.[0];
+      if (m && String(m.body || "").startsWith("qinbly:audio:")) {
+        await env.DB.exec("CREATE TABLE IF NOT EXISTS message_audio_plays (message_id TEXT NOT NULL, user_id TEXT NOT NULL, played_at TEXT NOT NULL, PRIMARY KEY (message_id, user_id))");
+        await env.DB.prepare("INSERT OR IGNORE INTO message_audio_plays (message_id, user_id, played_at) VALUES (?, ?, ?)").bind(m.id, id, new Date().toISOString()).run();
+      }
+      return reply({ ok: true });
+    }
+    if (method === "GET" && path === "/api/message-privacy") {
+      const row = (await env.DB.prepare("SELECT who FROM message_privacy WHERE user_id = ?").bind(need()).first()) as any;
+      return reply({ who: row?.who || "all" });
+    }
+    if (method === "PUT" && path === "/api/message-privacy") {
+      const id = need();
+      const who = body.who === "connected" ? "connected" : "all";
+      await env.DB.prepare("INSERT INTO message_privacy (user_id, who) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET who = excluded.who").bind(id, who).run();
+      return reply({ who });
     }
     const msg = path.match(/^\/api\/messages\/([^/]+)$/);
     if (msg) {
@@ -758,17 +787,30 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       const peer = (await rest(`profiles?username=eq.${encodeURIComponent(peerName)}&select=id`))?.[0];
       if (!peer) return method === "GET" ? reply({ messages: [] }) : reply({ error: "Perfil não encontrado." }, 404);
       if (method === "GET") {
-        const [, rows] = await Promise.all([
-          rest(`messages?sender_id=eq.${peer.id}&recipient_id=eq.${id}&read_at=is.null`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ read_at: new Date().toISOString() }) }),
-          rest(`messages?or=(and(sender_id.eq.${id},recipient_id.eq.${peer.id}),and(sender_id.eq.${peer.id},recipient_id.eq.${id}))&select=*&order=created_at.asc&limit=500`),
-        ]);
+        // Marca como lidas ANTES de listar, para a lista já vir com a hora do "visto". Em solicitação (peek=1) não marca: quem mandou não recebe "visto".
+        if (url.searchParams.get("peek") !== "1") await rest(`messages?sender_id=eq.${peer.id}&recipient_id=eq.${id}&read_at=is.null`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ read_at: new Date().toISOString() }) });
+        const rows = await rest(`messages?or=(and(sender_id.eq.${id},recipient_id.eq.${peer.id}),and(sender_id.eq.${peer.id},recipient_id.eq.${id}))&select=*&order=created_at.asc&limit=500`);
         const dec = await decodeMarks(rows || []);
-        return reply({ messages: (rows || []).map((m: any) => ({ id: m.id, senderId: m.sender_id, createdAt: m.created_at, ...dec(m) })) });
+        // Hora em que cada áudio foi ouvido pela outra pessoa (tabela criada na primeira vez).
+        const plays = new Map<string, string>();
+        try {
+          await env.DB.exec("CREATE TABLE IF NOT EXISTS message_audio_plays (message_id TEXT NOT NULL, user_id TEXT NOT NULL, played_at TEXT NOT NULL, PRIMARY KEY (message_id, user_id))");
+          const audioIds = (rows || []).filter((m: any) => String(m.body || "").startsWith("qinbly:audio:") && /^[0-9a-f-]{36}$/i.test(String(m.id))).map((m: any) => `'${m.id}'`);
+          if (audioIds.length) for (const r of (((await env.DB.prepare(`SELECT message_id, played_at FROM message_audio_plays WHERE message_id IN (${audioIds.join(",")})`).all()).results || []) as any[])) plays.set(r.message_id, r.played_at);
+        } catch { /* sem a tabela de áudios ouvidos, a lista segue normal */ }
+        return reply({ messages: (rows || []).map((m: any) => ({ id: m.id, senderId: m.sender_id, createdAt: m.created_at, readAt: m.read_at || "", audioPlayedAt: plays.get(m.id) || "", ...dec(m) })) });
       }
       if (method === "POST") {
         const text = String(body.body || "").trim();
         if (!text || text.length > 10000) return reply({ error: "A mensagem precisa ter entre 1 e 10000 caracteres." }, 400);
         if (peer.id === id) return reply({ error: "Você não pode enviar mensagem para sua própria conta." }, 400);
+        // "Quem pode te enviar mensagem": se a pessoa só aceita quem tem ligação com ela, quem não tem ligação (e nunca recebeu resposta dela) não envia.
+        const priv = (await env.DB.prepare("SELECT who FROM message_privacy WHERE user_id = ?").bind(peer.id).first()) as any;
+        if (priv?.who === "connected") {
+          const rel = (await rest(`follows?or=(and(follower_id.eq.${id},following_id.eq.${peer.id}),and(follower_id.eq.${peer.id},following_id.eq.${id}))&select=follower_id&limit=1`)) || [];
+          const theyWrote = (await rest(`messages?sender_id=eq.${peer.id}&recipient_id=eq.${id}&select=id&limit=1`)) || [];
+          if (!rel.length && !theyWrote.length) return reply({ error: "Esta pessoa só recebe mensagens de quem tem ligação com ela." }, 403);
+        }
         const row = (await ins("messages", { sender_id: id, recipient_id: peer.id, body: text }))?.[0];
         const dec = await decodeMarks([row]);
         return reply({ message: { id: row.id, senderId: row.sender_id, createdAt: row.created_at, ...dec(row) } }, 201);
@@ -823,12 +865,12 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       const entries = ids.map((uid) => {
         const p = profiles.get(uid); if (!p) return null;
         const mine = (stories || []).filter((s: any) => s.user_id === uid).map((s: any) => ({
-          id: s.id, mediaUrl: pub(s.media_path), mediaType: s.media_type, caption: s.caption || "", createdAt: s.created_at,
+          id: s.id, mediaUrl: pub(s.media_path), mediaType: s.media_type, caption: s.caption || "", createdAt: s.created_at, audience: s.audience || "all",
           seen: (views || []).some((v: any) => v.story_id === s.id && v.viewer_id === id), views: (views || []).filter((v: any) => v.story_id === s.id).length,
         }));
         const note = (notes || []).find((n: any) => n.user_id === uid);
         if (uid !== id && !mine.length && !note) return null;
-        return { username: p.username, displayName: p.display_name || "", avatarUrl: pub(p.avatar_path), mine: uid === id, note: note ? { body: note.body } : null, stories: mine, hasUnseen: mine.some((s: any) => !s.seen && uid !== id) };
+        return { username: p.username, displayName: p.display_name || "", avatarUrl: pub(p.avatar_path), mine: uid === id, note: note ? { body: note.body } : null, stories: mine, hasUnseen: mine.some((s: any) => !s.seen && uid !== id), favorite: uid !== id && mine.some((s: any) => s.audience === "favorites") };
       }).filter(Boolean) as any[];
       entries.sort((a, b) => (a.mine ? -1 : 0) - (b.mine ? -1 : 0) || Number(b.hasUnseen) - Number(a.hasUnseen));
       return reply({ tray: entries });
@@ -857,6 +899,23 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
         const profiles = await profilesByIds((rows || []).map((r: any) => r.viewer_id));
         return reply({ viewers: (rows || []).map((r: any) => { const p = profiles.get(r.viewer_id) || {}; return { username: p.username || "", displayName: p.display_name || "", avatarUrl: pub(p.avatar_path), viewedAt: r.viewed_at }; }) });
       }
+    }
+    // ---------- Favoritos (pessoas escolhidas; story "Favoritos" só elas veem) ----------
+    if (method === "GET" && path === "/api/favorites") {
+      const id = need();
+      const rows = ((await env.DB.prepare("SELECT favorite_id FROM favorite_people WHERE owner_id = ? ORDER BY created_at DESC").bind(id).all()) as any).results || [];
+      const profiles = await profilesByIds(rows.map((r: any) => r.favorite_id));
+      return reply({ favorites: rows.map((r: any) => { const p = profiles.get(r.favorite_id) || {}; return { username: p.username || "", displayName: p.display_name || "", avatarUrl: pub(p.avatar_path) }; }).filter((f: any) => f.username) });
+    }
+    const favM = path.match(/^\/api\/favorites\/([^/]+)$/);
+    if (favM && (method === "POST" || method === "DELETE")) {
+      const id = need();
+      const target = (await rest(`profiles?username=eq.${encodeURIComponent(decodeURIComponent(favM[1]).toLowerCase())}&select=id`))?.[0];
+      if (!target) return reply({ error: "Pessoa não encontrada." }, 404);
+      if (target.id === id) return reply({ error: "Você não pode se adicionar." }, 400);
+      if (method === "POST") await env.DB.prepare("INSERT OR IGNORE INTO favorite_people (owner_id, favorite_id) VALUES (?, ?)").bind(id, target.id).run();
+      else await env.DB.prepare("DELETE FROM favorite_people WHERE owner_id = ? AND favorite_id = ?").bind(id, target.id).run();
+      return reply({ ok: true });
     }
     if (method === "POST" && path === "/api/notes") {
       const id = need();

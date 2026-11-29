@@ -37,6 +37,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.window.DialogProperties
 
 /**
@@ -103,56 +110,79 @@ private fun QinblyPhotoPickerDialog(
     }
     if (showCamera) QinblyCameraCapture(onResult = { u -> showCamera = false; onDone(listOf(u)) }, onDismiss = { showCamera = false })
 
+    var dragY by remember { mutableFloatStateOf(0f) }
+    val dragAnim = androidx.compose.animation.core.animateFloatAsState(dragY, label = "sheetDrag")
     QinblyDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         lift = false
     ) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF171719)).statusBarsPadding().padding(bottom = qinblyNavBarPadding())) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable { onClose() }, contentAlignment = Alignment.Center) { QinblyCloseIcon(Color.White, 22.dp) }
-                Text(if (multi && selected.isNotEmpty()) "${selected.size} selecionada(s)" else "Escolher foto", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
-                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
-                if (multi) Text("Pronto", color = if (selected.isEmpty()) Color(0x66FFFFFF) else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected.isEmpty()) Color(0x22FFFFFF) else QinblyBrand.Accent)
-                        .clickable(enabled = selected.isNotEmpty()) { onDone(selected.toList()) }.padding(horizontal = 18.dp, vertical = 9.dp))
-            }
-            LazyVerticalGrid(GridCells.Fixed(3), modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                // A câmera é sempre a primeira célula.
-                item {
-                    Box(Modifier.aspectRatio(1f).background(Color(0xFF262628)).clickable {
-                        if (onCamera != null) { onCameraHandled(); onCamera() } else showCamera = true
-                    }, contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            QinblyIconOf(QinblyIcon.PhotoCamera, Color.White, 30.dp)
-                            Text("Câmera", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+        // Painel cinza fininho que sobe de baixo, com uma risquinha no topo; fecha arrastando para baixo (ou tocando fora).
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+                .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { onClose() },
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Column(
+                Modifier.fillMaxWidth().fillMaxHeight(0.82f).offset { androidx.compose.ui.unit.IntOffset(0, dragAnim.value.toInt().coerceAtLeast(0)) }
+                    .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(Color(0xFF2A2A2E))
+                    .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { }
+                    .padding(bottom = qinblyNavBarPadding())
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { _, dy -> dragY = (dragY + dy).coerceAtLeast(0f) },
+                            onDragEnd = { if (dragY > 160f) onClose() else dragY = 0f },
+                            onDragCancel = { dragY = 0f }
+                        )
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(Modifier.padding(top = 8.dp).width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x66FFFFFF)))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (multi && selected.isNotEmpty()) "${selected.size} selecionada(s)" else "Escolher foto", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp,
+                            modifier = Modifier.weight(1f))
+                        if (multi) Text("Pronto", color = if (selected.isEmpty()) Color(0x66FFFFFF) else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected.isEmpty()) Color(0x22FFFFFF) else QinblyBrand.Accent)
+                                .clickable(enabled = selected.isNotEmpty()) { onDone(selected.toList()) }.padding(horizontal = 18.dp, vertical = 8.dp))
+                    }
+                }
+                LazyVerticalGrid(GridCells.Fixed(3), modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    // A câmera é sempre a primeira célula.
+                    item {
+                        Box(Modifier.aspectRatio(1f).background(Color(0xFF343438)).clickable {
+                            if (onCamera != null) { onCameraHandled(); onCamera() } else showCamera = true
+                        }, contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                QinblyIconOf(QinblyIcon.PhotoCamera, Color.White, 30.dp)
+                                Text("Câmera", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                    }
+                    items(items, key = { it.uri.toString() }) { g ->
+                        val idx = selected.indexOf(g.uri)
+                        Box(Modifier.aspectRatio(1f).clickable {
+                            if (!multi) onDone(listOf(g.uri))
+                            else if (idx >= 0) selected.remove(g.uri) else if (selected.size < max) selected.add(g.uri)
+                        }) {
+                            MediaThumb(g.uri, false, Modifier.fillMaxSize())
+                            if (multi) Box(
+                                Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape)
+                                    .background(if (idx >= 0) QinblyBrand.Accent else Color(0x66000000)),
+                                contentAlignment = Alignment.Center
+                            ) { if (idx >= 0) Text("${idx + 1}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                        }
+                    }
+                    if (!granted) item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Permita o acesso às suas fotos para escolher daqui.", color = Color(0xFFF2F4F8), fontSize = 16.sp)
+                            Text("Permitir acesso", color = Color.White, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(QinblyBrand.Accent).clickable { permissionLauncher.launch(perms) }.padding(horizontal = 20.dp, vertical = 10.dp))
                         }
                     }
                 }
-                items(items, key = { it.uri.toString() }) { g ->
-                    val idx = selected.indexOf(g.uri)
-                    Box(Modifier.aspectRatio(1f).clickable {
-                        if (!multi) onDone(listOf(g.uri))
-                        else if (idx >= 0) selected.remove(g.uri) else if (selected.size < max) selected.add(g.uri)
-                    }) {
-                        MediaThumb(g.uri, false, Modifier.fillMaxSize())
-                        if (multi) Box(
-                            Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape)
-                                .background(if (idx >= 0) QinblyBrand.Accent else Color(0x66000000)),
-                            contentAlignment = Alignment.Center
-                        ) { if (idx >= 0) Text("${idx + 1}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-                    }
-                }
-                if (!granted) item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Permita o acesso às suas fotos para escolher daqui.", color = Color(0xFFF2F4F8), fontSize = 16.sp)
-                        Text("Permitir acesso", color = Color.White, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(QinblyBrand.Accent).clickable { permissionLauncher.launch(perms) }.padding(horizontal = 20.dp, vertical = 10.dp))
-                    }
-                }
             }
-            Text("Ver todas as fotos", color = QinblyBrand.AccentLight, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
-                modifier = Modifier.fillMaxWidth().clickable { openSystem() }.padding(vertical = 14.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

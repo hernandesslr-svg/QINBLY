@@ -68,3 +68,34 @@ internal fun qinblyReencodeVideo(context: Context, video: Uri, speed: Float, sou
         onResult(null, "Não foi possível aplicar velocidade e som: " + (e.localizedMessage ?: "tente novamente"))
     }
 }
+
+/** Duração do vídeo em milissegundos (0 se não der para ler). Pode ser chamada fora da thread principal. */
+internal fun qinblyVideoDurationMs(context: Context, video: Uri): Long = try {
+    val retriever = MediaMetadataRetriever()
+    retriever.setDataSource(context, video)
+    val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+    retriever.release()
+    ms
+} catch (_: Exception) { 0L }
+
+/** Corta o pedaço [startMs, endMs] do vídeo e grava um MP4 novo. Chamar na thread principal; o resultado volta nela. */
+internal fun qinblyTrimVideo(context: Context, video: Uri, startMs: Long, endMs: Long, onResult: (Uri?, String) -> Unit) {
+    try {
+        val out = File(context.cacheDir, "qinbly-video-corte-${System.currentTimeMillis()}.mp4")
+        val clip = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(startMs).setEndPositionMs(endMs).build()
+        val item = EditedMediaItem.Builder(MediaItem.Builder().setUri(video).setClippingConfiguration(clip).build()).build()
+        val composition = Composition.Builder(EditedMediaItemSequence.Builder().addItem(item).build()).build()
+        val transformer = Transformer.Builder(context)
+            .setVideoMimeType(MimeTypes.VIDEO_H264)
+            .addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) { onResult(Uri.fromFile(out), "") }
+                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                    onResult(null, "Não foi possível cortar o vídeo: " + (exportException.message ?: "erro ao exportar"))
+                }
+            })
+            .build()
+        transformer.start(composition, out.absolutePath)
+    } catch (e: Exception) {
+        onResult(null, "Não foi possível cortar o vídeo: " + (e.localizedMessage ?: "tente novamente"))
+    }
+}

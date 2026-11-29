@@ -82,11 +82,17 @@ internal fun qinblyAttachMusic(caption: String, m: QinblyMusic?): String =
 
 /** Separa a legenda da música anexada. */
 internal fun qinblySplitMusic(caption: String): Pair<String, QinblyMusic?> {
-    val i = caption.indexOf("\n♪§")
+    // A música fica no fim da legenda ("\n♪§título§artista§url"); legendas antigas podem ter só "♪§..." (sem legenda antes) ou sem artista.
+    val i = if (caption.startsWith("♪§")) 0 else caption.indexOf("\n♪§").let { if (it >= 0) it + 1 else -1 }
     if (i < 0) return caption to null
-    val parts = caption.substring(i + 1).split("§")
-    val text = caption.substring(0, i)
-    return if (parts.size >= 4 && (parts[3].startsWith("http") || parts[3].startsWith(QINBLY_MUSIC_SCHEME))) text to QinblyMusic(parts[1], parts[2], parts[3]) else text to null
+    val parts = caption.substring(i).trim().split("§")
+    val text = if (i == 0) "" else caption.substring(0, i - 1)
+    val music = when {
+        parts.size >= 4 && (parts[3].startsWith("http") || parts[3].startsWith(QINBLY_MUSIC_SCHEME)) -> QinblyMusic(parts[1], parts[2], parts[3])
+        parts.size == 3 && (parts[2].startsWith("http") || parts[2].startsWith(QINBLY_MUSIC_SCHEME)) -> QinblyMusic(parts[1], "", parts[2])
+        else -> null
+    }
+    return text to music
 }
 
 internal fun qinblySearchMusic(query: String): List<QinblyMusic> {

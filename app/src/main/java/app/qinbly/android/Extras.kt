@@ -498,6 +498,16 @@ private fun mentionText(body: String, color: Color): androidx.compose.ui.text.An
     }
 }
 
+/** Igual ao mentionText, mas para exibir: a menção aparece sem o "@". */
+private fun mentionDisplay(body: String, color: Color): androidx.compose.ui.text.AnnotatedString {
+    if (!body.startsWith("@")) return androidx.compose.ui.text.AnnotatedString(body)
+    val end = body.indexOfFirst { it.isWhitespace() }.let { if (it < 0) body.length else it }
+    return androidx.compose.ui.text.buildAnnotatedString {
+        append(body.substring(1))
+        if (end > 1) addStyle(androidx.compose.ui.text.SpanStyle(color = color, fontWeight = FontWeight.SemiBold), 0, end - 1)
+    }
+}
+
 private object MentionTransform : androidx.compose.ui.text.input.VisualTransformation {
     override fun filter(text: androidx.compose.ui.text.AnnotatedString) =
         androidx.compose.ui.text.input.TransformedText(mentionText(text.text, QinblyBrand.AccentLight), androidx.compose.ui.text.input.OffsetMapping.Identity)
@@ -597,7 +607,7 @@ private fun NoticeDetail(n: JSONObject, myId: String?, prefs: android.content.Sh
                                     if (c.optString("user_id") == noticeOwner) Text("autor", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).background(QinblyBrand.Accent).padding(horizontal = 6.dp, vertical = 1.dp))
                                     Text(" • " + qinblyAgo(c.optString("created_at")), color = Hint, fontSize = 11.sp)
                                 }
-                                Text(mentionText(c.optString("body"), QinblyBrand.AccentLight), color = Ink, fontSize = 14.sp)
+                                Text(mentionDisplay(c.optString("body"), QinblyBrand.AccentLight), color = Ink, fontSize = 14.sp)
                             }
                             androidx.compose.material3.DropdownMenu(expanded = menuFor == c.optString("id"), onDismissRequest = { menuFor = null }) {
                                 if (mine) androidx.compose.material3.DropdownMenuItem(text = { Text("Editar") }, onClick = {

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -169,12 +171,16 @@ internal fun QinblyMessageSheet(
             val sidePx = with(density) { 12.dp.roundToPx() }
             val gapPx = with(density) { 8.dp.roundToPx() }
             val anchorBottom = anchor?.bottom
+            val anchorTop = anchor?.top
             Column(
                 Modifier.layout { measurable, c ->
                     val p = measurable.measure(c.copy(minHeight = 0, maxHeight = (c.maxHeight - marginPx - topMinPx).coerceAtLeast(0)))
                     layout(c.maxWidth, c.maxHeight) {
                         val x = if (isOwn) c.maxWidth - p.width - sidePx else sidePx
-                        val desired = if (anchorBottom != null) anchorBottom.toInt() + gapPx else (c.maxHeight - p.height) / 2
+                        val below = (anchorBottom?.toInt() ?: 0) + gapPx
+                        val fitsBelow = below + p.height <= c.maxHeight - marginPx
+                        // Perto do campo de escrever o menu não cabe embaixo: sobe e abre acima da mensagem. Nas outras, abre embaixo.
+                        val desired = if (anchorBottom != null) { if (fitsBelow || anchorTop == null) below else anchorTop.toInt() - gapPx - p.height } else (c.maxHeight - p.height) / 2
                         val y = desired.coerceAtMost(c.maxHeight - p.height - marginPx).coerceAtLeast(topMinPx)
                         p.place(x, y)
                     }
@@ -258,19 +264,33 @@ internal fun QinblyMessageSheet(
         )
     }
     if (showInfo) {
-        val whenSent = try { java.time.Instant.parse(message.createdAt).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm")) } catch (_: Exception) { message.createdAt }
+        fun fmt(iso: String): String = try { java.time.Instant.parse(iso).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm")) } catch (_: Exception) { iso }
         val tipo = when (kind) { MsgKind.TEXT -> "Texto"; MsgKind.STICKER -> "Figurinha"; MsgKind.AUDIO -> "Mensagem de voz"; MsgKind.IMAGE -> "Foto"; MsgKind.FILE -> "Documento"; MsgKind.POLL -> "Enquete" }
-        AlertDialog(
-            onDismissRequest = { showInfo = false },
-            title = { Text("Sobre a mensagem") },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    if (kind == MsgKind.STICKER && message.stickerUrl.isNotBlank()) AsyncImage(model = message.stickerUrl, contentDescription = "Figurinha", modifier = Modifier.size(200.dp).padding(bottom = 12.dp))
-                    Text("Tipo: $tipo\nEnviada por: ${if (isOwn) "você" else "a outra pessoa"}\nData: $whenSent")
+        @Composable
+        fun InfoRow(label: String, value: String) {
+            Column {
+                Text(label, color = Color(0xFF9A9AA4), fontSize = 13.sp)
+                Text(value, color = Color.White, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+            }
+        }
+        QinblyDialog(onDismissRequest = { showInfo = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF1E1E22)).padding(20.dp)) {
+                Text("Sobre a mensagem", color = Color.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Spacer(Modifier.height(14.dp))
+                if (kind == MsgKind.STICKER && message.stickerUrl.isNotBlank()) AsyncImage(model = message.stickerUrl, contentDescription = "Figurinha", modifier = Modifier.size(140.dp).align(Alignment.CenterHorizontally).padding(bottom = 12.dp))
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF2A2A30)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    InfoRow("Tipo", tipo)
+                    InfoRow("Enviada por", if (isOwn) "Você" else "A outra pessoa")
+                    InfoRow("Enviada", fmt(message.createdAt))
+                    InfoRow("Visto", if (message.readAt.isNotBlank()) fmt(message.readAt) else "Ainda não vista")
+                    if (kind == MsgKind.AUDIO) InfoRow("Ouvido", if (message.audioPlayedAt.isNotBlank()) fmt(message.audioPlayedAt) else "Ainda não ouvido")
                 }
-            },
-            confirmButton = { TextButton(onClick = { showInfo = false }) { Text("Fechar") } }
-        )
+                Spacer(Modifier.height(16.dp))
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF3A3A42)).clickable { showInfo = false }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                    Text("Fechar", color = Color.White, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                }
+            }
+        }
     }
     if (confirmCancel) {
         AlertDialog(

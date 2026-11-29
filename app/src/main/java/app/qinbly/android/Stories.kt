@@ -307,7 +307,7 @@ internal fun qinblyDownloadToCache(context: Context, url: String, ext: String): 
 @Composable
 internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNotice: (String) -> Unit, onDismiss: () -> Unit, onCamera: (String) -> Unit = {}, startIndex: Int = 0,
                                onOpenProfile: (String, Int) -> Unit = { _, _ -> }, onOpenOriginal: (QinblyStoryOrigin, Int) -> Unit = { _, _ -> },
-                               hasNextPerson: Boolean = false, hasPreviousPerson: Boolean = false, onNextPerson: () -> Unit = {}, onPreviousPerson: () -> Unit = {}, onAddStory: (() -> Unit)? = null) {
+                               hasNextPerson: Boolean = false, hasPreviousPerson: Boolean = false, onNextPerson: () -> Unit = {}, onPreviousPerson: () -> Unit = {}, onAddStory: (() -> Unit)? = null, onDeleted: () -> Unit = {}) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", Context.MODE_PRIVATE).byAccount() }
     val token = remember { prefs.getString("token", null) }
@@ -442,10 +442,17 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
         val id = current.id
         if (current.page == "contrib") {
             val cid = current.contribId
-            if (!token.isNullOrBlank()) Thread { try { QinblyApi.deleteContribution(token, cid) } catch (_: Exception) { } }.start()
+            if (!token.isNullOrBlank()) Thread {
+                val ok = try { QinblyApi.deleteContribution(token, cid); true } catch (_: Exception) { false }
+                Handler(Looper.getMainLooper()).post { if (ok) onDeleted() else onNotice("Não foi possível apagar agora.") }
+            }.start()
             items.removeAll { it.id == id }
         } else {
-            if (!token.isNullOrBlank()) Thread { try { QinblyApi.deleteStory(token, id) } catch (_: Exception) { } }.start()
+            // Só avisa a bandeja (e atualiza) DEPOIS que o servidor respondeu; antes a bandeja recarregava na frente do DELETE e o story voltava.
+            if (!token.isNullOrBlank()) Thread {
+                val ok = try { QinblyApi.deleteStory(token, id); true } catch (_: Exception) { false }
+                Handler(Looper.getMainLooper()).post { if (ok) onDeleted() else { onNotice("Não foi possível excluir agora. Tente de novo."); onDeleted() } }
+            }.start()
             items.removeAll { it.id == id || it.parentId == id }
         }
         if (items.isEmpty()) onDismiss() else if (index > items.lastIndex) index = items.lastIndex
@@ -605,6 +612,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
             Column {
                 listOf(
                     Triple("all", "Todos", "Qualquer pessoa"),
+                    Triple("favorites", "Favoritos", "Só as pessoas da sua lista de Favoritos"),
                     Triple("friends", "Amigos", "Quem você segue e te segue"),
                     Triple("followers", "Seguidores", "Só quem te segue"),
                     Triple("near", "Perto de você", "Quem está na sua cidade")

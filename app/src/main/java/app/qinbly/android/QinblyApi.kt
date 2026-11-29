@@ -673,7 +673,7 @@ object QinblyApi {
         val ownerUsername: String, val members: Int, val joined: Boolean, val isOwner: Boolean,
         val avatarUrl: String = "", val isAdmin: Boolean = false, val pending: Boolean = false,
         val joinMode: String = "open", val writeMode: String = "all", val rules: String = "",
-        val memberList: List<CommunityMember> = emptyList()
+        val memberList: List<CommunityMember> = emptyList(), val lastMessage: String = ""
     )
     data class CommunityPost(
         val id: String, val body: String, val createdAt: String,
@@ -688,7 +688,8 @@ object QinblyApi {
         emoji = o.optString("emoji", "👥").ifBlank { "👥" }, ownerUsername = o.optString("ownerUsername"),
         members = o.optInt("members"), joined = o.optBoolean("joined"), isOwner = o.optBoolean("isOwner"),
         avatarUrl = o.optString("avatarUrl"), isAdmin = o.optBoolean("isAdmin"), pending = o.optBoolean("pending"),
-        joinMode = o.optString("joinMode", "open").ifBlank { "open" }, writeMode = o.optString("writeMode", "all").ifBlank { "all" }, rules = o.optString("rules")
+        joinMode = o.optString("joinMode", "open").ifBlank { "open" }, writeMode = o.optString("writeMode", "all").ifBlank { "all" }, rules = o.optString("rules"),
+        lastMessage = o.optString("lastMessage")
     )
 
     /** filter: "mine", "trending" ou "discover". */
@@ -856,7 +857,7 @@ object QinblyApi {
         val authorName: String = "", val authorUsername: String = "", val authorAvatar: String = "", val authorMine: Boolean = false, val parentId: String = ""
     )
     data class Contribution(val id: String, val username: String, val displayName: String, val avatarUrl: String, val mediaUrl: String, val mediaType: String, val caption: String, val createdAt: String, val mine: Boolean)
-    data class TrayEntry(val username: String, val displayName: String, val avatarUrl: String, val mine: Boolean, val note: String, val stories: List<StoryItem>, val hasUnseen: Boolean)
+    data class TrayEntry(val username: String, val displayName: String, val avatarUrl: String, val mine: Boolean, val note: String, val stories: List<StoryItem>, val hasUnseen: Boolean, val favorite: Boolean = false)
     data class StoryComment(val id: String, val body: String, val username: String, val displayName: String, val createdAt: String, val kind: String = "comment")
     data class StoryViewer(val username: String, val displayName: String, val avatarUrl: String, val viewedAt: String)
 
@@ -957,7 +958,7 @@ object QinblyApi {
                 }
             } ?: emptyList()
             TrayEntry(o.optString("username"), o.optString("displayName"), o.optString("avatarUrl"), o.optBoolean("mine"),
-                o.optJSONObject("note")?.optString("body").orEmpty(), items, o.optBoolean("hasUnseen"))
+                o.optJSONObject("note")?.optString("body").orEmpty(), items, o.optBoolean("hasUnseen"), o.optBoolean("favorite"))
         }
     }
 
@@ -973,6 +974,20 @@ object QinblyApi {
         val body = JSONObject().put("media_path", fileId).put("media_type", if (isVideo) "video" else "image")
             .put("caption", caption.trim()).put("audience", audience).put("city", city).put("expires_at", expires)
         rest(token, "POST", "stories", body.toString(), "return=minimal")
+    }
+
+    /** Quem pode te enviar mensagem: "all" (todos) ou "connected" (só quem tem ligação com você). */
+    fun getMessagePrivacy(token: String): String = request("GET", "/api/message-privacy", null, token).optString("who", "all")
+    fun setMessagePrivacy(token: String, who: String) { request("PUT", "/api/message-privacy", JSONObject().put("who", who), token) }
+
+    /** Favoritos: pessoas escolhidas por você. Story com público "Favoritos" só elas veem (anel verde para elas). */
+    fun getFavorites(token: String): List<UserSummary> {
+        val arr = request("GET", "/api/favorites", null, token).optJSONArray("favorites") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { UserSummary("", it.optString("username"), it.optString("displayName"), "", it.optString("avatarUrl"), false) } }
+    }
+    fun setFavorite(token: String, username: String, on: Boolean) {
+        val name = java.net.URLEncoder.encode(username.trim().removePrefix("@").lowercase(), "UTF-8")
+        request(if (on) "POST" else "DELETE", "/api/favorites/" + name, if (on) JSONObject() else null, token)
     }
 
     /** Muda quem pode ver um story seu já publicado (all, followers, friends, near). */
@@ -1085,6 +1100,9 @@ object QinblyApi {
         val fileId = uploadPostMedia(context, token, Uri.fromFile(file), "story.$ext", mime, size, "story_media")
         request("POST", "/api/stories", JSONObject().put("mediaFileId", fileId).put("mediaType", if (isVideo) "video" else "image").put("caption", caption.trim()), token)
     }
+
+    /** Avisa o servidor que a pessoa ouviu este áudio (guarda a hora para o "Ouvido" da outra pessoa). */
+    fun markAudioPlayed(token: String, messageId: String) { try { request("POST", "/api/message-played/" + messageId, JSONObject(), token) } catch (_: Exception) { } }
 
     fun deleteStory(token: String, id: String) { request("DELETE", "/api/stories/" + id, null, token) }
 
@@ -1213,7 +1231,8 @@ object QinblyApi {
         val avatarUrl: String,
         val body: String,
         val createdAt: String,
-        val unreadCount: Int
+        val unreadCount: Int,
+        val isRequest: Boolean = false
     )
 
     fun getInbox(token: String): List<InboxSummary> {
@@ -1227,7 +1246,8 @@ object QinblyApi {
                 avatarUrl = item.optString("avatarUrl"),
                 body = item.optString("body"),
                 createdAt = item.optString("createdAt"),
-                unreadCount = item.optInt("unreadCount")
+                unreadCount = item.optInt("unreadCount"),
+                isRequest = item.optBoolean("request")
             )
         }
     }
@@ -1242,15 +1262,15 @@ object QinblyApi {
         return ChatPoll(o.optString("id"), o.optString("question"), opts, counts, o.optInt("myVote", -1))
     }
 
-    data class MessageSummary(val id: String, val body: String, val senderId: String, val createdAt: String, val audioUrl: String = "", val audioSeconds: Int = 0, val imageUrl: String = "", val fileUrl: String = "", val fileName: String = "", val poll: ChatPoll? = null, val stickerUrl: String = "")
+    data class MessageSummary(val id: String, val body: String, val senderId: String, val createdAt: String, val audioUrl: String = "", val audioSeconds: Int = 0, val imageUrl: String = "", val fileUrl: String = "", val fileName: String = "", val poll: ChatPoll? = null, val stickerUrl: String = "", val readAt: String = "", val audioPlayedAt: String = "")
 
-    fun getMessages(token: String, username: String): List<MessageSummary> {
+    fun getMessages(token: String, username: String, peek: Boolean = false): List<MessageSummary> {
         val name = java.net.URLEncoder.encode(username.trim().removePrefix("@").lowercase(), "UTF-8")
-        val response = request("GET", "/api/messages/" + name, null, token)
+        val response = request("GET", "/api/messages/" + name + if (peek) "?peek=1" else "", null, token)
         val items = response.optJSONArray("messages") ?: org.json.JSONArray()
         return (0 until items.length()).mapNotNull { index ->
             val item = items.optJSONObject(index) ?: return@mapNotNull null
-            MessageSummary(item.optString("id"), item.optString("body"), item.optString("senderId"), item.optString("createdAt"), item.optString("audioUrl"), item.optInt("audioSeconds"), item.optString("imageUrl"), item.optString("fileUrl"), item.optString("fileName"), parseChatPoll(item.optJSONObject("poll")), item.optString("stickerUrl"))
+            MessageSummary(item.optString("id"), item.optString("body"), item.optString("senderId"), item.optString("createdAt"), item.optString("audioUrl"), item.optInt("audioSeconds"), item.optString("imageUrl"), item.optString("fileUrl"), item.optString("fileName"), parseChatPoll(item.optJSONObject("poll")), item.optString("stickerUrl"), item.optString("readAt"), item.optString("audioPlayedAt"))
         }
     }
 
