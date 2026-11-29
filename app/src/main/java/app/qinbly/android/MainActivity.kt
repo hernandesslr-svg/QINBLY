@@ -11379,7 +11379,11 @@ private fun EditProfilePhotoPage(onBack: () -> Unit, onSaved: () -> Unit, onNoti
                     AsyncImage(
                         model = selectedProfilePhoto,
                         contentDescription = "Foto do perfil; arraste para ajustar",
-                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                        // Tamanho real da foto cobrindo o círculo (a parte que passa do círculo existe e pode ser arrastada para dentro); antes ela vinha cortada em quadrado e a cabeça sumia.
+                        modifier = Modifier.requiredSize(
+                            with(density) { (previewWidthPx * maxOf(1f, imgAr)).toDp() },
+                            with(density) { (previewWidthPx * maxOf(1f, 1f / imgAr)).toDp() }
+                        ).graphicsLayer {
                             translationX = dragX
                             translationY = dragY
                             scaleX = profilePhotoScale
@@ -16535,7 +16539,8 @@ private fun QinblyCircleFramerDialog(source: Uri, onDone: (Uri) -> Unit, onCance
                     contentAlignment = Alignment.Center
                 ) {
                     AsyncImage(model = source, contentDescription = "Foto da comunidade", contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().graphicsLayer { translationX = dragX; translationY = dragY; scaleX = scale; scaleY = scale })
+                        modifier = Modifier.requiredSize(with(density) { (previewPx * maxOf(1f, imgAr)).toDp() }, with(density) { (previewPx * maxOf(1f, 1f / imgAr)).toDp() })
+                            .graphicsLayer { translationX = dragX; translationY = dragY; scaleX = scale; scaleY = scale })
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
