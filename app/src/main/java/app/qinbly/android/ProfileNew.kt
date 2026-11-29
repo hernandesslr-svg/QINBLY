@@ -81,26 +81,35 @@ import coil.request.videoFrameMillis
 
 // ───────── Bio: a bio guarda também o país ("🌍 ") e os links ("🔗 ", separados por " | ") em linhas próprias ─────────
 
-internal data class QinblyBioParts(val description: String, val country: String, val links: List<String>)
+internal data class QinblyBioParts(val description: String, val country: String, val links: List<String>, val pronouns: String = "", val birthday: String = "", val music: QinblyMusic? = null)
 
 /** Separa a bio salva em texto, país e links. A antiga linha de categorias ("✦ ") é ignorada. */
 internal fun qinblyBioParts(bio: String): QinblyBioParts {
     var country = ""
     var links: List<String> = emptyList()
+    var pronouns = ""
+    var birthday = ""
+    var music: QinblyMusic? = null
     val desc = ArrayList<String>()
     bio.lineSequence().forEach { l ->
         when {
             l.startsWith("✦ ") -> Unit
             l.startsWith("🌍 ") -> country = l.removePrefix("🌍 ").trim()
+            l.startsWith("🗣 ") -> pronouns = l.removePrefix("🗣 ").trim()
+            l.startsWith("🎂 ") -> birthday = l.removePrefix("🎂 ").trim()
+            l.startsWith("🎵 ") -> music = l.removePrefix("🎵 ").split("§").let { if (it.size >= 3 && it[0].isNotBlank() && it[2].isNotBlank()) QinblyMusic(it[0], it[1], it[2]) else null }
             l.startsWith("🔗 ") -> links = l.removePrefix("🔗 ").split(" | ").map { it.trim() }.filter { it.isNotBlank() }.take(3)
             else -> desc.add(l)
         }
     }
-    return QinblyBioParts(desc.joinToString("\n").trim(), country, links)
+    return QinblyBioParts(desc.joinToString("\n").trim(), country, links, pronouns, birthday, music)
 }
 
-internal fun qinblyComposeBio(description: String, country: String, links: List<String>): String =
+internal fun qinblyComposeBio(description: String, country: String, links: List<String>, pronouns: String = "", birthday: String = "", music: QinblyMusic? = null): String =
     (if (country.isNotBlank()) "🌍 $country\n" else "") +
+        (if (pronouns.isNotBlank()) "🗣 " + pronouns.replace("\n", " ").trim() + "\n" else "") +
+        (if (birthday.isNotBlank()) "🎂 $birthday\n" else "") +
+        (if (music != null) "🎵 " + music.title.replace("§", "").replace("\n", " ").trim() + "§" + music.artist.replace("§", "").replace("\n", " ").trim() + "§" + music.url + "\n" else "") +
         (if (links.isNotEmpty()) "🔗 " + links.joinToString(" | ") + "\n" else "") +
         description.trim()
 
@@ -215,7 +224,7 @@ internal fun QinblyGrayButton(label: String, modifier: Modifier = Modifier, onCl
 
 /** Folha "Sobre este perfil": data de entrada e país. */
 @Composable
-internal fun QinblyProfileAbout(joined: String, country: String, onDismiss: () -> Unit) {
+internal fun QinblyProfileAbout(joined: String, country: String, birthday: String = "", onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Sobre este perfil") },
@@ -223,7 +232,9 @@ internal fun QinblyProfileAbout(joined: String, country: String, onDismiss: () -
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (joined.isNotBlank()) Text("Entrou em $joined")
                 if (country.isNotBlank()) Text("País: $country")
-                if (joined.isBlank() && country.isBlank()) Text("Ainda não há informações.")
+                val bd = qinblyBirthdayLabel(birthday)
+                if (bd.isNotBlank()) Text("Aniversário: $bd")
+                if (joined.isBlank() && country.isBlank() && bd.isBlank()) Text("Ainda não há informações.")
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar", color = QinblyBrand.Accent) } },
@@ -595,4 +606,31 @@ internal fun QinblyTopPostsSheet(username: String, onOpenPost: (String) -> Unit,
             }
         }
     )
+}
+
+
+/** "2000-03-12" vira "12 de março" (o ano não aparece para os outros). */
+internal fun qinblyBirthdayLabel(iso: String): String {
+    val p = iso.split("-")
+    if (p.size != 3) return ""
+    val m = p[1].toIntOrNull() ?: return ""
+    val d = p[2].toIntOrNull() ?: return ""
+    val months = listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
+    return if (m in 1..12 && d in 1..31) "$d de ${months[m - 1]}" else ""
+}
+
+/** Pronomes e música do perfil, embaixo da descrição. A música toca ao tocar e pausa ao tocar de novo. */
+@Composable
+internal fun QinblyProfileExtras(pronouns: String, music: QinblyMusic?) {
+    if (pronouns.isNotBlank()) Text(pronouns, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp))
+    if (music == null) return
+    var on by remember(music.url) { mutableStateOf(false) }
+    Row(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp).clip(RoundedCornerShape(8.dp)).clickable { on = !on },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        QinblyIconOf(if (on) QinblyIcon.Pause else QinblyIcon.MusicNote, RemoteAppearance.screenSecondaryTextColor, 15.dp)
+        Text(" " + music.title + if (music.artist.isNotBlank()) " · " + music.artist else "", color = RemoteAppearance.screenSecondaryTextColor, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+    if (on) QinblyMusicPlayer(music.url, muted = false)
 }
