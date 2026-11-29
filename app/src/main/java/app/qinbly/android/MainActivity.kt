@@ -4847,11 +4847,26 @@ private fun QinblyFollowButton(
     idleLabel: String = "Seguir",
     thin: Boolean = false,
     compact: Boolean = false,
-    big: Boolean = false
+    big: Boolean = false,
+    slim: Boolean = false
 ) {
     val accent = QinblyBrand.Accent
     // "Seguindo" (já segue) fica branco, igual aos outros botões cinza; só "Seguir" é azul.
     val outline = if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor
+    if (slim) {
+        // Versão fina (faixa "Pessoas para seguir"): 26dp de altura, na largura que o chamador der.
+        val slimShape = RoundedCornerShape(13.dp)
+        Box(
+            modifier.height(26.dp).clip(slimShape)
+                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(qinblyAccentBrushH(1f)))
+                .clickable(enabled = !busy, onClick = onClick)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) Color.White else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        return
+    }
     if (compact) {
         // Versão pequena (visualizador de vídeos): o botão padrão do Material tem altura mínima de 48dp; esta fica com 25dp.
         val compactShape = RoundedCornerShape(if (big) 8.dp else 10.dp)
@@ -16863,7 +16878,8 @@ private fun QinblyPeopleToFollowStrip(feed: List<QinblyApi.PostSummary>, prefs: 
                         following = QinblyEngagement.isFollowing(prefs, person.username, person.isFollowing),
                         busy = QinblyEngagement.isFollowBusy(person.username),
                         onClick = { QinblyEngagement.toggleFollow(prefs, person.username, person.authorId, person.displayName, onNotice) },
-                        compact = true
+                        modifier = Modifier.fillMaxWidth(),
+                        slim = true
                     )
                 }
             }
