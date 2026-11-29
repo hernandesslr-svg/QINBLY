@@ -744,6 +744,8 @@ private object QinblyStoryRequest { var pending by androidx.compose.runtime.muta
 private object QinblyComposeSeed { var origin: String = ""; var text: String = ""; var story: Boolean = false; var contribTo: String = ""; var collabNew: Boolean = false; var pickedUri: Uri? = null; var pickedVideo: Boolean = false; var fromGallery: Boolean = false }
 /** Pedido para o Perfil abrir já numa aba (ex.: "Salvos", vindo da tela de atalhos); é lido uma vez. */
 internal object QinblyProfileJump { var tab: String? = null }
+/** Voltar do editor de um story comum (escolhido em "Novo story") reabre o "Novo story", não a galeria do "Participar". */
+internal object QinblyStoryReopen { var menu by mutableStateOf(false) }
 /** Chamado antes de abrir a câmera do app: a foto/vídeo tirado vira resposta do story coletivo [storyId] em vez de story novo. */
 internal fun qinblyStartContribution(storyId: String) { QinblyComposeSeed.contribTo = storyId }
 /** Chamado antes de abrir a câmera do app: a foto/vídeo tirado vira um story coletivo novo. */
@@ -10302,6 +10304,7 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
     var storyRefresh by remember { mutableIntStateOf(0) }
     var showStoryMenu by remember { mutableStateOf(false) }
     var viewingStory by remember { mutableStateOf<QinblyApi.TrayEntry?>(null) }
+    LaunchedEffect(QinblyStoryReopen.menu) { if (QinblyStoryReopen.menu) { QinblyStoryReopen.menu = false; showStoryMenu = true } }
     LaunchedEffect(storyRefresh) {
         val token = prefs.getString("token", null)
         if (!token.isNullOrBlank()) {
@@ -13223,7 +13226,18 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     val storyDirect = onCaptured == null && QinblyComposeSeed.story && QinblyComposeSeed.contribTo.isBlank() && !QinblyComposeSeed.collabNew
     fun leaveEditor() {
         QinblyComposeSeed.origin = ""
-        if (QinblyComposeSeed.fromGallery) {
+        if (QinblyComposeSeed.fromGallery && QinblyComposeSeed.contribTo.isBlank() && !QinblyComposeSeed.collabNew) {
+            // Story comum escolhido em "Novo story": voltar leva de novo ao "Novo story".
+            publishSettings = false
+            showComposer = false
+            editorTool = "Filtros"
+            sourceUri = null; selectedUri = null; bakedUri = null
+            editorText = ""; editorTextEditing = false; editorTextDx = 0f; editorTextDy = 0f; editorStickers.clear(); editorSelSticker = null; editorTextScale = 1f; editorTextSelected = false; editorWordColors.clear(); editorSelWord = -1
+            editorStrokes.clear(); editorStrokeMeta.clear(); editorRedo.clear()
+            QinblyComposeSeed.story = false; QinblyComposeSeed.fromGallery = false; QinblyComposeSeed.pickedUri = null
+            QinblyStoryReopen.menu = true
+            onCameraCancelled()
+        } else if (QinblyComposeSeed.fromGallery) {
             // Veio da galeria do story coletivo: voltar leva de novo a ela, não à câmera.
             publishSettings = false
             showComposer = false
