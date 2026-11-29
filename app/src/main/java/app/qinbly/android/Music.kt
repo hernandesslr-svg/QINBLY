@@ -156,8 +156,8 @@ internal fun QinblyPostMusicChip(post: QinblyApi.PostSummary, modifier: Modifier
     if (!playable) {
         // Foto com música no feed: o som é controlado pelo botão sobre a foto; aqui só aparece o nome.
         Row(modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            QinblyIconOf(QinblyIcon.MusicNote, color, 13.dp)
-            Text(" " + post.musicTitle + " · " + post.musicArtist, color = color, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
+            QinblyIconOf(QinblyIcon.MusicNote, color, 15.dp)
+            Text(" " + post.musicTitle + " · " + post.musicArtist, color = color, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
         }
         return
     }
@@ -169,8 +169,8 @@ internal fun QinblyPostMusicChip(post: QinblyApi.PostSummary, modifier: Modifier
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Sem fundo nem contorno: só a notinha (vira pausa enquanto toca) e o texto.
-        QinblyIconOf(if (on) QinblyIcon.Pause else QinblyIcon.MusicNote, color, 13.dp)
-        Text(" " + post.musicTitle + " · " + post.musicArtist, color = color, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
+        QinblyIconOf(if (on) QinblyIcon.Pause else QinblyIcon.MusicNote, color, 15.dp)
+        Text(" " + post.musicTitle + " · " + post.musicArtist, color = color, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
     }
     if (on) QinblyMusicPlayer(post.musicUrl, muted = false)
 }
