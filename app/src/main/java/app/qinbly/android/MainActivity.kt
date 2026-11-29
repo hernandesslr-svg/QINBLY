@@ -2464,7 +2464,7 @@ private fun QinblyApp() {
                     contentColor = if (videoChrome || QiblyTheme.dark) Color.White else Color.Black,
                     tonalElevation = 0.dp,
                     // Na aba Vídeos a barra fica mais baixa, quase rente aos botões do celular.
-                    modifier = Modifier.height((if (videoChrome) 62.dp else 60.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                    modifier = if (videoChrome) Modifier.height(62.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()) else Modifier
                 ) {
                     val navColors = NavigationBarItemDefaults.colors(
                         selectedIconColor = if (videoChrome) Color.White else QinblyBrand.SelectedIcon,
@@ -2473,18 +2473,23 @@ private fun QinblyApp() {
                         unselectedIconColor = if (videoChrome || QiblyTheme.dark) Color.White else navigationUnselectedColor,
                         unselectedTextColor = if (videoChrome || QiblyTheme.dark) Color.White else navigationUnselectedColor
                     )
-                    NavigationBarItem(selected = tab == 0 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Home, null); if (RemoteAppearance.navigationUnderlineVisible && tab == 0 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = null, colors = navColors)
-                    NavigationBarItem(selected = tab == 3 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 3) navTopRequest++; tab = 3 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, contentDescription = "Comunidades"); if (RemoteAppearance.navigationUnderlineVisible && tab == 3 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = null, colors = navColors)
+                    NavigationBarItem(selected = tab == 0 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Home, null); if (RemoteAppearance.navigationUnderlineVisible && tab == 0 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = { Text(RemoteAppearance.navigationLabels[0], fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
+                    NavigationBarItem(selected = tab == 3 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 3) navTopRequest++; tab = 3 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, contentDescription = "Comunidades"); if (RemoteAppearance.navigationUnderlineVisible && tab == 3 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = { Text("Comunidades", fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
                     NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; createEntryMode = "camera"; tab = 2 }, icon = {
                         Box(
-                            Modifier.size(30.dp).border(1.6.dp, if (videoChrome || QiblyTheme.dark) Color.White else Color.Black, RoundedCornerShape(9.dp)),
+                            Modifier.size(36.dp).clip(CircleShape).background(Color.White).border(1.dp, Color.Black, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.Default.Add, contentDescription = "Criar publicação",
-                                modifier = Modifier.size(20.dp),
-                                tint = if (videoChrome || QiblyTheme.dark) Color.White else Color.Black)
+                                modifier = Modifier.size(24.dp)
+                                    .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+                                    .drawWithContent {
+                                        drawContent()
+                                        drawRect(Brush.linearGradient(listOf(QinblyBrand.Logo, QinblyBrand.Pink)), blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn)
+                                    },
+                                tint = Color.Black)
                         }
-                    }, label = null, colors = navColors)
+                    }, label = { Text(RemoteAppearance.navigationLabels[2], fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
                     NavigationBarItem(
                         selected = tab == 1 && !showNotifications,
                         onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
@@ -2513,10 +2518,10 @@ private fun QinblyApp() {
                                 }
                             }
                         },
-                        label = null,
+                        label = { Text(RemoteAppearance.navigationLabels[3], fontSize = RemoteAppearance.navigationLabelSize.sp) },
                         colors = navColors
                     )
-                    NavigationBarItem(selected = tab == 4 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, contentDescription = "Perfil"); if (RemoteAppearance.navigationUnderlineVisible && tab == 4 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = null, colors = navColors)
+                    NavigationBarItem(selected = tab == 4 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, contentDescription = "Perfil"); if (RemoteAppearance.navigationUnderlineVisible && tab == 4 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = { Text(RemoteAppearance.navigationLabels[4], fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
                 }
             }
             }
@@ -4818,7 +4823,8 @@ private fun QinblyCardFollow(post: QinblyApi.PostSummary, prefs: android.content
             following = following,
             busy = QinblyEngagement.isFollowBusy(post.username),
             onClick = { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) },
-            compact = true
+            compact = true,
+            big = true
         )
         Spacer(Modifier.width(3.dp))
     }
@@ -4835,21 +4841,22 @@ private fun QinblyFollowButton(
     modifier: Modifier = Modifier,
     idleLabel: String = "Seguir",
     thin: Boolean = false,
-    compact: Boolean = false
+    compact: Boolean = false,
+    big: Boolean = false
 ) {
     val accent = QinblyBrand.Accent
     val outline = if (tone == QinblyTone.Overlay) Color.White else accent
     if (compact) {
         // Versão pequena (visualizador de vídeos): o botão padrão do Material tem altura mínima de 48dp; esta fica com 25dp.
-        val compactShape = RoundedCornerShape(10.dp)
+        val compactShape = RoundedCornerShape(if (big) 8.dp else 10.dp)
         Box(
-            modifier.height(25.dp).widthIn(min = 43.dp).clip(compactShape)
+            modifier.height(if (big) 32.dp else 25.dp).widthIn(min = if (big) 72.dp else 43.dp).clip(compactShape)
                 .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(qinblyAccentBrushH(1f)))
                 .clickable(enabled = !busy, onClick = onClick)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = if (big) 16.dp else 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) Color.White else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) Color.White else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = if (big) 14.sp else 9.sp, fontWeight = if (big) FontWeight.SemiBold else FontWeight.Bold, maxLines = 1)
         }
         return
     }
