@@ -2714,7 +2714,12 @@ private fun QinblyApp() {
                                 }
                             }.start()
                         } else profileStatLoading = false
-                    }, onAuth = { showAuth = true }, onEdit = { showEditProfile = true; showSettings = false; showEditProfilePhoto = false; publicProfileUsername = "" }, onEditProfilePhoto = { showEditProfilePhoto = true; showEditProfile = false; showSettings = false; publicProfileUsername = "" }, onSettings = { showSettings = true }, onSwitchAccounts = { showAccountSwitcher = true })
+                    }, onAuth = { showAuth = true }, onEdit = { showEditProfile = true; showSettings = false; showEditProfilePhoto = false; publicProfileUsername = "" }, onEditProfilePhoto = { showEditProfilePhoto = true; showEditProfile = false; showSettings = false; publicProfileUsername = "" }, onSettings = { showSettings = true }, onSwitchAccounts = { showAccountSwitcher = true }, onBioSaved = { b ->
+                        appPrefs.edit().putString("bio", b).apply()
+                        val savedToken = appPrefs.getString("token", "") ?: ""
+                        if (savedToken.isNotBlank()) rememberQinblyAccount(appPrefs, loggedInUser, savedToken, profileName, b, appPrefs.getString("refresh_token", "") ?: "")
+                        profileBio = b
+                    })
                 } } }
             }
         }
@@ -10767,7 +10772,7 @@ private fun QiblyAccountAvatar(username: String, fallbackUrl: String, diameter: 
 }
 
 @Composable
-private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: String, bio: String, photoRefreshKey: Int, onNotice: (String) -> Unit, onStat: (String) -> Unit, onAuth: () -> Unit, onEdit: () -> Unit, onEditProfilePhoto: () -> Unit, onSettings: () -> Unit, onSwitchAccounts: () -> Unit) {
+private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: String, bio: String, photoRefreshKey: Int, onNotice: (String) -> Unit, onStat: (String) -> Unit, onAuth: () -> Unit, onEdit: () -> Unit, onEditProfilePhoto: () -> Unit, onSettings: () -> Unit, onSwitchAccounts: () -> Unit, onBioSaved: (String) -> Unit = {}) {
     val profileScrollState = rememberScrollState()
     LaunchedEffect(scrollToTopRequest) { if (scrollToTopRequest > 0) profileScrollState.animateScrollTo(0) }
     val snapContext = androidx.compose.ui.platform.LocalContext.current
@@ -10952,8 +10957,29 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
             }
             return@Column
         }
+        var showMusicPicker by remember { mutableStateOf(false) }
+        QinblyProfileMusicCard(ownParts.music, editable = true, onChange = { showMusicPicker = true })
+        if (showMusicPicker) QinblyMusicPicker(
+            onPick = { picked ->
+                showMusicPicker = false
+                val token = profilePrefs.getString("token", null)
+                if (token.isNullOrBlank()) { onNotice("Entre na sua conta para escolher a música."); return@QinblyMusicPicker }
+                val cur = qinblyBioParts(bio)
+                val composed = qinblyComposeBio(cur.description, cur.country, cur.links, cur.pronouns, cur.birthday, picked)
+                Thread {
+                    try {
+                        QinblyApi.updateProfile(token, username.trim(), displayName.trim(), composed)
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { onBioSaved(composed); onNotice("Música do perfil atualizada.") }
+                    } catch (e: Exception) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice(e.message ?: "Não foi possível salvar a música.") }
+                    }
+                }.start()
+            },
+            onDismiss = { showMusicPicker = false },
+            freeOnly = true
+        )
         QinblyProfileBioLeft(ownParts.description, placeholder = "Adicione uma descrição ao seu perfil")
-        QinblyProfileExtras(ownParts.pronouns, ownParts.music)
+        QinblyProfileExtras(ownParts.pronouns)
         QinblyProfileLinks(ownParts.links)
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QinblyGrayButton("Editar perfil", Modifier.weight(1f)) { if (username.isBlank()) onAuth() else onEdit() }
@@ -11399,7 +11425,6 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
     var pronouns by rememberKept("editprofile.pronouns", initialParts.pronouns)
     var birthday by rememberKept("editprofile.birthday", initialParts.birthday)
     var profileMusic by remember { mutableStateOf(initialParts.music) }
-    var showProfileMusicPicker by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var adjustingImage by remember { mutableStateOf("") }
@@ -11506,7 +11531,25 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
 
             editCard(Icons.Default.Person, "Nome", name, "Seu nome", { name = qinblyTitleCase(it) }, max = 80)
             editCard(Icons.Default.Description, "Bio", bio, "Escreva uma breve descrição sobre você", { bio = it }, singleLine = false, max = 150)
-            editCard(Icons.Default.Person, "Pronomes", pronouns, "Escreva seus pronomes", { pronouns = it }, max = 30)
+            // Pronomes: lista de seleção (Ele/dele ou Ela/dela).
+            var pronounsOpen by remember { mutableStateOf(false) }
+            Box(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).border(BorderStroke(1.dp, QiblyTheme.border), RoundedCornerShape(14.dp))
+                        .clickable { pronounsOpen = true }.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Pronomes", color = Muted, style = MaterialTheme.typography.labelMedium)
+                    Spacer(Modifier.width(12.dp))
+                    Text(pronouns.ifBlank { "Selecione" }, color = if (pronouns.isBlank()) Muted.copy(alpha = 0.8f) else RemoteAppearance.screenTextColor, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Muted)
+                }
+                DropdownMenu(expanded = pronounsOpen, onDismissRequest = { pronounsOpen = false }) {
+                    listOf("Ele/dele", "Ela/dela").forEach { option ->
+                        DropdownMenuItem(text = { Text(option) }, onClick = { pronouns = option; pronounsOpen = false })
+                    }
+                }
+            }
             // Aniversário: abre o calendário do Android.
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(BorderStroke(1.dp, QiblyTheme.border), RoundedCornerShape(14.dp))
@@ -11528,20 +11571,6 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
                 if (birthday.isNotBlank()) Text("Remover", color = QinblyBrand.Accent, fontSize = 14.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { birthday = "" }.padding(8.dp))
                 else Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Muted)
             }
-            // Música do perfil: aparece embaixo da descrição.
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(BorderStroke(1.dp, QiblyTheme.border), RoundedCornerShape(14.dp))
-                    .clickable { showProfileMusicPicker = true }.padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Música do perfil", color = Muted, style = MaterialTheme.typography.labelMedium)
-                    Text(profileMusic?.let { it.title + if (it.artist.isNotBlank()) " · " + it.artist else "" } ?: "Escolher música", color = if (profileMusic != null) RemoteAppearance.screenTextColor else Muted.copy(alpha = 0.8f), fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                }
-                if (profileMusic != null) Text("Remover", color = QinblyBrand.Accent, fontSize = 14.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { profileMusic = null }.padding(8.dp))
-                else Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted)
-            }
-            if (showProfileMusicPicker) QinblyMusicPicker(onPick = { profileMusic = it; showProfileMusicPicker = false }, onDismiss = { showProfileMusicPicker = false }, freeOnly = true)
             // Links (até 3).
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Links", color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
@@ -12454,8 +12483,9 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
         )
         if (showTopPosts) QinblyTopPostsSheet(publicUsername, onOpenPost = { id -> QinblyDeepLink.postId = id }) { showTopPosts = false }
         if (showAbout) QinblyProfileAbout(if (joinMonth in 1..12) "${monthNames[joinMonth - 1]} ${joinedDate.take(4)}" else "", publicParts.country, birthday = publicParts.birthday) { showAbout = false }
+        QinblyProfileMusicCard(publicParts.music, editable = false)
         QinblyProfileBioLeft(publicParts.description)
-        QinblyProfileExtras(publicParts.pronouns, publicParts.music)
+        QinblyProfileExtras(publicParts.pronouns)
         QinblyProfileLinks(publicParts.links)
     if (connectionListType.isNotBlank()) {
         QinblyDialog(onDismissRequest = { connectionListType = "" }) {

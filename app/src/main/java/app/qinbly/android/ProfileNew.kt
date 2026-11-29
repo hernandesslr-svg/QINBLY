@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -218,7 +220,7 @@ internal fun QinblyGrayButton(label: String, modifier: Modifier = Modifier, onCl
     val bg = if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF1F2F5)
     val shape = RoundedCornerShape(10.dp)
     Box(modifier.height(34.dp).clip(shape).background(bg).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        QinblyAccentText(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(label, color = RemoteAppearance.screenTextColor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -619,18 +621,42 @@ internal fun qinblyBirthdayLabel(iso: String): String {
     return if (m in 1..12 && d in 1..31) "$d de ${months[m - 1]}" else ""
 }
 
-/** Pronomes e música do perfil, embaixo da descrição. A música toca ao tocar e pausa ao tocar de novo. */
+/** Pronomes do perfil, embaixo da descrição. */
 @Composable
-internal fun QinblyProfileExtras(pronouns: String, music: QinblyMusic?) {
+internal fun QinblyProfileExtras(pronouns: String) {
     if (pronouns.isNotBlank()) Text(pronouns, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp))
-    if (music == null) return
-    var on by remember(music.url) { mutableStateOf(false) }
+}
+
+/**
+ * Cartão da música do perfil, em cima da descrição.
+ * No seu perfil (editable): sem música mostra "Adicionar música"; com música mostra o nome e o cantor, e tocar no cartão troca a música.
+ * No perfil de outra pessoa: só aparece se ela escolheu uma música, que toca sozinha; tocar no cartão pausa ou retoma.
+ */
+@Composable
+internal fun QinblyProfileMusicCard(music: QinblyMusic?, editable: Boolean, onChange: () -> Unit = {}) {
+    if (music == null && !editable) return
+    var on by remember(music?.url) { mutableStateOf(!editable) }
+    val shape = RoundedCornerShape(12.dp)
     Row(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp).clip(RoundedCornerShape(8.dp)).clickable { on = !on },
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp).height(52.dp)
+            .clip(shape).border(BorderStroke(1.dp, QiblyTheme.border), shape)
+            .clickable { if (editable) onChange() else on = !on }
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        QinblyIconOf(if (on) QinblyIcon.Pause else QinblyIcon.MusicNote, RemoteAppearance.screenSecondaryTextColor, 15.dp)
-        Text(" " + music.title + if (music.artist.isNotBlank()) " · " + music.artist else "", color = RemoteAppearance.screenSecondaryTextColor, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF1F2F5)), contentAlignment = Alignment.Center) {
+            QinblyIconOf(if (!editable && on) QinblyIcon.Pause else QinblyIcon.MusicNote, QinblyBrand.Accent, 18.dp)
+        }
+        Spacer(Modifier.width(12.dp))
+        if (music == null) {
+            QinblyAccentText("Adicionar música", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+        } else {
+            Column(Modifier.weight(1f)) {
+                Text(music.title, color = RemoteAppearance.screenTextColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (music.artist.isNotBlank()) Text(music.artist, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (editable) Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.size(22.dp))
     }
-    if (on) QinblyMusicPlayer(music.url, muted = false)
+    if (!editable && music != null && on) QinblyMusicPlayer(music.url, muted = false)
 }
