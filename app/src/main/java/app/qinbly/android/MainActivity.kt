@@ -3106,13 +3106,16 @@ private fun QinblyUserRow(user: QinblyApi.UserSummary, prefs: android.content.Sh
                                 }
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.SemiBold)
-                                    if (user.bio.isNotBlank()) Text(user.bio, color = Muted, maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                                    // A bio guarda linhas internas (música, pronomes etc.); na lista só a descrição.
+                                    val shownBio = remember(user.bio) { qinblyBioParts(user.bio).description }
+                                    if (shownBio.isNotBlank()) Text(shownBio, color = Muted, maxLines = 1, style = MaterialTheme.typography.labelSmall)
                                 }
                                 if (!user.username.equals(prefs.getString("username", "").orEmpty().removePrefix("@"), ignoreCase = true)) {
                                     QinblyFollowButton(
                                         following = QinblyEngagement.isFollowing(prefs, user.username, user.isFollowing),
                                         busy = QinblyEngagement.isFollowBusy(user.username),
-                                        onClick = { QinblyEngagement.toggleFollow(prefs, user.username, user.id, user.displayName, onError, notifySuccess = false) }
+                                        onClick = { QinblyEngagement.toggleFollow(prefs, user.username, user.id, user.displayName, onError, notifySuccess = false) },
+                                        slim = true
                                     )
                                 }
                             }
@@ -3503,9 +3506,18 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                         modifier = Modifier.weight(1f)
                     )
                 }
+                // O campo guarda o cursor por conta própria (TextFieldValue): ao escolher uma sugestão do teclado, o cursor fica no fim do texto.
+                var queryField by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))) }
+                LaunchedEffect(query) {
+                    if (query != queryField.text) queryField = androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))
+                }
                 OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it.take(40) },
+                    value = queryField,
+                    onValueChange = { v ->
+                        val cut = v.text.take(40)
+                        queryField = if (cut.length != v.text.length) androidx.compose.ui.text.input.TextFieldValue(cut, androidx.compose.ui.text.TextRange(cut.length)) else v
+                        query = cut
+                    },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
                     singleLine = true,
                     placeholder = { Text("Pessoas, #hashtags, publicações") },
