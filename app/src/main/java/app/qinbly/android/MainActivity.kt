@@ -4411,9 +4411,9 @@ private fun QinblyActionButton(
 
 /** Ícone de traço fino (grade 24x24), no estilo do esboço: contorno de 1,7 e, se pedido, preenchido. */
 @Composable
-private fun QinblyThinIcon(path: String, tint: Color, size: Dp, modifier: Modifier = Modifier, fill: Color? = null) {
+private fun QinblyThinIcon(path: String, tint: Color, iconSize: Dp, modifier: Modifier = Modifier, fill: Color? = null) {
     val p = remember(path) { androidx.compose.ui.graphics.vector.PathParser().parsePathString(path).toPath() }
-    androidx.compose.foundation.Canvas(modifier.size(size)) {
+    androidx.compose.foundation.Canvas(modifier.size(iconSize)) {
         withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
             if (fill != null) drawPath(p, fill)
             drawPath(p, tint, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.7f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
@@ -4451,7 +4451,7 @@ private fun QinblyLikeButton(liked: Boolean, count: Int, onClick: () -> Unit, to
             modifier = Modifier.size(LocalQinblyActionIconSize.current).graphicsLayer { scaleX = pop.value; scaleY = pop.value }
         ) else QinblyThinIcon(
             "M12 20.5C5 15.5 3 12 3 9a4.5 4.5 0 0 1 9-1.2A4.5 4.5 0 0 1 21 9c0 3-2 6.5-9 11.5z",
-            tint = if (liked) QinblyBrand.Liked else qinblyIconTint(tone), size = LocalQinblyActionIconSize.current,
+            tint = if (liked) QinblyBrand.Liked else qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current,
             modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
             fill = if (liked) QinblyBrand.Liked else null
         )
@@ -4497,7 +4497,7 @@ private fun QinblySaveButton(saved: Boolean, onClick: () -> Unit, tone: QinblyTo
             modifier = Modifier.size(LocalQinblyActionIconSize.current)
         ) else QinblyThinIcon(
             "M6 3h12v18l-6-4.5L6 21z",
-            tint = if (saved) Color(0xFFFFD54F) else qinblyIconTint(tone), size = LocalQinblyActionIconSize.current,
+            tint = if (saved) Color(0xFFFFD54F) else qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current,
             fill = if (saved) Color(0xFFFFD54F) else null
         )
     }
