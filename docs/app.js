@@ -270,10 +270,11 @@
       var urls = (p.mediaUrls && p.mediaUrls.length > 1) ? p.mediaUrls : [p.mediaUrl];
       media = '<div class="media ' + (urls.length > 1 ? "gal" : "") + '">' + urls.map(function (u) { return '<img src="' + safeUrl(u) + '" loading="lazy" alt="">'; }).join("") + "</div>";
     }
-    var cap = (p.mediaType !== "text" && p.mediaType !== "poll" && p.caption) || (p.mediaType === "poll" ? p.caption : "");
+    var mu = splitMusic(p.caption);
+    var cap = (p.mediaType !== "text" && p.mediaType !== "poll" && mu.text) || (p.mediaType === "poll" ? p.caption : "");
     return '<article class="post" data-post="' + p.id + '">' +
       '<div class="ph"><a href="#/u/' + esc(a.username) + '" class="ring ' + ((window.__unseen || {})[String(a.username).toLowerCase()] ? "new" : "") + '" data-u="' + esc(String(a.username).toLowerCase()) + '">' + avatar(a.avatarUrl, a.displayName || a.username, "m") + "</a>" +
-      '<div class="who"><b><a href="#/u/' + esc(a.username) + '">' + esc(a.displayName || a.username) + "</a>" + (a.verified ? VERIFIED : "") + "</b><small>" + ago(p.createdAt) + (p.visibility === "private" ? " · privado" : "") + "</small></div>" +
+      '<div class="who"><b><a href="#/u/' + esc(a.username) + '">' + esc(a.displayName || a.username) + "</a>" + (a.verified ? VERIFIED : "") + "</b><small>" + ago(p.createdAt) + (p.visibility === "private" ? " · privado" : "") + "</small>" + (mu.title ? '<div class="mus">♪ ' + esc(mu.title) + (mu.artist ? " · " + esc(mu.artist) : "") + "</div>" : p.mediaType === "video" ? '<div class="mus">♪ Som original</div>' : "") + "</div>" +
       (!mine && !p.isFollowing && me ? '<button class="sb" style="flex:none;width:76px" data-follow="' + p.authorId + '">Seguir</button>' : "") + '<button class="ib" data-pmenu="' + p.id + '" aria-label="Mais opções">' + svg("dots") + "</button></div>" +
       (p.repostedBy && p.repostedBy.username ? '<div class="rpl">Repostado por <a href="#/u/' + esc(p.repostedBy.username) + '">' + esc(p.repostedBy.displayName || p.repostedBy.username) + "</a> · " + ago(p.repostedAt || p.createdAt) + "</div>" : "") + (cap ? '<div class="cap">' + linkify(cap) + "</div>" : "") + media + ((p.taggedUsers && p.taggedUsers.length) ? '<div class="tagged">Com ' + p.taggedUsers.map(function (u) { return '<a href="#/u/' + esc(u) + '">@' + esc(u) + "</a>"; }).join(", ") + "</div>" : "") +
       '<div class="acts"><button class="act ' + (p.likedByMe ? "on" : "") + '" data-like="' + p.id + '" aria-label="Curtir">' + svg("heart") + (p.likes || "") + "</button>" +
@@ -345,6 +346,13 @@
     });
   }
   /* ---------- stories ---------- */
+  // A música do post fica no fim da legenda ("\n♪§título§cantor§arquivo"); aqui separa o texto da música.
+  function splitMusic(c) {
+    c = String(c || "");
+    var m = c.match(/(?:^|\n)♪§([^§\n]*)§([^§\n]*)(?:§[^\n]*)?\s*$/);
+    if (!m) return { text: c, title: "", artist: "" };
+    return { text: c.slice(0, m.index).trim(), title: m[1].trim(), artist: m[2].trim() };
+  }
   function parseCap(c) {
     c = String(c || "");
     var m = c.match(/^qinbly:(text|collab):(\d+):[^\n]*\n?/);
@@ -590,7 +598,7 @@
   function reelHTML(p) {
     POSTS[p.id] = p;
     var a = p.author || {}, me = cur(), mine = me && p.authorId === me.id;
-    var legend = String(p.caption || "").replace(/(\s*#[\p{L}\p{N}_]+)+\s*$/u, "").trim();
+    var legend = splitMusic(p.caption).text.replace(/(\s*#[\p{L}\p{N}_]+)+\s*$/u, "").trim();
     var nm = esc(a.displayName || a.username);
     return '<section class="reel" data-reel="' + p.id + '"><video src="' + safeUrl(p.mediaUrl) + '" loop muted playsinline preload="metadata"></video>' +
       '<div class="rside">' +

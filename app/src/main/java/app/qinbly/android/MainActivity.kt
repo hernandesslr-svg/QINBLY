@@ -12947,6 +12947,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     var activeRecording by remember { mutableStateOf<androidx.camera.video.Recording?>(null) }
     var isRecording by remember { mutableStateOf(false) }
     var captureMode by remember { mutableStateOf("Foto") }
+    var boomerangRun by remember { mutableStateOf(false) }
     var selectedDuration by remember { mutableStateOf("15 s") }
     var cameraProvider by remember { mutableStateOf<androidx.camera.lifecycle.ProcessCameraProvider?>(null) }
     var previewView by remember { mutableStateOf<androidx.camera.view.PreviewView?>(null) }
@@ -13079,6 +13080,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     var bakedUri by remember { mutableStateOf<Uri?>(null) }
     var showCollabGallery by remember { mutableStateOf(false) }
     var cropOpen by remember { mutableStateOf(false) }
+    var collageOpen by remember { mutableStateOf(false) }
     var editorBusy by remember { mutableStateOf(false) }
     var cropRatio by remember { mutableStateOf("Original") }
     var cropZoom by remember { mutableFloatStateOf(1f) }
@@ -13342,6 +13344,14 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     BackHandler(enabled = showComposer && !publishSettings && (editorTool == "Ajustar" || editorTool == "Stickers" || editorTool == "Desenho" || editorTool == "Texto" || editorTool == "HDR")) {
         if (editorTextEditing) editorTextEditing = false else editorTool = "Filtros"
     }
+    if (collageOpen) {
+        val collageBase = selectedUri
+        if (collageBase != null) QinblyCollagePicker(
+            current = collageBase,
+            onDone = { made -> collageOpen = false; sourceUri = made; selectedUri = made; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f },
+            onDismiss = { collageOpen = false }
+        )
+    }
     LaunchedEffect(initialMode) {
         if (initialMode == "gallery") openQinblyGallery()
     }
@@ -13442,7 +13452,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             val output = androidx.camera.video.FileOutputOptions.Builder(file).build()
             var pending = video.output.prepareRecording(context, output)
             val audioGranted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            if (audioGranted) pending = pending.withAudioEnabled()
+            if (audioGranted && !boomerangRun) pending = pending.withAudioEnabled()
             activeRecording = pending.start(androidx.core.content.ContextCompat.getMainExecutor(context)) { event ->
                 when (event) {
                     is androidx.camera.video.VideoRecordEvent.Start -> {
@@ -13450,13 +13460,23 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         cameraError = ""
                         if (flashEnabled) cameraControl?.cameraControl?.enableTorch(true)
                         if (stopWhenReady) { stopWhenReady = false; activeRecording?.stop() }
+                        // Boomerang: grava só ~1,5 s e para sozinho.
+                        if (boomerangRun) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ try { activeRecording?.stop() } catch (_: Exception) { } }, 1500L)
                     }
                     is androidx.camera.video.VideoRecordEvent.Finalize -> {
                         isRecording = false
                         holdStarted = false
                         try { cameraControl?.cameraControl?.enableTorch(false) } catch (_: Exception) { }
                         activeRecording = null
-                        if (event.hasError()) cameraError = "Falha ao finalizar o vídeo (" + event.error + ")."
+                        if (event.hasError()) { boomerangRun = false; cameraError = "Falha ao finalizar o vídeo (" + event.error + ")." }
+                        else if (boomerangRun) {
+                            boomerangRun = false
+                            flashLabel = "Montando o boomerang…"
+                            qinblyBuildBoomerang(context, Uri.fromFile(file)) { made, error ->
+                                if (made == null) onNotice(error)
+                                else { sourceUri = made; selectedUri = made; selectedType = "vídeo"; showComposer = true }
+                            }
+                        }
                         else {
                             val speedNow = speedChoice
                             val soundNow = soundUri
@@ -13667,9 +13687,9 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     fun onShutterTap() {
         if (isRecording) { activeRecording?.stop(); return }
         if (pendingAction.isNotBlank()) { pendingAction = ""; countdown = 0; return }
-        val action = if (captureMode == "Vídeo" || handsFreeOn) "video" else "photo"
+        val action = if (captureMode == "Boomerang") "boomerang" else if (captureMode == "Vídeo" || handsFreeOn) "video" else "photo"
         if (timerSeconds > 0 || (handsFreeOn && action == "video")) pendingAction = action
-        else if (action == "photo") takePhoto() else requestRecording()
+        else if (action == "photo") takePhoto() else if (action == "boomerang") { boomerangRun = true; requestRecording() } else requestRecording()
     }
     // Teclas de volume (aumentar ou diminuir) tiram a foto, ou começam/param a gravação, enquanto a câmera está aberta.
     var seenKeyTicks by remember { mutableIntStateOf(QinblyCameraKeys.shutterTicks) }
@@ -13693,7 +13713,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             countdown = 0
             val action = pendingAction
             pendingAction = ""
-            if (action == "photo") takePhoto() else if (action == "video") requestRecording()
+            if (action == "photo") takePhoto() else if (action == "video") requestRecording() else if (action == "boomerang") { boomerangRun = true; requestRecording() }
         } else {
             countdown = 0
         }
@@ -14168,6 +14188,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         }
                         QinblyCameraSideItem(QinblyCameraIcons.retouch, "Retoque", on = retouchOn) {
                             retouchOn = !retouchOn
+                            if (!qinblyLiveRetouch(previewView, retouchOn)) flashLabel = "Retoque ao vivo precisa do Android 13 ou mais novo; ele vale na foto tirada."
                         }
                         QinblyCameraSideItem(QinblyCameraIcons.filters, "Filtros", on = filtersVisible) { filtersVisible = !filtersVisible }
                      }
@@ -14215,11 +14236,11 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            listOf("FOTO", "VÍDEO").forEach { chip ->
-                                val chosen = (chip == "FOTO" && captureMode == "Foto") || (chip == "VÍDEO" && captureMode == "Vídeo")
+                            listOf("FOTO", "VÍDEO", "BOOMERANG").forEach { chip ->
+                                val chosen = (chip == "FOTO" && captureMode == "Foto") || (chip == "VÍDEO" && captureMode == "Vídeo") || (chip == "BOOMERANG" && captureMode == "Boomerang")
                                 Text(chip, color = if (chosen) Color.Black else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 11.sp,
                                     modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (chosen) Color.White else Color.Transparent)
-                                        .clickable { captureMode = if (chip == "FOTO") "Foto" else "Vídeo"; camTextMode = false }
+                                        .clickable { captureMode = if (chip == "FOTO") "Foto" else if (chip == "VÍDEO") "Vídeo" else "Boomerang"; camTextMode = false }
                                         .padding(horizontal = 10.dp, vertical = 5.dp))
                             }
                         }
@@ -14296,8 +14317,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                         },
                                         onLongPress = {
                                             if (!isRecording && pendingAction.isBlank()) {
-                                                holdStarted = true
-                                                requestRecording()
+                                                if (captureMode == "Boomerang") onShutterTap()
+                                                else { holdStarted = true; requestRecording() }
                                             }
                                         },
                                         onTap = { onShutterTap() }
@@ -14338,7 +14359,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                      }
 }
                     Text(
-                        if (isRecording) (if (holdStarted) "Solte para parar" else "Toque para parar") else "Toque para foto · segure para gravar",
+                        if (isRecording) (if (boomerangRun) "Gravando o boomerang…" else if (holdStarted) "Solte para parar" else "Toque para parar") else if (captureMode == "Boomerang") "Toque para gravar o boomerang" else "Toque para foto · segure para gravar",
                         color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp
                     )
                  }
@@ -15050,6 +15071,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     val u = selectedUri
                     if (u != null && selectedType == "foto") formatScope.launch { editorPanY = qinblyFacePanY(context, u, editorImageRatio, qinblyRatioValue(nextRatio, editorImageRatio)) }
                 }
+                if (selectedType == "foto") QinblyCameraSideItem(QinblyCameraIcons.collage, "Colagem") { collageOpen = true }
                 if (selectedType == "foto") QinblyCameraSideItem(QinblyCameraIcons.mirror, "Espelhar") {
                     val current = selectedUri
                     if (current != null && !editorBusy) {
