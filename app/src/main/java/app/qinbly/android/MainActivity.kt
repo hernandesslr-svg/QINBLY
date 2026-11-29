@@ -4850,7 +4850,8 @@ private fun QinblyFollowButton(
     big: Boolean = false
 ) {
     val accent = QinblyBrand.Accent
-    val outline = if (tone == QinblyTone.Overlay) Color.White else accent
+    // "Seguindo" (já segue) fica branco, igual aos outros botões cinza; só "Seguir" é azul.
+    val outline = if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor
     if (compact) {
         // Versão pequena (visualizador de vídeos): o botão padrão do Material tem altura mínima de 48dp; esta fica com 25dp.
         val compactShape = RoundedCornerShape(if (big) 8.dp else 10.dp)
@@ -12527,9 +12528,9 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
                 val msgFill = if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF1F2F5)
                 val msgShape = RoundedCornerShape(10.dp)
                 Row(Modifier.weight(1f).height(34.dp).clip(msgShape).background(msgFill).clickable { onMessage(publicUsername) }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    QinblyAccentIcon(Icons.Default.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    QinblyAccentText("Mensagem", fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                    Text("Mensagem", color = RemoteAppearance.screenTextColor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                 }
             }
         }
