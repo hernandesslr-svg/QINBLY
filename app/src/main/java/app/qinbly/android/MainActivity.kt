@@ -5947,6 +5947,11 @@ private fun QinblyPostMenu(
                     onClick = { expanded = false; QinblyEngagement.toggleReposted(prefs, post, onNotice) }
                 )
             }
+            if (post.mediaUrl.isNotBlank() || post.mediaUrls.isNotEmpty()) DropdownMenuItem(
+                text = { Text("Salvar no celular") },
+                leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null, tint = QiblyTheme.text) },
+                onClick = { expanded = false; qinblySaveMediaToDevice(context, post.mediaUrl.ifBlank { post.mediaUrls.first() }, post.mediaType == "video", onNotice) }
+            )
             if (mine) {
                 DropdownMenuItem(text = { Text("Editar") }, leadingIcon = { QinblyMenuIcon("Editar") }, onClick = { expanded = false; onEdit() })
                 DropdownMenuItem(text = { Text("Ver estatísticas") }, leadingIcon = { Icon(QinblyCreateIcons.poll, contentDescription = null, tint = QiblyTheme.text) }, onClick = { expanded = false; showStats = true })
@@ -12039,6 +12044,23 @@ private fun SettingSwitch(title: String, description: String, checked: Boolean, 
     }
 }
 
+/** Salva a foto ou o vídeo de uma publicação na pasta Downloads do celular. */
+private fun qinblySaveMediaToDevice(context: android.content.Context, url: String, video: Boolean, onResult: (String) -> Unit) {
+    if (url.isBlank()) { onResult("Não há mídia para salvar."); return }
+    Thread {
+        val message = try {
+            val ext = if (video) ".mp4" else ".jpg"
+            val request = android.app.DownloadManager.Request(android.net.Uri.parse(url))
+                .setTitle(QinblyBrand.Name + if (video) " vídeo" else " foto")
+                .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "${QinblyBrand.Name}-" + System.currentTimeMillis() + ext)
+            (context.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager).enqueue(request)
+            if (video) "Download do vídeo iniciado." else "Download da foto iniciado."
+        } catch (e: Exception) { e.message ?: "Não foi possível salvar." }
+        android.os.Handler(android.os.Looper.getMainLooper()).post { onResult(message) }
+    }.start()
+}
+
 private fun saveProfilePhotoToDevice(context: android.content.Context, imageUrl: String, onResult: (String) -> Unit) {
     Thread {
         val message = try {
@@ -16264,7 +16286,7 @@ private fun QinblyVideoMoreSheet(
                 Box(Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF55555C)))
                 // Grupo 1
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(card)) {
-                    if (longPress) row(Icons.Default.FileDownload, "Salvar no celular") { onDismiss(); saveProfilePhotoToDevice(context, post.mediaUrl.ifBlank { post.mediaUrls.firstOrNull().orEmpty() }, onNotice) }
+                    if (longPress) row(Icons.Default.FileDownload, "Salvar no celular") { onDismiss(); qinblySaveMediaToDevice(context, post.mediaUrl.ifBlank { post.mediaUrls.firstOrNull().orEmpty() }, post.mediaType == "video", onNotice) }
                     else row(Icons.Default.Link, "Copiar link") { copyLink() }
                     if (longPress) { if (!mine) row(Icons.Outlined.VisibilityOff, "Não tenho interesse") { onDismiss(); onHide() } }
                     else if (!mine) row(Icons.Outlined.VisibilityOff, "Ocultar publicação") { onDismiss(); onHide() }
@@ -16484,7 +16506,7 @@ private fun QinblyVideoSendSheet(
                             }
                         }) { Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp)) }
                     }
-                    item { circleAction("Salvar no celular", { onDismiss(); saveProfilePhotoToDevice(context, post.mediaUrl.ifBlank { post.mediaUrls.firstOrNull().orEmpty() }, onNotice) }) { Icon(Icons.Default.FileDownload, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp)) } }
+                    item { circleAction("Salvar no celular", { onDismiss(); qinblySaveMediaToDevice(context, post.mediaUrl.ifBlank { post.mediaUrls.firstOrNull().orEmpty() }, post.mediaType == "video", onNotice) }) { Icon(Icons.Default.FileDownload, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp)) } }
                     item {
                         circleAction("Copiar link", {
                             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
