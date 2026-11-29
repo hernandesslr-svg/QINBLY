@@ -5033,7 +5033,11 @@ private fun QinblyVideoPager(
         var menuOpen by remember(post.id) { mutableStateOf(false) }
         var nameRowCenter by remember(post.id) { mutableStateOf(0f) }
         var boxRootY by remember(post.id) { mutableStateOf(0f) }
-        Box(Modifier.fillMaxSize().background(Color.Black).onGloballyPositioned { boxRootY = it.positionInRoot().y }) {
+        var boxH by remember(post.id) { mutableStateOf(0f) }
+        val railDensity = androidx.compose.ui.platform.LocalDensity.current
+        // Os botões laterais terminam 8dp acima do ícone de opções (que fica na altura do nome), para não ficarem em cima dele.
+        val railBottom = if (nameRowCenter > 0f && boxH > 0f) with(railDensity) { (boxH - (nameRowCenter - boxRootY) + 28.dp.toPx()).toDp() } else 0.dp
+        Box(Modifier.fillMaxSize().background(Color.Black).onGloballyPositioned { boxRootY = it.positionInRoot().y; boxH = it.size.height.toFloat() }) {
             if (isVideo) {
                 if (pagerState.currentPage == page) {
                     if (post.id in hiddenIds) {
@@ -5068,7 +5072,7 @@ private fun QinblyVideoPager(
                     }
                 }
             }
-            if (isVideo && !cleanScreen && post.id !in hiddenIds) Box(Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = bottomPad + 64.dp)) {
+            if (isVideo && !cleanScreen && post.id !in hiddenIds) Box(Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = maxOf(bottomPad + 64.dp, railBottom))) {
                 QinblyVideoSideButtons(post, prefs, onNotice, onComment = { onComment(post) }, onShare = { sendFor = post })
             }
             // Menu do vídeo: ícone de 2 tracinhos no canto direito, na altura do nome da pessoa.
