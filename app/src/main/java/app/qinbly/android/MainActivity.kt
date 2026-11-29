@@ -187,6 +187,9 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -2808,51 +2811,14 @@ private fun QinblyApp() {
                     color = Night,
                     shape = RoundedCornerShape(0.dp)
                 ) {
-                    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { profileStat = "" }) {
-                                Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text)
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text(profileStat, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = QiblyTheme.text)
-                                Text(
-                                    if (profileStat == "Seguidores") "Pessoas que seguem você" else if (profileStat == "Seguindo") "Pessoas que você segue" else "Atividade do perfil",
-                                    color = Muted,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
-                        Divider(color = QiblyTheme.border)
-                        if (profileStat == "Seguidores" || profileStat == "Seguindo") {
-                            when {
-                                loggedInUser.isBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text("Entre na sua conta para consultar esta lista.", color = Muted)
-                                }
-                                profileStatLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator()
-                                }
-                                profileStatError.isNotBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text(profileStatError, color = Muted)
-                                }
-                                profileStatUsers.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text("Nenhuma conta nesta lista.", color = Muted)
-                                }
-                                else -> LazyColumn(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(vertical = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    items(profileStatUsers, key = { it.id }) { user ->
-                                        QinblyUserRow(user, appPrefs, onOpenProfile = { val statBefore = profileStat; QinblyResume.push { profileStat = statBefore }; publicProfileUsername = it; profileStat = "" }, onError = { notice = it })
-                                    }
-                                }
-                            }
-                        } else {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("As publicações da sua conta serão exibidas quando o feed estiver carregado.", color = Muted)
-                            }
-                        }
-                    }
+                    QinblyConnectionsScreen(
+                        initialTab = if (profileStat == "Seguindo") 1 else 0, me = loggedInUser, prefs = appPrefs,
+                        onBack = { profileStat = "" },
+                        onOpenProfile = { u -> val statBefore = profileStat; QinblyResume.push { profileStat = statBefore }; publicProfileUsername = u; profileStat = "" },
+                        onMessage = { u -> profileStat = ""; messageRecipient = u; tab = 1 },
+                        onAddPerson = { profileStat = ""; showSearchDialog = true },
+                        onNotice = { notice = it }
+                    )
                 }
             }
         }
@@ -3140,6 +3106,217 @@ private fun QinblyUserRow(user: QinblyApi.UserSummary, prefs: android.content.Sh
                                     )
                                 }
                             }
+}
+
+
+// =====================================================================================
+// SEGUIDORES, SEGUINDO E CURTIDAS: uma tela só com três abas ligadas (como no esboço).
+// =====================================================================================
+private data class QinblyConnMenuItem(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val red: Boolean = false, val action: () -> Unit)
+
+@Composable
+private fun QinblyConnRow(
+    username: String, displayName: String, avatarUrl: String, subtitle: String, onOpen: () -> Unit,
+    thumb: (@Composable () -> Unit)?, primary: (@Composable () -> Unit)?, menu: List<QinblyConnMenuItem>
+) {
+    var open by remember { mutableStateOf(false) }
+    val grey = Color(0xFFA8A8A8)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        QiblyAccountAvatar(username, avatarUrl, 56.dp, storyRing = true, displayName = displayName) { onOpen() }
+        Column(Modifier.weight(1f).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { onOpen() }) {
+            Text(username, color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (subtitle.isNotBlank()) Text(subtitle, color = grey, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        thumb?.invoke()
+        primary?.invoke()
+        Box {
+            Box(Modifier.size(36.dp).clip(CircleShape).clickable(onClickLabel = "Mais opções") { open = true }, contentAlignment = Alignment.Center) { QinblyTwoBarsIcon(QiblyTheme.text, 24.dp) }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                menu.forEach { m ->
+                    val c = if (m.red) Color(0xFFFF5A5F) else QiblyTheme.text
+                    DropdownMenuItem(text = { Text(m.label, color = c) }, leadingIcon = { Icon(m.icon, contentDescription = null, tint = c) }, onClick = { open = false; m.action() })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QinblyConnectionsScreen(
+    initialTab: Int, me: String, prefs: android.content.SharedPreferences,
+    onBack: () -> Unit, onOpenProfile: (String) -> Unit, onMessage: (String) -> Unit, onAddPerson: () -> Unit, onNotice: (String) -> Unit
+) {
+    var tab by remember { mutableIntStateOf(initialTab) }
+    var followers by remember { mutableStateOf<List<QinblyApi.UserSummary>?>(null) }
+    var following by remember { mutableStateOf<List<QinblyApi.UserSummary>?>(null) }
+    var likes by remember { mutableStateOf<List<QinblyApi.LikeReceived>?>(null) }
+    var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var loadError by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var sortAz by remember { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf<Triple<String, String, String>?>(null) } // ação, id, usuário
+    val token = remember { prefs.getString("token", null).orEmpty() }
+    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    val grey = Color(0xFFA8A8A8)
+    val nowMs = remember { System.currentTimeMillis() }
+    LaunchedEffect(me) {
+        val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QinblyApi.getConnections(me, "followers") } }
+        val g = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QinblyApi.getConnections(me, "following") } }
+        f.onSuccess { followers = it; QinblyEngagement.learnFromUsers(prefs, it) }.onFailure { followers = emptyList(); loadError = it.message ?: "Não foi possível carregar a lista." }
+        g.onSuccess { following = it; QinblyEngagement.learnFromUsers(prefs, it) }.onFailure { following = emptyList() }
+        val fav = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QinblyApi.getFavorites(token).map { it.username.lowercase() }.toSet() } }
+        fav.onSuccess { favorites = it }
+    }
+    LaunchedEffect(tab) {
+        if (tab == 2 && likes == null) {
+            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QinblyApi.likesReceived(token) } }
+            r.onSuccess { likes = it }.onFailure { likes = emptyList(); loadError = it.message ?: "Não foi possível carregar as curtidas." }
+        }
+    }
+    // Roda uma ação no servidor; a mensagem de volta vem do próprio bloco.
+    fun runApi(block: () -> String, after: () -> Unit = {}) {
+        Thread {
+            try { val msg = block(); main.post { after(); if (msg.isNotBlank()) onNotice(msg) } }
+            catch (e: Exception) { main.post { onNotice(e.message ?: "Não foi possível concluir.") } }
+        }.start()
+    }
+    fun dropPerson(userId: String, username: String) {
+        followers = followers?.filterNot { it.id == userId || it.username.equals(username, true) }
+        following = following?.filterNot { it.id == userId || it.username.equals(username, true) }
+        likes = likes?.filterNot { it.userId == userId }
+    }
+    fun menuFor(username: String, userId: String, displayName: String, kind: Int, postId: String = ""): List<QinblyConnMenuItem> {
+        val isFollowing = QinblyEngagement.isFollowing(prefs, username, following?.any { it.username.equals(username, true) } == true)
+        val items = mutableListOf<QinblyConnMenuItem>()
+        if (kind == 2 && postId.isNotBlank()) items += QinblyConnMenuItem("Ver a publicação", Icons.Outlined.Image) { onBack(); QinblyDeepLink.postId = postId }
+        if (kind == 1) {
+            val fav = username.lowercase() in favorites
+            items += QinblyConnMenuItem(if (fav) "Remover dos Favoritos" else "Adicionar aos Favoritos", if (fav) Icons.Default.Star else Icons.Outlined.StarBorder) {
+                runApi({ QinblyApi.setFavorite(token, username, !fav); if (fav) "Removido dos Favoritos." else "Adicionado aos Favoritos." }) { favorites = if (fav) favorites - username.lowercase() else favorites + username.lowercase() }
+            }
+        }
+        items += QinblyConnMenuItem("Silenciar", Icons.Outlined.NotificationsOff) {
+            runApi({ if (QinblyApi.toggleMute(token, userId)) "Pessoa silenciada." else "Pessoa não está mais silenciada." })
+        }
+        if (kind != 2) items += QinblyConnMenuItem("Remover seguidor", Icons.Outlined.RemoveCircleOutline) { confirm = Triple("remove", userId, username) }
+        items += QinblyConnMenuItem(if (isFollowing) "Deixar de seguir" else "Seguir", if (isFollowing) Icons.Outlined.PersonRemove else Icons.Default.PersonAdd) {
+            QinblyEngagement.toggleFollow(prefs, username, userId, displayName, onNotice, notifySuccess = false)
+        }
+        items += QinblyConnMenuItem("Bloquear", Icons.Outlined.Block, red = true) { confirm = Triple("block", userId, username) }
+        items += QinblyConnMenuItem("Denunciar", Icons.Outlined.Flag, red = true) {
+            runApi({ QinblyApi.reportUserByUsername(token, username, "Conta denunciada pela lista de conexões"); "Denúncia enviada." })
+        }
+        return items
+    }
+    val messageButton: (String) -> (@Composable () -> Unit) = { u ->
+        {
+            Box(Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(QiblyTheme.soft).clickable { onMessage(u) }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                Text("Mensagem", color = QiblyTheme.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+    val displayOf: (String, String) -> String = { name, user -> if (name.isBlank() || name.equals(user, true)) "" else name }
+
+    Column(Modifier.fillMaxSize().background(QiblyTheme.background).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
+            Text(me.removePrefix("@"), color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 8.dp))
+            IconButton(onClick = onAddPerson) { Icon(Icons.Default.PersonAdd, contentDescription = "Adicionar pessoas", tint = QiblyTheme.text) }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            val labels = listOf((followers?.size?.let { "$it " } ?: "") + "seguidores", (following?.size?.let { "$it " } ?: "") + "seguindo", (likes?.size?.let { "$it " } ?: "") + "curtidas")
+            labels.forEachIndexed { i, label ->
+                Box(Modifier.weight(1f).height(44.dp).clickable { tab = i }, contentAlignment = Alignment.Center) {
+                    Text(label, color = if (tab == i) QiblyTheme.text else grey, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    if (tab == i) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(QiblyTheme.text))
+                }
+            }
+        }
+        val loading = when (tab) { 0 -> followers == null; 1 -> following == null; else -> likes == null }
+        if (loading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if (tab == 0) {
+            val q = query.trim()
+            val shown = followers.orEmpty().filter { q.isEmpty() || it.username.contains(q, true) || it.displayName.contains(q, true) }.let { l -> if (sortAz) l.sortedBy { it.username.lowercase() } else l }
+            LazyColumn(Modifier.fillMaxSize()) {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp).height(40.dp).clip(RoundedCornerShape(10.dp)).background(QiblyTheme.soft).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Search, contentDescription = null, tint = grey, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Box(Modifier.weight(1f)) {
+                            if (query.isEmpty()) Text("Pesquisar", color = grey, fontSize = 15.sp)
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = query, onValueChange = { query = it }, singleLine = true,
+                                textStyle = androidx.compose.ui.text.TextStyle(color = QiblyTheme.text, fontSize = 15.sp),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(QiblyTheme.text), modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Classificado por ", color = QiblyTheme.text, fontSize = 16.sp)
+                        Text(if (sortAz) "Nome" else "Padrão", color = QiblyTheme.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Box {
+                            IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.SwapVert, contentDescription = "Ordenar", tint = QiblyTheme.text) }
+                            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                DropdownMenuItem(text = { Text("Padrão") }, onClick = { sortMenu = false; sortAz = false })
+                                DropdownMenuItem(text = { Text("Nome (A a Z)") }, onClick = { sortMenu = false; sortAz = true })
+                            }
+                        }
+                    }
+                }
+                if (shown.isEmpty()) item { Text(if (loadError.isNotBlank()) loadError else "Nenhum seguidor por aqui.", color = grey, modifier = Modifier.padding(24.dp)) }
+                items(shown, key = { "f" + it.id }) { u ->
+                    val followingNow = QinblyEngagement.isFollowing(prefs, u.username, u.isFollowing)
+                    QinblyConnRow(u.username, u.displayName, u.avatarUrl, displayOf(u.displayName, u.username), { onOpenProfile(u.username) }, null,
+                        if (!followingNow) ({ QinblyFollowButton(following = false, busy = QinblyEngagement.isFollowBusy(u.username), onClick = { QinblyEngagement.toggleFollow(prefs, u.username, u.id, u.displayName, onNotice, notifySuccess = false) }) }) else messageButton(u.username),
+                        menuFor(u.username, u.id, u.displayName, 0))
+                }
+            }
+        } else if (tab == 1) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                if (following.orEmpty().isEmpty()) item { Text(if (loadError.isNotBlank()) loadError else "Você ainda não segue ninguém.", color = grey, modifier = Modifier.padding(24.dp)) }
+                items(following.orEmpty(), key = { "g" + it.id }) { u ->
+                    QinblyConnRow(u.username, u.displayName, u.avatarUrl, displayOf(u.displayName, u.username), { onOpenProfile(u.username) }, null, messageButton(u.username), menuFor(u.username, u.id, u.displayName, 1))
+                }
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize()) {
+                if (likes.orEmpty().isEmpty()) item { Text(if (loadError.isNotBlank()) loadError else "Ninguém curtiu suas publicações ainda.", color = grey, modifier = Modifier.padding(24.dp)) }
+                items(likes.orEmpty(), key = { "c" + it.postId + it.userId }) { l ->
+                    val what = if (l.mediaType.equals("video", true)) "seu vídeo" else "sua publicação"
+                    val rel = postRelativeTime(l.createdAt, nowMs).replaceFirstChar { it.lowercase() }
+                    QinblyConnRow(l.username, l.displayName, l.avatarUrl, "curtiu $what · $rel", { onOpenProfile(l.username) },
+                        {
+                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).background(QiblyTheme.soft).clickable { onBack(); QinblyDeepLink.postId = l.postId }) {
+                                if (l.mediaUrl.isNotBlank()) {
+                                    if (l.mediaType.equals("video", true)) QinblyVideoPoster(l.mediaUrl, Modifier.fillMaxSize(), ContentScale.Crop)
+                                    else AsyncImage(model = l.mediaUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                }
+                            }
+                        },
+                        null, menuFor(l.username, l.userId, l.displayName, 2, l.postId))
+                }
+            }
+        }
+    }
+    confirm?.let { (action, id, user) ->
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text(if (action == "remove") "Remover seguidor?" else "Bloquear @$user?") },
+            text = { Text(if (action == "remove") "@$user deixa de te seguir e não é avisado." else "@$user não poderá ver seu perfil nem te encontrar.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = null
+                    if (action == "remove") runApi({ QinblyApi.removeFollower(token, id); "Seguidor removido." }) { dropPerson(id, user) }
+                    else runApi({ if (QinblyApi.toggleBlock(token, id)) "Usuário bloqueado." else "Usuário desbloqueado." }) { dropPerson(id, user) }
+                }) { Text(if (action == "remove") "Remover" else "Bloquear", color = Color(0xFFFF5A5F)) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar") } }
+        )
+    }
 }
 
 /** Divide composables enormes em métodos menores (evita o limite de 64 KB de um método na JVM). */
@@ -4602,6 +4779,17 @@ private fun QinblyPostActionBar(
     }
 }
 
+/** Ícone de menu do esboço: 2 tracinhos alinhados à direita, o de cima maior (grade 24x24, traço 2,3). */
+@Composable
+private fun QinblyTwoBarsIcon(tint: Color, size: Dp = 29.dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val u = this.size.width / 24f
+        val st = 2.3f * u
+        drawLine(tint, Offset(4f * u, 8.5f * u), Offset(22f * u, 8.5f * u), strokeWidth = st, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tint, Offset(11f * u, 15.5f * u), Offset(22f * u, 15.5f * u), strokeWidth = st, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    }
+}
+
 /** Menu da publicação: 3 tracinhos, o de cima maior e o de baixo menor, alinhados à direita. */
 @Composable
 private fun QinblyMenuBarsIcon(tint: Color, size: Dp = 26.dp) {
@@ -4873,9 +5061,17 @@ private fun QinblyVideoPager(
                     }
                 }
             }
-            if (isVideo && !cleanScreen && post.id !in hiddenIds) Box(Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = bottomPad)) {
+            if (isVideo && !cleanScreen && post.id !in hiddenIds) Box(Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = bottomPad + 64.dp)) {
                 QinblyVideoSideButtons(post, prefs, onNotice, onComment = { onComment(post) }, onShare = { sendFor = post })
             }
+            // Menu do vídeo: ícone de 2 tracinhos no canto direito, na altura do nome da pessoa.
+            if (isVideo && !cleanScreen && post.id !in hiddenIds) Box(
+                Modifier.align(Alignment.TopEnd)
+                    .offset { androidx.compose.ui.unit.IntOffset(0, (nameRowCenter - boxRootY - 20.dp.toPx()).toInt()) }
+                    .padding(end = 6.dp).size(40.dp).clip(CircleShape)
+                    .clickable(onClickLabel = "Mais opções") { sheetLong = false; sheetFor = post },
+                contentAlignment = Alignment.Center
+            ) { QinblyTwoBarsIcon(Color.White, 29.dp) }
             if (isVideo && cleanScreen) Box(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPad + 8.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.5f)).clickable { cleanScreen = false }.padding(horizontal = 16.dp, vertical = 8.dp)
             ) { Text("Mostrar tudo", color = Color.White, fontSize = 13.sp) }
@@ -16303,7 +16499,9 @@ private fun QinblyVideoSideButtons(post: QinblyApi.PostSummary, prefs: android.c
         QinblyVideoSideItem(if (saved) "Remover dos salvos" else "Salvar publicação", "Salvar", { QinblyEngagement.toggleSaved(prefs, post, onNotice) }) { c ->
             Icon(Icons.Default.Bookmark, contentDescription = null, tint = if (saved && c != Color.Black) Color(0xFFFFD54F) else c, modifier = Modifier.size(35.dp))
         }
-        QinblyVideoSideItem("Enviar publicação", "Enviar", onShare) { c -> QinblyShareArrowIcon(tint = c, iconSize = 35.dp * 0.95f) }
+        QinblyVideoSideItem("Enviar publicação", "Enviar", onShare) { c ->
+            androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 32.dp) { RoundedPaperPlaneIcon(tint = c) }
+        }
     }
 }
 

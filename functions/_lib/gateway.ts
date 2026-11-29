@@ -507,6 +507,26 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       await ins("follows", { follower_id: viewerId, following_id: id }, "return=minimal", "");
       return reply({ following: true });
     }
+    // Remover seguidor: tira de quem te segue a pessoa escolhida (ela não é avisada).
+    const rmFollowerM = route("DELETE", /^\/api\/followers\/([0-9a-f-]{36})$/i);
+    if (rmFollowerM) {
+      const me = need();
+      await rest(`follows?follower_id=eq.${rmFollowerM[1]}&following_id=eq.${me}`, { method: "DELETE" });
+      return reply({ ok: true });
+    }
+    // Curtidas recebidas: quem curtiu as suas publicações (mais recentes primeiro), com a miniatura do post.
+    if (method === "GET" && path === "/api/users/me/likes-received") {
+      const me = need();
+      const mine = (await rest(`posts?author_id=eq.${me}&select=id,media_path,media_type&limit=300`)) || [];
+      if (!mine.length) return reply({ likes: [] });
+      const byId = new Map<string, any>(mine.map((p: any) => [p.id, p]));
+      const rows = (await rest(`post_likes?post_id=in.(${mine.map((p: any) => p.id).join(",")})&select=post_id,user_id,created_at&order=created_at.desc&limit=100`)) || [];
+      const people = await profilesByIds(rows.map((r: any) => r.user_id));
+      return reply({ likes: rows.filter((r: any) => r.user_id !== me).map((r: any) => {
+        const p: any = people.get(r.user_id) || {}; const post = byId.get(r.post_id) || {};
+        return { postId: r.post_id, createdAt: r.created_at, userId: r.user_id, username: p.username || "", displayName: p.display_name || "", avatarUrl: pub(p.avatar_path), mediaUrl: pub(post.media_path), mediaType: post.media_type || "" };
+      }).filter((x: any) => x.username) });
+    }
     const blockM = route("POST", /^\/api\/users\/([0-9a-f-]{36})\/block$/i);
     if (blockM) {
       const id = blockM[1];

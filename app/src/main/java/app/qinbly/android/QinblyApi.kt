@@ -985,6 +985,17 @@ object QinblyApi {
         val arr = request("GET", "/api/favorites", null, token).optJSONArray("favorites") ?: return emptyList()
         return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { UserSummary("", it.optString("username"), it.optString("displayName"), "", it.optString("avatarUrl"), false) } }
     }
+    /** Remover seguidor: a pessoa deixa de te seguir (ela não é avisada). */
+    fun removeFollower(token: String, userId: String) { request("DELETE", "/api/followers/" + userId, null, token) }
+
+    data class LikeReceived(val postId: String, val createdAt: String, val userId: String, val username: String, val displayName: String, val avatarUrl: String, val mediaUrl: String, val mediaType: String)
+    /** Quem curtiu as suas publicações, da mais recente para a mais antiga. */
+    fun likesReceived(token: String): List<LikeReceived> {
+        val arr = request("GET", "/api/users/me/likes-received", null, token).optJSONArray("likes") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let {
+            LikeReceived(it.optString("postId"), it.optString("createdAt"), it.optString("userId"), it.optString("username"), it.optString("displayName"), it.optString("avatarUrl"), it.optString("mediaUrl"), it.optString("mediaType"))
+        } }
+    }
     fun setFavorite(token: String, username: String, on: Boolean) {
         val name = java.net.URLEncoder.encode(username.trim().removePrefix("@").lowercase(), "UTF-8")
         request(if (on) "POST" else "DELETE", "/api/favorites/" + name, if (on) JSONObject() else null, token)
