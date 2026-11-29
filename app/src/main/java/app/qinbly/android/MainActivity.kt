@@ -2459,7 +2459,7 @@ private fun QinblyApp() {
                     contentColor = if (videoChrome || QiblyTheme.dark) Color.White else Color.Black,
                     tonalElevation = 0.dp,
                     // Na aba Vídeos a barra fica mais baixa, quase rente aos botões do celular.
-                    modifier = if (videoChrome) Modifier.height(50.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()) else Modifier
+                    modifier = if (videoChrome) Modifier.height(62.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()) else Modifier
                 ) {
                     val navColors = NavigationBarItemDefaults.colors(
                         selectedIconColor = if (videoChrome) Color.White else QinblyBrand.SelectedIcon,
