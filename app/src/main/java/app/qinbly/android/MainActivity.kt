@@ -4868,10 +4868,6 @@ private fun QinblyVideoPager(
                     }
                 }
             }
-            if (isVideo && !cleanScreen && post.id !in hiddenIds) IconButton(
-                onClick = { sheetLong = false; sheetFor = post },
-                modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp).offset { androidx.compose.ui.unit.IntOffset(0, (nameRowCenter - boxRootY - 24.dp.toPx()).toInt().coerceAtLeast(0)) }
-            ) { Icon(Icons.Default.MoreHoriz, contentDescription = "Mais opções", tint = Color.White, modifier = Modifier.size(36.dp)) }
         }
     }
     sheetFor?.let { target ->
