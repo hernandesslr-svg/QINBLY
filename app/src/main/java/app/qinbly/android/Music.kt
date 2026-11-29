@@ -42,6 +42,9 @@ import java.net.URL
 import java.net.URLEncoder
 
 /** Música de um story: trecho de 30 s do catálogo público do iTunes. Vai dentro da legenda ("\n♪§título§artista§url"). */
+/** Música (Sons do Qinbly) desligada por enquanto: sem licença de música, o app não oferece escolher música. Volta quando houver usuários e acordo de licença. */
+internal const val QINBLY_MUSIC_ENABLED = false
+
 internal data class QinblyMusic(val title: String, val artist: String, val url: String)
 
 /**

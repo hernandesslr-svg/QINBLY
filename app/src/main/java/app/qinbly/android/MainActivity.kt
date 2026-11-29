@@ -10974,8 +10974,8 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
             return@Column
         }
         var showMusicPicker by remember { mutableStateOf(false) }
-        QinblyProfileMusicCard(ownParts.music, editable = true, onChange = { showMusicPicker = true })
-        if (showMusicPicker) QinblyMusicPicker(
+        if (QINBLY_MUSIC_ENABLED) QinblyProfileMusicCard(ownParts.music, editable = true, onChange = { showMusicPicker = true })
+        if (QINBLY_MUSIC_ENABLED && showMusicPicker) QinblyMusicPicker(
             onPick = { picked ->
                 showMusicPicker = false
                 val token = profilePrefs.getString("token", null)
@@ -12499,7 +12499,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
         )
         if (showTopPosts) QinblyTopPostsSheet(publicUsername, onOpenPost = { id -> QinblyDeepLink.postId = id }) { showTopPosts = false }
         if (showAbout) QinblyProfileAbout(if (joinMonth in 1..12) "${monthNames[joinMonth - 1]} ${joinedDate.take(4)}" else "", publicParts.country, birthday = publicParts.birthday) { showAbout = false }
-        QinblyProfileMusicCard(publicParts.music, editable = false)
+        if (QINBLY_MUSIC_ENABLED) QinblyProfileMusicCard(publicParts.music, editable = false)
         QinblyProfileBioLeft(publicParts.description)
         QinblyProfileExtras(publicParts.pronouns)
         QinblyProfileLinks(publicParts.links)
@@ -13637,7 +13637,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     // Ferramenta aberta no editor (Formato, Stickers, Desenho, Texto): voltar fecha a ferramenta primeiro, depois sai do editor.
     // Ao gravar ou tirar a foto, uma música livre aleatória já começa a tocar sozinha (dá pra trocar ou tirar no topo).
     LaunchedEffect(showComposer) {
-        if (showComposer && onCaptured == null && storyMusic == null && soundUri == null) {
+        if (QINBLY_MUSIC_ENABLED && showComposer && onCaptured == null && storyMusic == null && soundUri == null) {
             storyMusic = qinblyFreeTracks.flatMap { it.second }.random()
         }
     }
@@ -14457,7 +14457,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 130.dp))
                     }
                     // Mesma folha de músicas do editor (padrão do app): as músicas livres do Qinbly.
-                    if (showMusicPicker && onCaptured == null) QinblyMusicPicker(onPick = { storyMusic = it; soundName = ""; soundUri = null; showMusicPicker = false }, onDismiss = { showMusicPicker = false }, freeOnly = !QinblyComposeSeed.story)
+                    if (QINBLY_MUSIC_ENABLED && showMusicPicker && onCaptured == null) QinblyMusicPicker(onPick = { storyMusic = it; soundName = ""; soundUri = null; showMusicPicker = false }, onDismiss = { showMusicPicker = false }, freeOnly = !QinblyComposeSeed.story)
                 } else {
                     Text("%d:%02d".format(recElapsed / 60, recElapsed % 60), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).clip(RoundedCornerShape(14.dp))
@@ -14700,7 +14700,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                             if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) narrating = true
                             else narrationPermission.launch(android.Manifest.permission.RECORD_AUDIO)
                         }
-                        if (onCaptured == null) QinblyCameraSheetRow(QinblyCameraIcons.music, "Sons do Qinbly", "Músicas livres para usar no post") { cameraSheet = ""; showMusicPicker = true }
+                        if (QINBLY_MUSIC_ENABLED && onCaptured == null) QinblyCameraSheetRow(QinblyCameraIcons.music, "Sons do Qinbly", "Músicas livres para usar no post") { cameraSheet = ""; showMusicPicker = true }
                         if (soundName.isNotBlank() || storyMusic != null) {
                             TextButton(onClick = { soundName = ""; soundUri = null; storyMusic = null; cameraSheet = "" }) { Text("Remover som escolhido", color = QinblyBrand.Accent) }
                         }
@@ -15320,7 +15320,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 Icon(QinblyCameraIcons.close, contentDescription = "Voltar", tint = Color.White, modifier = Modifier.size(28.dp))
             }
             // Música no topo, igual à câmera. Vale para story e para post (não aparece quando a câmera só devolve a foto para o chat etc.).
-            if (onCaptured == null) {
+            if (QINBLY_MUSIC_ENABLED && onCaptured == null) {
                 val sm0 = storyMusic
                 Row(
                     Modifier.align(Alignment.TopCenter).offset(x = (-14).dp).padding(top = 12.dp)

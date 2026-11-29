@@ -145,7 +145,7 @@ internal fun QinblyStoryMenu(
                 }
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) {
                     item { Square(Icons.Outlined.TextFields, "Texto") { step = "text" } }
-                    item { Square(Icons.Outlined.MusicNote, "Música") { step = "music" } }
+                    if (QINBLY_MUSIC_ENABLED) item { Square(Icons.Outlined.MusicNote, "Música") { step = "music" } }
                 }
                 Text("Galeria", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp))
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
