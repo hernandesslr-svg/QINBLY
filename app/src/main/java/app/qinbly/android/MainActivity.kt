@@ -5580,11 +5580,11 @@ private fun QinblyPostCard(
                 var dragDistance by remember(post.id) { mutableFloatStateOf(0f) }
                 var likeBurst by remember(post.id) { mutableIntStateOf(0) }
                 // O corte do quadro acompanha o rosto (a cabeça nunca fica de fora); a foto inteira abre ao tocar.
-                val faceAlignment = rememberQinblyFaceAlignment(shownPhoto, imageAspectRatio, 408f / 320f)
+                val faceAlignment = rememberQinblyFaceAlignment(shownPhoto, imageAspectRatio, 0.8f)
                 Box(
                     modifier = Modifier.fillMaxWidth()
-                        // Foto de ponta a ponta da tela, na proporção do YouTube (16:9).
-                        .padding(horizontal = 2.dp).aspectRatio(1.275f)
+                        // Foto de ponta a ponta da tela, vertical 4:5 (como no esboço).
+                        .aspectRatio(0.8f)
                         .background(Color.Black)
                 ) {
                     if (badge != null) Surface(
@@ -5656,7 +5656,7 @@ private fun QinblyPostCard(
 
             } else if (post.mediaUrl.isNotBlank() && post.mediaType == "video") {
                 // Na aba Explorar o vídeo é mais baixo (quadrado); nas outras abas continua 4:5.
-                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp).aspectRatio(1.275f).background(Color.Black)) {
+                Box(modifier = Modifier.fillMaxWidth().aspectRatio(0.8f).background(Color.Black)) {
                     if (badge != null) Surface(
                         modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                         color = QinblyBrand.AccentDeep.copy(alpha = 0.92f),
