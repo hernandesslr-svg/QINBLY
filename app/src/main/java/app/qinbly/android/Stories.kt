@@ -489,7 +489,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     val headAvatar = if (current.page == "contrib") current.authorAvatar else entry.avatarUrl
-                    val music = if (current.mediaType != "text" && current.page != "invite") qinblySplitMusic(current.caption).second else null
+                    val music = if (QINBLY_MUSIC_ENABLED && current.mediaType != "text" && current.page != "invite") qinblySplitMusic(current.caption).second else null
                     Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFF2B3544))) {
                         if (headAvatar.isNotBlank()) AsyncImage(model = headAvatar, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }

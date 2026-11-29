@@ -5142,7 +5142,7 @@ private fun QinblyVideoPager(
                         QinblyCollapsibleText(legend, Color.White, fontSize = 14.sp, collapsedLines = 2, moreColor = Color.White.copy(alpha = 0.6f))
                     }
                 }
-                if (post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier.padding(top = 2.dp))
+                if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier.padding(top = 2.dp))
                 else {
                     val soundLabel = if (post.audioId.isBlank()) "Som original · " + post.displayName.ifBlank { post.username }
                     else post.audioTitle.ifBlank { "Áudio" } + (if (post.audioArtist.isNotBlank()) " · " + post.audioArtist else "")
@@ -5777,7 +5777,7 @@ private fun QinblyPostCard(
                         }
                     }
                     if (post.repostedByUsername.isNotBlank()) QinblyPostTimeLine(post, if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, onOpenProfile)
-                    if (post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier, if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, playable = post.mediaType != "image" || post.mediaUrl.isBlank())
+                    if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier, if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, playable = post.mediaType != "image" || post.mediaUrl.isBlank())
                     else if (post.audioId.isNotBlank()) Text("♪ " + post.audioTitle.ifBlank { "Áudio" } + (if (post.audioArtist.isNotBlank()) " · " + post.audioArtist else ""), color = if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     else if (post.mediaType == "video") Text("♪ Som original", color = if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, fontSize = 12.sp, maxLines = 1)
                 }
@@ -5878,7 +5878,7 @@ private fun QinblyPostCard(
                     )
                     QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
                     // Foto com música: toca sozinha (sem som) quando está em foco; o botão liga o som, igual ao vídeo.
-                    if (post.musicUrl.isNotBlank()) QinblyPhotoMusicSound(post.musicUrl, Modifier.matchParentSize())
+                    if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPhotoMusicSound(post.musicUrl, Modifier.matchParentSize())
                     if (demoGallery.size > 1) {
                         Box(Modifier.align(Alignment.TopEnd).padding(10.dp).clip(CircleShape)
                             .background(Color(0x99030711)).padding(horizontal = 10.dp, vertical = 5.dp)) {
