@@ -4046,6 +4046,38 @@ private fun InlineVideoPlayer(url: String, modifier: Modifier = Modifier, autopl
     }
 }
 
+/** Música de uma foto no feed: igual ao vídeo, começa sem som quando a foto está em foco e o botão do alto-falante liga o som. */
+@Composable
+private fun QinblyPhotoMusicSound(url: String, modifier: Modifier = Modifier) {
+    val instanceKey = remember { java.util.UUID.randomUUID().toString() }
+    val isFocused by remember(instanceKey) { derivedStateOf { QinblyVideoFocus.focusedKey() == instanceKey } }
+    var muted by remember(url) { mutableStateOf(!QinblyVideoFocus.soundOn) }
+    val volumeTicksAtStart = remember(url) { QinblyVolumeKey.upTicks }
+    DisposableEffect(instanceKey) { onDispose { QinblyVideoFocus.visible.remove(instanceKey) } }
+    LaunchedEffect(isFocused) { if (isFocused && QinblyVideoFocus.soundOn && muted) muted = false }
+    LaunchedEffect(QinblyVolumeKey.upTicks) {
+        if (QinblyVolumeKey.upTicks > volumeTicksAtStart && muted && isFocused) { muted = false; QinblyVideoFocus.soundOn = true }
+    }
+    Box(modifier.onGloballyPositioned { coords ->
+        val height = coords.size.height.toFloat()
+        val fraction = if (height <= 0f || !coords.isAttached) 0f else {
+            val bounds = coords.boundsInWindow()
+            ((bounds.bottom - bounds.top) / height).coerceIn(0f, 1f)
+        }
+        val before = QinblyVideoFocus.visible[instanceKey]
+        if (before == null || kotlin.math.abs(before - fraction) >= 0.03f || fraction == 0f || fraction == 1f) QinblyVideoFocus.visible[instanceKey] = fraction
+    }) {
+        if (isFocused) QinblyMusicPlayer(url, muted = muted)
+        Box(
+            Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 14.dp).size(30.dp).clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.18f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                .clickable { muted = !muted; QinblyVideoFocus.soundOn = !muted },
+            contentAlignment = Alignment.Center
+        ) { Icon(if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, contentDescription = if (muted) "Ligar o som" else "Desligar o som", tint = Color.White, modifier = Modifier.size(16.dp)) }
+    }
+}
+
 // =====================================================================================
 // AÇÕES PADRONIZADAS: curtir, comentar, repostar, salvar, enviar e seguir.
 // Todas as telas usam os MESMOS componentes e o MESMO estado compartilhado: o que o usuário
@@ -5489,7 +5521,7 @@ private fun QinblyPostCard(
                         }
                     }
                     if (post.repostedByUsername.isNotBlank()) QinblyPostTimeLine(post, RemoteAppearance.feedSecondaryTextColor, onOpenProfile)
-                    if (post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier, RemoteAppearance.feedSecondaryTextColor)
+                    if (post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier, RemoteAppearance.feedSecondaryTextColor, playable = post.mediaType != "image" || post.mediaUrl.isBlank())
                     else if (post.audioId.isNotBlank()) Text("♪ " + post.audioTitle.ifBlank { "Áudio" } + (if (post.audioArtist.isNotBlank()) " · " + post.audioArtist else ""), color = RemoteAppearance.feedSecondaryTextColor, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     else if (post.mediaType == "video") Text("♪ Som original", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 13.sp, maxLines = 1)
                 }
@@ -5589,9 +5621,8 @@ private fun QinblyPostCard(
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
                     QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
-
-                                    
-                                    
+                    // Foto com música: toca sozinha (sem som) quando está em foco; o botão liga o som, igual ao vídeo.
+                    if (post.musicUrl.isNotBlank()) QinblyPhotoMusicSound(post.musicUrl, Modifier.matchParentSize())
                     if (demoGallery.size > 1) {
                         Box(Modifier.align(Alignment.TopEnd).padding(10.dp).clip(CircleShape)
                             .background(Color(0x99030711)).padding(horizontal = 10.dp, vertical = 5.dp)) {

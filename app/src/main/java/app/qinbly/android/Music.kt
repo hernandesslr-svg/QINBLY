@@ -151,8 +151,16 @@ internal object QinblyFeedMusic { var playingId by mutableStateOf("") }
 
 /** Faixa "♪ música" de um post (feed e visualizador): toque para ouvir/pausar. Para quando o post sai da tela. */
 @Composable
-internal fun QinblyPostMusicChip(post: QinblyApi.PostSummary, modifier: Modifier = Modifier, color: Color = Color(0xE6FFFFFF)) {
+internal fun QinblyPostMusicChip(post: QinblyApi.PostSummary, modifier: Modifier = Modifier, color: Color = Color(0xE6FFFFFF), playable: Boolean = true) {
     if (post.musicUrl.isBlank()) return
+    if (!playable) {
+        // Foto com música no feed: o som é controlado pelo botão sobre a foto; aqui só aparece o nome.
+        Row(modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            QinblyIconOf(QinblyIcon.MusicNote, color, 15.dp)
+            Text(" " + post.musicTitle + " · " + post.musicArtist, color = color, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
+        }
+        return
+    }
     val on = QinblyFeedMusic.playingId == post.id
     DisposableEffect(post.id) { onDispose { if (QinblyFeedMusic.playingId == post.id) QinblyFeedMusic.playingId = "" } }
     Row(
