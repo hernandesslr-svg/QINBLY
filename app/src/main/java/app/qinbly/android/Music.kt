@@ -195,14 +195,17 @@ private fun QinblyMusicRow(m: QinblyMusic, playing: String, onToggle: () -> Unit
  * sem freeOnly (story), a busca procura também no catálogo do iTunes.
  */
 @Composable
-internal fun QinblyMusicPicker(onPick: (QinblyMusic) -> Unit, onDismiss: () -> Unit, freeOnly: Boolean = false) {
+@Suppress("UNUSED_PARAMETER")
+internal fun QinblyMusicPicker(onPick: (QinblyMusic) -> Unit, onDismiss: () -> Unit, freeOnly: Boolean = true) {
+    // A busca no catálogo do iTunes foi desligada (sem licença para uso nos posts): só as músicas livres do Qinbly.
+    val onlyFree = true
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<QinblyMusic>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var playing by remember { mutableStateOf("") }
     LaunchedEffect(query) {
-        if (freeOnly || query.isBlank()) { results = emptyList(); error = ""; return@LaunchedEffect }
+        if (onlyFree || query.isBlank()) { results = emptyList(); error = ""; return@LaunchedEffect }
         kotlinx.coroutines.delay(450)
         loading = true; error = ""
         try { results = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { qinblySearchMusic(query.trim()) } }
@@ -213,7 +216,7 @@ internal fun QinblyMusicPicker(onPick: (QinblyMusic) -> Unit, onDismiss: () -> U
     val freeMatches = remember(q) { if (q.isBlank()) emptyList() else qinblyFreeTracks.flatMap { it.second }.filter { it.title.contains(q, ignoreCase = true) } }
     QinblyFullScreen("Adicionar música", onDismiss, background = Color(0xFF1F1F21), contentColor = Color.White, scroll = false) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF262628)).padding(horizontal = 16.dp, vertical = 12.dp)) {
-            if (query.isEmpty()) Text(if (freeOnly) "Buscar nas músicas livres" else "Buscar música ou artista", color = Color(0xFF8E87A8), fontSize = 16.sp)
+            if (query.isEmpty()) Text(if (onlyFree) "Buscar nas músicas livres" else "Buscar música ou artista", color = Color(0xFF8E87A8), fontSize = 16.sp)
             BasicTextField(query, { query = it.take(60) }, singleLine = true, textStyle = TextStyle(color = Color.White, fontSize = 16.sp), cursorBrush = SolidColor(Color.White), modifier = Modifier.fillMaxWidth())
         }
         val listModifier = Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp, start = 16.dp, end = 16.dp)
@@ -225,7 +228,7 @@ internal fun QinblyMusicPicker(onPick: (QinblyMusic) -> Unit, onDismiss: () -> U
                     items(tracks, key = { it.url }) { m -> QinblyMusicRow(m, playing, { playing = if (playing == m.url) "" else m.url }) { playing = ""; onPick(m) } }
                 }
             }
-        } else if (freeOnly) {
+        } else if (onlyFree) {
             if (freeMatches.isEmpty()) Text("Nenhuma música encontrada.", color = Color(0xFFF2F4F8), modifier = Modifier.padding(16.dp))
             else LazyColumn(listModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(freeMatches, key = { it.url }) { m -> QinblyMusicRow(m, playing, { playing = if (playing == m.url) "" else m.url }) { playing = ""; onPick(m) } }
