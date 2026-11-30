@@ -506,10 +506,11 @@ class MainActivity : ComponentActivity() {
             // Ícones da barra de cima/de baixo (hora, bateria, sinal) escuros quando o fundo do app é claro, claros quando é escuro.
             val barView = androidx.compose.ui.platform.LocalView.current
             val lightBackground = QiblyTheme.background.luminance() > 0.5f && !QinblyVideoChrome.active
+            val chatBarLight = QinblyChatChrome.light
             SideEffect {
                 val controller = androidx.core.view.WindowCompat.getInsetsController(window, barView)
                 controller.isAppearanceLightStatusBars = lightBackground
-                controller.isAppearanceLightNavigationBars = lightBackground
+                controller.isAppearanceLightNavigationBars = chatBarLight ?: lightBackground
             }
             QinblyClearFocusWhenKeyboardCloses()
             QinblyApp()
@@ -1913,6 +1914,7 @@ internal const val QINBLY_TEXT_SCALE = 1.0f
 /** Quando uma conversa com fundo próprio está aberta: true = fundo claro, false = fundo escuro, null = sem fundo. A barra de baixo acompanha. */
 internal object QinblyChatChrome {
     var light by androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+    var color by androidx.compose.runtime.mutableStateOf<Color?>(null)
 }
 
 internal object QinblyVideoChrome {
@@ -2468,15 +2470,15 @@ private fun QinblyApp() {
                 val chatChrome = QinblyChatChrome.light
                 val navDark = if (chatChrome != null) !chatChrome else QiblyTheme.dark
                 NavigationBar(
-                    containerColor = if (videoChrome) Color.Black else if (chatChrome == true) Color.White else if (chatChrome == false) Color.Black else if (QiblyTheme.dark) QiblyTheme.background else navigationBackgroundColor,
+                    containerColor = if (videoChrome) Color.Black else if (chatChrome != null) (QinblyChatChrome.color ?: Color.White) else if (QiblyTheme.dark) QiblyTheme.background else navigationBackgroundColor,
                     contentColor = if (videoChrome || navDark) Color.White else Color.Black,
                     tonalElevation = 0.dp,
                     // Na aba Vídeos a barra fica mais baixa, quase rente aos botões do celular.
                     modifier = if (videoChrome) Modifier.height(62.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()) else Modifier
                 ) {
                     val navColors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = if (videoChrome) Color.White else QinblyBrand.SelectedIcon,
-                        selectedTextColor = if (videoChrome) QinblyBrand.AccentLight else QinblyBrand.TextAccent,
+                        selectedIconColor = if (videoChrome) Color.White else if (chatChrome == true) QinblyBrand.Accent else if (chatChrome == false) Color.White else QinblyBrand.SelectedIcon,
+                        selectedTextColor = if (videoChrome) QinblyBrand.AccentLight else if (chatChrome == true) QinblyBrand.Accent else if (chatChrome == false) QinblyBrand.AccentLight else QinblyBrand.TextAccent,
                         indicatorColor = Color.Transparent,
                         unselectedIconColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor,
                         unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
@@ -9913,9 +9915,10 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
 
     val chatBg = if (recipientUsername.isNotBlank()) QinblyChatBackgrounds.byKey(savedBg) else null
     val chatBgRes = chatBg?.res
-    androidx.compose.runtime.DisposableEffect(chatBg?.light) {
+    androidx.compose.runtime.DisposableEffect(chatBg?.key) {
         QinblyChatChrome.light = chatBg?.light
-        onDispose { QinblyChatChrome.light = null }
+        QinblyChatChrome.color = chatBg?.let { QinblyChatBackgrounds.barColor(it) }
+        onDispose { QinblyChatChrome.light = null; QinblyChatChrome.color = null }
     }
     // Cores das letras que ficam direto sobre o fundo: escuras nos fundos claros, claras nas estampas.
     val chatText = when { chatBg == null -> RemoteAppearance.screenTextColor; chatBg.light -> Color(0xFF15161F); else -> Color(0xFFF2F4F8) }

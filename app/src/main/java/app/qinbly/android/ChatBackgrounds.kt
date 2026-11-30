@@ -72,6 +72,21 @@ internal object QinblyChatBackgrounds {
         QinblyChatBg("e_losangos", "Losangos", res = R.drawable.qf_losangos),
         QinblyChatBg("e_rabiscos", "Rabiscos", res = R.drawable.qf_rabiscos),
     )
+    /** Cor lisa que a barra de botões de baixo usa na conversa: a própria cor do fundo, ou o tom da estampa. */
+    fun barColor(bg: QinblyChatBg): Color = if (bg.res == null) Color(bg.color) else Color(
+        when (bg.key) {
+            "e_boho" -> 0xFF2B1A14
+            "e_constelacoes" -> 0xFF0C1234
+            "e_escamas" -> 0xFF103646
+            "e_folhagem" -> 0xFF102F23
+            "e_losangos" -> 0xFF272A3D
+            "e_memphis" -> 0xFF1A1033
+            "e_rabiscos" -> 0xFF101218
+            "e_topo" -> 0xFF0F312A
+            else -> 0xFF15161F
+        }
+    )
+
     fun byKey(key: String): QinblyChatBg? = (colors + patterns).firstOrNull { it.key == key }
     /** Se a mensagem é uma troca de fundo, devolve a chave ("" = sem fundo); senão null. */
     fun keyOfBody(body: String): String? =
