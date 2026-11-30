@@ -157,7 +157,7 @@ internal fun QinblyMessageSheet(
     // O menu da mensagem acompanha a cor do fundo escolhido na conversa (sem fundo, mantém o escuro de sempre).
     val chatCol = QinblyChatChrome.color
     val chatLight = QinblyChatChrome.light == true
-    val menuBg = if (chatCol == null) Color(0xFF171719) else if (chatLight) chatCol else androidx.compose.ui.graphics.lerp(chatCol, Color.White, 0.08f)
+    val menuBg = if (chatCol == null) bg else if (chatLight) chatCol else androidx.compose.ui.graphics.lerp(chatCol, Color.White, 0.08f)
     val menuText = if (chatCol == null) textColor else if (chatLight) Color(0xFF15161F) else Color(0xFFF2F4F8)
     val menuAccent = if (chatLight) QinblyBrand.Accent else accent
     QinblyDialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -275,16 +275,16 @@ internal fun QinblyMessageSheet(
         @Composable
         fun InfoRow(label: String, value: String) {
             Column {
-                Text(label, color = Color(0xFF9A9AA4), fontSize = 13.sp)
-                Text(value, color = Color.White, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                Text(label, color = menuText.copy(alpha = 0.6f), fontSize = 13.sp)
+                Text(value, color = menuText, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
             }
         }
         QinblyDialog(onDismissRequest = { showInfo = false }) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF1E1E22)).padding(20.dp)) {
-                Text("Sobre a mensagem", color = Color.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).clip(RoundedCornerShape(24.dp)).background(menuBg).padding(20.dp)) {
+                Text("Sobre a mensagem", color = menuText, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                 Spacer(Modifier.height(14.dp))
                 if (kind == MsgKind.STICKER && message.stickerUrl.isNotBlank()) AsyncImage(model = message.stickerUrl, contentDescription = "Figurinha", modifier = Modifier.size(140.dp).align(Alignment.CenterHorizontally).padding(bottom = 12.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF2A2A30)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.lerp(menuBg, menuText, 0.07f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     InfoRow("Tipo", tipo)
                     InfoRow("Enviada por", if (isOwn) "Você" else if (community && senderName.isNotBlank()) senderName else "A outra pessoa")
                     InfoRow("Enviada", fmt(message.createdAt))
@@ -292,8 +292,8 @@ internal fun QinblyMessageSheet(
                     if (kind == MsgKind.AUDIO) InfoRow("Ouvido", if (message.audioPlayedAt.isNotBlank()) fmt(message.audioPlayedAt) else "Ainda não ouvido")
                 }
                 Spacer(Modifier.height(16.dp))
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF3A3A42)).clickable { showInfo = false }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                    Text("Fechar", color = Color.White, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.lerp(menuBg, menuText, 0.14f)).clickable { showInfo = false }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                    Text("Fechar", color = menuText, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                 }
             }
         }
