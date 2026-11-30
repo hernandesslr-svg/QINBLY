@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.OpenInNew
@@ -104,7 +105,7 @@ internal fun QinblyMessageSheet(
     message: QinblyApi.MessageSummary, anchor: androidx.compose.ui.geometry.Rect?, isOwn: Boolean, pinned: Boolean, myReaction: String, onReact: (String) -> Unit, accent: Color, bg: Color, textColor: Color,
     onDismiss: () -> Unit, onCanceled: (String) -> Unit, onHide: (String) -> Unit, onReport: (String) -> Unit,
     onReply: (QinblyApi.MessageSummary) -> Unit, onTogglePin: (String) -> Unit, onSavedSticker: () -> Unit, onNotice: (String) -> Unit,
-    community: Boolean = false, senderName: String = "", onDelete: (() -> Unit)? = null
+    community: Boolean = false, senderName: String = "", onDelete: (() -> Unit)? = null, onBubble: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", Context.MODE_PRIVATE).byAccount() }
@@ -213,6 +214,7 @@ internal fun QinblyMessageSheet(
                 Option(Icons.Default.VisibilityOff, "Apagar para mim", menuText) { onHide(message.id); onDismiss(); onNotice("Mensagem apagada só para você.") }
                 if (if (community) onDelete != null else isOwn) Option(Icons.Default.Delete, if (community) "Excluir mensagem" else "Cancelar envio", Color(0xFFE5484D), Color(0xFFE5484D)) { confirmCancel = true }
                 Option(Icons.Default.Info, "Sobre a mensagem", menuAccent) { showInfo = true }
+                if (onBubble != null) Option(Icons.Default.Palette, "Cor do balão", menuAccent) { onDismiss(); onBubble() }
                 if (!community) Option(Icons.Default.PushPin, if (pinned) "Desafixar" else "Fixar no topo", menuAccent) { onTogglePin(message.id); onDismiss() }
                 run {
                     if (kind == MsgKind.TEXT) Option(Icons.Outlined.ContentCopy, "Copiar texto", menuAccent) {

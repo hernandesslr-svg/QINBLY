@@ -78,6 +78,7 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.AttachFile
@@ -8985,6 +8986,16 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var myBubble by remember { mutableStateOf(prefs.getString("chat_bubble", "") ?: "") }
+    var showBubblePicker by remember { mutableStateOf(false) }
+    val bubbleScope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        val tk = prefs.getString("token", null)
+        if (!tk.isNullOrBlank()) {
+            val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getMyChatBubble(tk) }
+            if (b != null) { myBubble = b; prefs.edit().putString("chat_bubble", b).apply() }
+        }
+    }
     var sheetPost by remember { mutableStateOf<QinblyApi.CommunityPost?>(null) }
     var sheetAnchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var bgMenuPos by remember { mutableStateOf<androidx.compose.ui.unit.IntOffset?>(null) }
@@ -9249,6 +9260,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                         Triple(if (mutedFlag) "Reativar" else "Silenciar", if (mutedFlag) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, 0),
                                         Triple("Compartilhar", Icons.Outlined.Share, 1),
                                         Triple("Fundo", Icons.Outlined.Image, 2),
+                                        Triple("Balão", Icons.Outlined.Palette, 4),
                                         Triple(if (descHidden) "Mostrar" else "Ocultar", if (descHidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, 3)
                                     ).forEach { (label, icon, kind) ->
                                         Column(
@@ -9256,6 +9268,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                                 if (kind == 0) { mutedFlag = !mutedFlag; prefs.edit().putBoolean("community_muted_$communityId", mutedFlag).apply() }
                                                 else if (kind == 1) shareCommunity(c)
                                                 else if (kind == 2) showCBgPicker = true
+                                                else if (kind == 4) showBubblePicker = true
                                                 else { descHidden = !descHidden; prefs.edit().putBoolean("community_desc_hidden_$communityId", descHidden).apply() }
                                             }.padding(4.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -9324,7 +9337,8 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                 @Composable
                 fun ChatOptionItems(close: () -> Unit) {
                                 DropdownMenuItem(text = { Text("Dados da comunidade") }, leadingIcon = { Icon(Icons.Outlined.Info, null) }, onClick = { close(); showInfo = true })
-                                DropdownMenuItem(text = { Text("Plano de fundo") }, leadingIcon = { Icon(Icons.Outlined.Image, null) }, onClick = { close(); showCBgPicker = true })
+                                DropdownMenuItem(text = { Text("Cor do meu balão") }, leadingIcon = { Icon(Icons.Outlined.Palette, null) }, onClick = { close(); showBubblePicker = true })
+                    DropdownMenuItem(text = { Text("Plano de fundo") }, leadingIcon = { Icon(Icons.Outlined.Image, null) }, onClick = { close(); showCBgPicker = true })
                                 DropdownMenuItem(text = { Text(if (descPinned) "Desafixar descrição" else "Fixar descrição") }, leadingIcon = { Icon(Icons.Outlined.PushPin, null) }, onClick = { close(); descPinned = !descPinned; prefs.edit().putBoolean("community_desc_pinned_$communityId", descPinned).apply() })
                                 DropdownMenuItem(text = { Text(if (mutedFlag) "Reativar notificação" else "Silenciar notificação") }, leadingIcon = { Icon(if (mutedFlag) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, null) }, onClick = { close(); mutedFlag = !mutedFlag; prefs.edit().putBoolean("community_muted_$communityId", mutedFlag).apply() })
                                 DropdownMenuItem(text = { Text("Limpar conversa") }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null) }, onClick = { close(); confirmClear = true })
@@ -9389,6 +9403,9 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                     var bubbleBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                                     val isMedia = p.poll == null && p.fileUrl.isBlank() && p.stickerUrl.isBlank() && p.audioUrl.isBlank() && p.imageUrl.isNotBlank()
                                     val isSticker = p.stickerUrl.isNotBlank() || QinblyStickers.idOf(p.body) != null
+                                    val textOnly = p.poll == null && p.fileUrl.isBlank() && p.stickerUrl.isBlank() && p.audioUrl.isBlank() && p.imageUrl.isBlank() && QinblyStickers.idOf(p.body) == null
+                                    val myStyle = if (mine && textOnly) QinblyChatBubbles.byKey(myBubble) else null
+                                    val bShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp)
                                     val bubbleCol = if (isSticker) Color.Transparent else if (mine) QinblyBrand.Accent else if (cBg != null) (if (cBg.light) (if (cBg.key == "c_branco") Color(0xFFEDEFF4) else Color.White) else Color(0xFF272A3D)) else if (QiblyTheme.dark) QiblyTheme.soft else Color(0xFFE9ECF1)
                                     val bubbleTxt = if (mine) Color.White else if (cBg != null) (if (cBg.light) Color(0xFF111827) else Color.White) else if (QiblyTheme.dark) Color.White else Color(0xFF111827)
                                     Row(Modifier.fillMaxWidth().padding(top = if (sameSenderAsPrev) 0.dp else 6.dp), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
@@ -9396,7 +9413,8 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                         Column(
                                             Modifier.widthIn(max = 300.dp)
                                                 .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp))
-                                                .background(bubbleCol)
+                                                .then(if (myStyle != null) Modifier.background(myStyle.brush) else Modifier.background(bubbleCol))
+                                                .then(myStyle?.let { s -> s.border?.let { bc -> Modifier.border(s.borderWidth, bc, bShape) } } ?: Modifier)
                                                 .onGloballyPositioned { bubbleBounds = it.boundsInWindow() }
                                                 .combinedClickable(onClick = {}, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
                                                 .padding(horizontal = if (isMedia) 3.dp else 12.dp, vertical = if (isMedia) 3.dp else 6.dp)
@@ -9408,7 +9426,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                             else if (p.fileUrl.isNotBlank()) QinblyFileBubble(p.fileUrl, p.fileName, QinblyBrand.Accent, bubbleTxt)
                                             else if (p.audioUrl.isNotBlank()) QinblyAudioBubble(p.audioUrl, p.audioSeconds, QinblyBrand.Accent, mine, bubbleTxt)
                                             else if (p.imageUrl.isNotBlank()) AsyncImage(model = p.imageUrl, contentDescription = "Foto enviada", modifier = Modifier.width(294.dp).heightIn(min = 160.dp, max = 400.dp).clip(RoundedCornerShape(15.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                                            else if (stickerId != null) QinblyStickerView(stickerId) else QinblyRichText(p.body, bubbleTxt, fontSize = 16.sp, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
+                                            else if (stickerId != null) QinblyStickerView(stickerId) else QinblyRichText(p.body, myStyle?.textColor(bubbleTxt) ?: bubbleTxt, fontSize = 16.sp, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
                                         }
                                     }
                                 }
@@ -9507,6 +9525,29 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                     }
                 }
             }
+            if (showBubblePicker) {
+                QinblyBubblePickerScreen(
+                    current = myBubble, peerName = c?.name.orEmpty(), peerBubble = "",
+                    onSave = { key ->
+                        showBubblePicker = false
+                        val before = myBubble
+                        myBubble = key
+                        prefs.edit().putString("chat_bubble", key).apply()
+                        val tk = prefs.getString("token", null)
+                        if (!tk.isNullOrBlank()) bubbleScope.launch {
+                            try {
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.setMyChatBubble(tk, key) }
+                                onNotice("Balão salvo.")
+                            } catch (_: Exception) {
+                                myBubble = before
+                                prefs.edit().putString("chat_bubble", before).apply()
+                                onNotice("Não consegui salvar o balão agora. Tente de novo.")
+                            }
+                        }
+                    },
+                    onDismiss = { showBubblePicker = false }
+                )
+            }
             sheetPost?.let { sp ->
                 if (c != null) {
                     val mm = QinblyApi.MessageSummary(id = sp.id, body = sp.body, senderId = "", createdAt = sp.createdAt, audioUrl = sp.audioUrl, audioSeconds = sp.audioSeconds, imageUrl = sp.imageUrl, fileUrl = sp.fileUrl, fileName = sp.fileName, poll = sp.poll, stickerUrl = sp.stickerUrl)
@@ -9514,7 +9555,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                         onDismiss = { sheetPost = null }, onCanceled = {},
                         onHide = { id -> hiddenPosts = hiddenPosts + id; prefs.edit().putStringSet("community_hidden_$communityId", hiddenPosts).apply() },
                         onReport = {}, onReply = {}, onTogglePin = {}, onSavedSticker = {}, onNotice = onNotice,
-                        community = true, senderName = sp.displayName.ifBlank { sp.username },
+                        community = true, senderName = sp.displayName.ifBlank { sp.username }, onBubble = { showBubblePicker = true },
                         onDelete = if (sp.mine || c.isOwner) ({
                             val token = prefs.getString("token", null)
                             if (token != null) {
@@ -10702,7 +10743,8 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         context.getSharedPreferences(qinblyAccountFile(context, "qinbly_pins"), android.content.Context.MODE_PRIVATE).edit().putString("pin_" + recipientUsername, pinnedId).apply()
                     },
                     onSavedSticker = { stickerRefresh++ },
-                    onNotice = onNotice)
+                    onNotice = onNotice,
+                    onBubble = { showBubblePicker = true })
             }
             reportingMessageId?.let { rid ->
                 ReportReasonDialog(title = "Denunciar mensagem: qual o motivo?", onDismiss = { reportingMessageId = null }) { reason ->
