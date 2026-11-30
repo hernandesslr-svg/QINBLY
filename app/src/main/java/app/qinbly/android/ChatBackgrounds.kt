@@ -129,8 +129,11 @@ private fun QinblyBgGrid(count: Int, item: @Composable (Int, Modifier) -> Unit) 
 internal fun QinblyBackgroundPickerScreen(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var selected by remember { mutableStateOf(if (QinblyChatBackgrounds.byKey(current) != null) current else "") }
     val label = QiblyTheme.secondary
+    // Janela própria: mesmo que a tela de trás já tratasse a barra do celular, aqui o botão Salvar precisa ficar acima dela.
+    var nav by remember { mutableStateOf(0.dp) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalQinblyNavHandled provides false) { nav = qinblyNavBarPadding() }
     QinblyDialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(QiblyTheme.background).statusBarsPadding().padding(bottom = qinblyNavBarPadding())) {
+        Column(Modifier.fillMaxSize().background(QiblyTheme.background).statusBarsPadding().padding(bottom = nav)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
                 Text("Plano de fundo", color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
