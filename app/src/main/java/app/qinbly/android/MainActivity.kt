@@ -9904,9 +9904,13 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
         }
     }
 
-    val chatBgRes = if (recipientUsername.isNotBlank()) QinblyChatBackgrounds.resOf(savedBg) else null
+    val chatBg = if (recipientUsername.isNotBlank()) QinblyChatBackgrounds.byKey(savedBg) else null
+    val chatBgRes = chatBg?.res
+    // Cores das letras que ficam direto sobre o fundo: escuras nos fundos claros, claras nas estampas.
+    val chatText = when { chatBg == null -> RemoteAppearance.screenTextColor; chatBg.light -> Color(0xFF15161F); else -> Color(0xFFF2F4F8) }
+    val chatSecondary = when { chatBg == null -> RemoteAppearance.screenSecondaryTextColor; chatBg.light -> Color(0xFF4A4F66); else -> Color(0xFFC4C9E6) }
     Column(Modifier.fillMaxSize()
-        .then(if (chatBgRes != null) Modifier.paint(androidx.compose.ui.res.painterResource(chatBgRes), contentScale = ContentScale.Crop).background(Color.Black.copy(alpha = 0.30f)) else Modifier)
+        .then(when { chatBg == null -> Modifier; chatBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(chatBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(chatBg.color)) })
         .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0) 0.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (recipientUsername.isBlank()) {
             // Faixa de cima: "Criar" (story ou nota), quem você segue com story/nota e atalhos para quem você conversa.
@@ -10001,7 +10005,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
         } else {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 IconButton(onClick = { onOpenConversation("") }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = RemoteAppearance.screenTextColor)
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = chatText)
                 }
                 IconButton(onClick = { onOpenProfile(recipientUsername) }, modifier = Modifier.size(48.dp)) {
                     Box(
@@ -10023,14 +10027,14 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     }
                 }
                 Column(Modifier.weight(1f).clickable { showChatInfo = true }, verticalArrangement = Arrangement.Center) {
-                    Text(recipientUsername.removePrefix("@"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(recipientUsername.removePrefix("@"), color = chatText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = { conversationSearch = !conversationSearch; if (!conversationSearch) messageSearch = "" }) {
-                    Icon(Icons.Default.Search, contentDescription = "Pesquisar nesta conversa", tint = RemoteAppearance.screenSecondaryTextColor)
+                    Icon(Icons.Default.Search, contentDescription = "Pesquisar nesta conversa", tint = chatSecondary)
                 }
                 Box {
                     IconButton(onClick = { showConversationMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Opções da conversa", tint = RemoteAppearance.screenTextColor)
+                        Icon(Icons.Default.MoreVert, contentDescription = "Opções da conversa", tint = chatText)
                     }
                     DropdownMenu(expanded = showConversationMenu, onDismissRequest = { showConversationMenu = false }, modifier = Modifier.background(RemoteAppearance.screenBackgroundColor)) {
                         DropdownMenuItem(
@@ -10112,7 +10116,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         val who = if (byMe) "Você" else recipientUsername.removePrefix("@")
                         val off = QinblyChatBackgrounds.keyOfBody(message.body).isNullOrBlank()
                         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(if (off) "$who tirou o plano de fundo" else "$who mudou o plano de fundo", color = RemoteAppearance.screenSecondaryTextColor, style = MaterialTheme.typography.labelMedium)
+                            Text(if (off) "$who tirou o plano de fundo" else "$who mudou o plano de fundo", color = chatSecondary, style = MaterialTheme.typography.labelMedium)
                         }
                         return@items
                     }
@@ -10135,7 +10139,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             else -> "${day.dayOfMonth} de ${months[day.monthValue - 1]}" + (if (day.year != today.year) " de ${day.year}" else "") + " $hour"
                         }
                         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(label, color = RemoteAppearance.screenSecondaryTextColor, style = MaterialTheme.typography.labelMedium)
+                            Text(label, color = chatSecondary, style = MaterialTheme.typography.labelMedium)
                         }
                     }
                     val isOwn = (ownUserId.isNotBlank() && message.senderId == ownUserId) ||
@@ -10147,8 +10151,8 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         val sharedPostForPad = remember(message.body) { Regex("post/([0-9a-fA-F-]{36})").find(message.body)?.groupValues?.get(1) }
                         // Publicação compartilhada (só mídia/texto): sem balão em volta; hora e check ficam do lado de fora.
                         val sharedBare = sharedPostForPad != null && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank() && message.imageUrl.isBlank() && message.audioUrl.isBlank() && QinblyStickers.idOf(message.body) == null
-                        val bubbleColor = if (isOwn) QinblyBrand.Accent else if (QiblyTheme.dark) QiblyTheme.soft else Color(0xFFE9ECF1)
-                        val textColor = if (sharedBare) QiblyTheme.text else if (isOwn) Color.White else if (QiblyTheme.dark) Color.White else Color(0xFF111827)
+                        val bubbleColor = if (isOwn) QinblyBrand.Accent else if (chatBg != null) (if (chatBg.light) (if (chatBg.key == "c_branco") Color(0xFFEDEFF4) else Color.White) else Color(0xFF272A3D)) else if (QiblyTheme.dark) QiblyTheme.soft else Color(0xFFE9ECF1)
+                        val textColor = if (sharedBare) (if (chatBg != null) chatText else QiblyTheme.text) else if (isOwn) Color.White else if (chatBg != null) (if (chatBg.light) Color(0xFF111827) else Color.White) else if (QiblyTheme.dark) Color.White else Color(0xFF111827)
                         val styledStyle = QinblyChatBubbles.byKey(if (isOwn) myBubble else peerBubble)
                         val styledText = styledStyle != null && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank() && message.imageUrl.isBlank() && message.audioUrl.isBlank() && QinblyStickers.idOf(message.body) == null && sharedPostForPad == null
                         if (styledStyle != null && styledText) {
@@ -10251,7 +10255,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     if (lastOfSequence) {
                         // A hora de cada mensagem saiu: ficou só o ✓ nas enviadas (a hora vai no rótulo do grupo).
                         if (isOwn) Row(Modifier.fillMaxWidth().padding(top = 2.dp, start = 6.dp, end = 6.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "Enviada", tint = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.size(12.dp))
+                            Icon(Icons.Default.CheckCircle, contentDescription = "Enviada", tint = chatSecondary, modifier = Modifier.size(12.dp))
                         }
                     }
                     }
