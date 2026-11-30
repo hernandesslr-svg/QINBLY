@@ -224,14 +224,14 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
     const previewOf = (raw: string) => raw.startsWith("qinbly:img:") ? "📷 Foto" : raw.startsWith("qinbly:audio:") ? "🎤 Mensagem de voz" : raw.startsWith("qinbly:file:") ? "📎 Documento" : raw.startsWith("qinbly:sticker:") ? "Figurinha" : raw.startsWith("qinbly:poll:") ? "📊 Enquete" : raw.startsWith("qinbly:bg:") ? "Plano de fundo alterado" : raw;
     const communityDto = (c: any, members: any[], owner: any) => {
       const all = members.filter((m) => m.community_id === c.id);
-      const mine = all.filter((m) => m.role !== "pending");
+      const mine = all.filter((m) => m.role !== "pending" && m.role !== "invited");
       const meRow = viewerId ? all.find((m) => m.user_id === viewerId) : null;
       const isOwnerNow = !!viewerId && c.owner_id === viewerId;
       return {
         id: c.id, name: c.name, description: c.description || "", emoji: c.emoji || "👥", avatarUrl: pub(c.avatar_path),
         ownerUsername: owner?.username || "", members: mine.length + (mine.some((m) => m.user_id === c.owner_id) ? 0 : 1),
-        joined: isOwnerNow || (!!meRow && meRow.role !== "pending"), isOwner: isOwnerNow,
-        isAdmin: isOwnerNow || meRow?.role === "admin", pending: !!meRow && meRow.role === "pending",
+        joined: isOwnerNow || (!!meRow && meRow.role !== "pending" && meRow.role !== "invited"), isOwner: isOwnerNow,
+        isAdmin: isOwnerNow || meRow?.role === "admin", pending: !!meRow && meRow.role === "pending", invited: !!meRow && meRow.role === "invited", isPrivate: c.visibility === "private",
         joinMode: c.join_mode || "open", writeMode: c.write_mode || "all", rules: c.rules || "",
       };
     };
@@ -246,7 +246,11 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       const lastSenders = await profilesByIds([...lastBy.values()].map((m: any) => m.user_id));
       const senderOf = (cid: string) => { const m = lastBy.get(cid); if (!m) return ""; if (viewerId && m.user_id === viewerId) return "Você"; const p = lastSenders.get(m.user_id); return p?.display_name || p?.username || ""; };
       let list = rows.map((c: any) => ({ ...communityDto(c, members, owners.get(c.owner_id)), lastMessage: lastBy.has(c.id) ? previewOf(String(lastBy.get(c.id).body || "")) : "", lastSender: senderOf(c.id), lastAt: lastBy.get(c.id)?.created_at || "" }));
+      // Comunidade privada só aparece para quem já entrou, foi convidado ou pediu para entrar.
+      const seesPrivate = (c: any) => !c.isPrivate || c.joined || c.invited || c.pending;
+      if (filter === "invites") return list.filter((c: any) => c.invited);
       if (filter === "mine") list = list.filter((c: any) => c.joined);
+      else list = list.filter(seesPrivate);
       // Descobrir mostra todas as comunidades (inclusive as suas).
 
       else if (filter === "trending") list = list.sort((a: any, b: any) => b.members - a.members);
@@ -963,8 +967,31 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       const id = need();
       const name = String(body.name || "").trim();
       if (name.length < 2 || name.length > 60) return reply({ error: "O nome precisa ter entre 2 e 60 caracteres." }, 400);
-      const row = (await ins("communities", { owner_id: id, name, description: String(body.description || "").trim().slice(0, 500), emoji: String(body.emoji || "👥").slice(0, 8) || "👥", visibility: "public" }))?.[0];
-      return reply({ community: communityDto(row, [], await me()) }, 201);
+      const priv = body.isPrivate === true || body.visibility === "private";
+      const joinMode = priv || body.joinMode === "approval" ? "approval" : "open";
+      const row = (await ins("communities", { owner_id: id, name, description: String(body.description || "").trim().slice(0, 500), emoji: String(body.emoji || "👥").slice(0, 8) || "👥", visibility: priv ? "private" : "public", join_mode: joinMode }))?.[0];
+      // Convites da criação: quem aceita ser adicionado entra direto; quem bloqueou isso (ou só aceita quem segue) recebe um pedido.
+      let added = 0, requested = 0;
+      const wanted = (Array.isArray(body.invite) ? body.invite : []).map((u: any) => String(u || "").trim().replace(/^@/, "").toLowerCase()).filter((u: string) => /^[a-z0-9_.]{3,40}$/.test(u)).slice(0, 200);
+      if (wanted.length && row?.id) {
+        const people = (await rest(`profiles?username=in.(${wanted.map((u: string) => `"${u}"`).join(",")})&select=id,username,who_can_add_community`)) || [];
+        const ids = people.map((p: any) => p.id).filter((pid: string) => pid !== id);
+        const follows = ids.length ? (await rest(`follows?follower_id=in.(${inList(ids)})&following_id=eq.${id}&select=follower_id`)) || [] : [];
+        const followsMe = new Set(follows.map((f: any) => f.follower_id));
+        const iBlocked = ids.length ? (await rest(`user_blocks?blocker_id=eq.${id}&blocked_id=in.(${inList(ids)})&select=blocked_id`)) || [] : [];
+        const blockedMe = ids.length ? (await rest(`user_blocks?blocked_id=eq.${id}&blocker_id=in.(${inList(ids)})&select=blocker_id`)) || [] : [];
+        const blockedSet = new Set<string>([...iBlocked.map((b: any) => b.blocked_id), ...blockedMe.map((b: any) => b.blocker_id)]);
+        for (const p of people) {
+          if (p.id === id || blockedSet.has(p.id)) continue;
+          const mode = p.who_can_add_community || "all";
+          const direct = mode === "all" || (mode === "following" && followsMe.has(p.id));
+          try {
+            await ins("community_members", { community_id: row.id, user_id: p.id, role: direct ? "member" : "invited" }, "return=minimal", "");
+            if (direct) added++; else requested++;
+          } catch (_) { /* já estava na lista */ }
+        }
+      }
+      return reply({ community: communityDto(row, [], await me()), added, requested }, 201);
     }
     const memM = path.match(/^\/api\/communities\/([0-9a-f-]{36})\/members\/([0-9a-f-]{36})$/i);
     if (memM && method === "POST") {
@@ -995,6 +1022,16 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       }
       return reply({ error: "Ação inválida." }, 400);
     }
+    const invM = path.match(/^\/api\/communities\/([0-9a-f-]{36})\/invite$/i);
+    if (invM && method === "POST") {
+      const me_ = need(), cid = invM[1];
+      await canUseCommunity(cid);
+      const mine_ = (await rest(`community_members?community_id=eq.${cid}&user_id=eq.${me_}&select=role`))?.[0];
+      if (!mine_ || mine_.role !== "invited") return reply({ ok: true });
+      if (body.accept === true) await rest(`community_members?community_id=eq.${cid}&user_id=eq.${me_}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ role: "member" }) });
+      else await rest(`community_members?community_id=eq.${cid}&user_id=eq.${me_}`, { method: "DELETE" });
+      return reply({ ok: true, joined: body.accept === true });
+    }
     const comM = path.match(/^\/api\/communities\/([0-9a-f-]{36})(?:\/(join|posts)(?:\/([0-9a-f-]{36}))?)?$/i);
     if (comM) {
       const cid = comM[1], sub = comM[2], postId = comM[3];
@@ -1008,7 +1045,7 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
         const profiles = await profilesByIds(rows.map((r: any) => r.user_id));
         const dec = await decodeMarks(rows);
         const canSeePending = dto.isAdmin;
-        const memberIds = [c.owner_id, ...members.filter((m: any) => m.role !== "pending" || canSeePending).map((m: any) => m.user_id)];
+        const memberIds = [c.owner_id, ...members.filter((m: any) => m.role !== "invited" && (m.role !== "pending" || canSeePending)).map((m: any) => m.user_id)];
         const memberProfiles = await profilesByIds(memberIds);
         const seenIds = new Set<string>();
         const memberList = memberIds.filter((u: string) => !seenIds.has(u) && seenIds.add(u)).map((u: string) => {

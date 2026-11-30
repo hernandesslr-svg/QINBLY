@@ -671,7 +671,7 @@ object QinblyApi {
     data class CommunitySummary(
         val id: String, val name: String, val description: String, val emoji: String,
         val ownerUsername: String, val members: Int, val joined: Boolean, val isOwner: Boolean,
-        val avatarUrl: String = "", val isAdmin: Boolean = false, val pending: Boolean = false,
+        val avatarUrl: String = "", val isAdmin: Boolean = false, val pending: Boolean = false, val invited: Boolean = false, val isPrivate: Boolean = false,
         val joinMode: String = "open", val writeMode: String = "all", val rules: String = "",
         val memberList: List<CommunityMember> = emptyList(), val lastMessage: String = "", val lastSender: String = ""
     )
@@ -687,7 +687,7 @@ object QinblyApi {
         id = o.optString("id"), name = o.optString("name"), description = o.optString("description"),
         emoji = o.optString("emoji", "👥").ifBlank { "👥" }, ownerUsername = o.optString("ownerUsername"),
         members = o.optInt("members"), joined = o.optBoolean("joined"), isOwner = o.optBoolean("isOwner"),
-        avatarUrl = o.optString("avatarUrl"), isAdmin = o.optBoolean("isAdmin"), pending = o.optBoolean("pending"),
+        avatarUrl = o.optString("avatarUrl"), isAdmin = o.optBoolean("isAdmin"), pending = o.optBoolean("pending"), invited = o.optBoolean("invited"), isPrivate = o.optBoolean("isPrivate"),
         joinMode = o.optString("joinMode", "open").ifBlank { "open" }, writeMode = o.optString("writeMode", "all").ifBlank { "all" }, rules = o.optString("rules"),
         lastMessage = o.optString("lastMessage"), lastSender = o.optString("lastSender")
     )
@@ -718,9 +718,28 @@ object QinblyApi {
         return community to posts
     }
 
-    fun createCommunity(token: String, name: String, description: String, emoji: String): CommunitySummary {
-        val r = request("POST", "/api/communities", JSONObject().put("name", name).put("description", description).put("emoji", emoji), token)
-        return parseCommunity(r.optJSONObject("community") ?: throw IllegalStateException("Não foi possível criar a comunidade."))
+    /** Cria a comunidade. [invite] são usernames: quem aceita ser adicionado entra direto; quem bloqueou recebe um convite. Devolve (comunidade, adicionados, convites enviados). */
+    fun createCommunity(token: String, name: String, description: String, emoji: String, isPrivate: Boolean = false, invite: List<String> = emptyList()): Triple<CommunitySummary, Int, Int> {
+        val body = JSONObject().put("name", name).put("description", description).put("emoji", emoji).put("isPrivate", isPrivate)
+        if (invite.isNotEmpty()) body.put("invite", org.json.JSONArray(invite))
+        val r = request("POST", "/api/communities", body, token)
+        val c = parseCommunity(r.optJSONObject("community") ?: throw IllegalStateException("Não foi possível criar a comunidade."))
+        return Triple(c, r.optInt("added"), r.optInt("requested"))
+    }
+
+    /** Aceita ou recusa um convite de comunidade recebido. */
+    fun respondCommunityInvite(token: String, id: String, accept: Boolean) {
+        request("POST", "/api/communities/" + id + "/invite", JSONObject().put("accept", accept), token)
+    }
+
+    /** Pessoas que eu sigo (para escolher quem convidar). */
+    fun getFollowingUsers(token: String): List<UserSummary> {
+        val me = userIdFromToken(token) ?: return emptyList()
+        val arr = org.json.JSONArray(rest(token, "GET", "follows?follower_id=eq.$me&select=profiles!follows_following_id_fkey(id,username,display_name,bio,avatar_path,is_verified)&order=created_at.desc&limit=300"))
+        return (0 until arr.length()).mapNotNull { i ->
+            val p = arr.getJSONObject(i).optJSONObject("profiles") ?: return@mapNotNull null
+            UserSummary(p.optString("id"), p.optString("username"), p.optString("display_name"), p.optString("bio"), pubUrl(p.optString("avatar_path")), p.optBoolean("is_verified"), true)
+        }.filter { it.username.isNotBlank() }
     }
 
     /** Entra/sai. Retorna (participando, total de membros). */
@@ -1378,7 +1397,7 @@ object QinblyApi {
     /** Privacidade da conta: is_private, who_can_message, who_can_comment. */
     fun getPrivacy(token: String): JSONObject? {
         val me = userIdFromToken(token) ?: return null
-        val arr = org.json.JSONArray(rest(token, "GET", "profiles?id=eq.$me&select=is_private,who_can_message,who_can_comment"))
+        val arr = org.json.JSONArray(rest(token, "GET", "profiles?id=eq.$me&select=is_private,who_can_message,who_can_comment,who_can_add_community"))
         return arr.optJSONObject(0)
     }
 
@@ -1392,7 +1411,7 @@ object QinblyApi {
     }
 
     fun setPrivacy(token: String, field: String, value: Any) {
-        require(field in setOf("is_private", "who_can_message", "who_can_comment"))
+        require(field in setOf("is_private", "who_can_message", "who_can_comment", "who_can_add_community"))
         val me = userIdFromToken(token) ?: throw IllegalStateException("Entre na sua conta primeiro.")
         rest(token, "PATCH", "profiles?id=eq.$me", JSONObject().put(field, value).toString(), "return=minimal")
     }
