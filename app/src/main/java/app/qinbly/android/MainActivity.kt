@@ -9606,6 +9606,25 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
     var isMuted by remember(recipientUsername) { mutableStateOf(prefs.getBoolean("muted_$recipientUsername", false)) }
     var isPinned by remember(recipientUsername) { mutableStateOf(prefs.getBoolean("pinned_$recipientUsername", false)) }
     var showChatInfo by remember(recipientUsername) { mutableStateOf(false) }
+    // Balão de mensagem de cada pessoa: o meu aparece nas minhas mensagens, o dela nas dela (cada um vê o balão do outro).
+    var myBubble by remember { mutableStateOf(prefs.getString("chat_bubble", "") ?: "") }
+    var peerBubble by remember(recipientUsername) { mutableStateOf(prefs.getString("chat_bubble_" + recipientUsername.lowercase(), "") ?: "") }
+    var showBubblePicker by remember { mutableStateOf(false) }
+    val bubbleScope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        val tk = prefs.getString("token", null)
+        if (!tk.isNullOrBlank()) {
+            val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getMyChatBubble(tk) }
+            if (b != null) { myBubble = b; prefs.edit().putString("chat_bubble", b).apply() }
+        }
+    }
+    LaunchedEffect(recipientUsername, messages.size) {
+        val tk = prefs.getString("token", null)
+        if (!tk.isNullOrBlank() && recipientUsername.isNotBlank()) {
+            val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getChatBubble(tk, recipientUsername) }
+            if (b != null) { peerBubble = b; prefs.edit().putString("chat_bubble_" + recipientUsername.lowercase(), b).apply() }
+        }
+    }
     var ownUserId by remember { mutableStateOf(prefs.getString("user_id", "") ?: "") }
     var recipientAvatarUrl by remember(recipientUsername) { mutableStateOf("") }
     val visibleMessages = messages.filter { it.id !in hiddenMsgIds }.let { base -> if (messageSearch.isBlank()) base else base.filter { it.body.contains(messageSearch, ignoreCase = true) } }
@@ -9695,10 +9714,34 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             onProfile = { showChatInfo = false; onOpenProfile(recipientUsername) },
             onSearch = { showChatInfo = false; conversationSearch = true },
             onMedia = { showChatInfo = false; showSharedMedia = true },
+            onBubble = { showChatInfo = false; showBubblePicker = true },
             onClear = { showChatInfo = false; showClearConfirm = true },
             onBlock = { showChatInfo = false; showBlockConfirm = true },
             onReport = { showChatInfo = false; showReportConfirm = true },
             onDismiss = { showChatInfo = false }
+        )
+    }
+    if (showBubblePicker) {
+        QinblyBubblePickerScreen(
+            current = myBubble, peerName = recipientUsername, peerBubble = peerBubble,
+            onSave = { key ->
+                showBubblePicker = false
+                val before = myBubble
+                myBubble = key
+                prefs.edit().putString("chat_bubble", key).apply()
+                val tk = prefs.getString("token", null)
+                if (!tk.isNullOrBlank()) bubbleScope.launch {
+                    try {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.setMyChatBubble(tk, key) }
+                        onNotice("Balão salvo. Quem conversa com você já vê.")
+                    } catch (_: Exception) {
+                        myBubble = before
+                        prefs.edit().putString("chat_bubble", before).apply()
+                        onNotice("Não consegui salvar o balão agora. Tente de novo.")
+                    }
+                }
+            },
+            onDismiss = { showBubblePicker = false }
         )
     }
     if (showSharedMedia) QinblyChatSharedMedia(recipientUsername, messages, QiblyTheme.background, QiblyTheme.text, QiblyTheme.secondary, QinblyBrand.Accent) { showSharedMedia = false }
@@ -9988,6 +10031,11 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             onClick = { showConversationMenu = false; showReportConfirm = true }
                         )
                         DropdownMenuItem(
+                            text = { Text("Meu balão") },
+                            leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, null, tint = Pink) },
+                            onClick = { showConversationMenu = false; showBubblePicker = true }
+                        )
+                        DropdownMenuItem(
                             text = { Text("Informações da conversa") },
                             leadingIcon = { Icon(Icons.Default.Settings, null, tint = Pink) },
                             onClick = { showConversationMenu = false; showChatInfo = true }
@@ -10057,6 +10105,22 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         val sharedBare = sharedPostForPad != null && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank() && message.imageUrl.isBlank() && message.audioUrl.isBlank() && QinblyStickers.idOf(message.body) == null
                         val bubbleColor = if (isOwn) QinblyBrand.Accent else if (QiblyTheme.dark) QiblyTheme.soft else Color(0xFFE9ECF1)
                         val textColor = if (sharedBare) QiblyTheme.text else if (isOwn) Color.White else if (QiblyTheme.dark) Color.White else Color(0xFF111827)
+                        val styledStyle = QinblyChatBubbles.byKey(if (isOwn) myBubble else peerBubble)
+                        val styledText = styledStyle != null && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank() && message.imageUrl.isBlank() && message.audioUrl.isBlank() && QinblyStickers.idOf(message.body) == null && sharedPostForPad == null
+                        if (styledStyle != null && styledText) {
+                            Box(Modifier.widthIn(max = 300.dp).onGloballyPositioned { bubbleRect[0] = it.boundsInWindow() }.pointerInput(message.id) {
+                                detectTapGestures(onLongPress = { menuAnchor = bubbleRect[0]; menuMessage = message })
+                            }) {
+                                QinblyStyledBubble(styledStyle, Modifier.widthIn(max = 280.dp)) {
+                                    if (message.body.startsWith("> ") && message.body.contains("\n")) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(message.body.substringBefore("\n").removePrefix("> "), color = Color.Black.copy(alpha = 0.6f), fontSize = 13.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                            QinblyStyledBubbleText(message.body.substringAfter("\n"))
+                                        }
+                                    } else QinblyStyledBubbleText(message.body)
+                                }
+                            }
+                        } else
                         Surface(color = if (sharedBare || message.stickerUrl.isNotBlank() || QinblyStickers.idOf(message.body) != null) Color.Transparent else bubbleColor, shape = bubbleShape, modifier = Modifier.widthIn(max = 300.dp).onGloballyPositioned { bubbleRect[0] = it.boundsInWindow() }.clip(bubbleShape).combinedClickable(onClick = { if (message.stickerUrl.isNotBlank() || QinblyStickers.idOf(message.body) != null) { menuAnchor = bubbleRect[0]; menuMessage = message } else if (message.poll == null && message.fileUrl.isBlank() && message.imageUrl.isNotBlank()) { if (pendingRequest && message.id !in revealedMedia) revealedMedia = revealedMedia + message.id else chatPhotoUrl = message.imageUrl } }, onLongClick = { menuAnchor = bubbleRect[0]; menuMessage = message })) {
                             Column(Modifier.padding(horizontal = if (sharedBare) 0.dp else if (message.imageUrl.isNotBlank() && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank()) 3.dp else 12.dp, vertical = if (sharedBare) 0.dp else if (message.imageUrl.isNotBlank() && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank()) 3.dp else 6.dp)) {
                                 val sharedPostId = remember(message.body) { Regex("post/([0-9a-fA-F-]{36})").find(message.body)?.groupValues?.get(1) }
@@ -16978,7 +17042,8 @@ private fun QinblyCircleFramerDialog(source: Uri, onDone: (Uri) -> Unit, onCance
 private fun QinblyChatInfoScreen(
     username: String, displayName: String, avatarUrl: String, prefs: android.content.SharedPreferences,
     pinned: Boolean, muted: Boolean, onPinned: (Boolean) -> Unit, onMuted: (Boolean) -> Unit,
-    onProfile: () -> Unit, onSearch: () -> Unit, onMedia: () -> Unit, onClear: () -> Unit, onBlock: () -> Unit, onReport: () -> Unit, onDismiss: () -> Unit
+    onProfile: () -> Unit, onSearch: () -> Unit, onMedia: () -> Unit, onClear: () -> Unit, onBlock: () -> Unit, onReport: () -> Unit, onDismiss: () -> Unit,
+    onBubble: () -> Unit = {}
 ) {
     var storiesMuted by remember { mutableStateOf(QinblyStoryMute.isMuted(prefs, username)) }
     val red = Color(0xFFFF5A5F)
@@ -17011,6 +17076,7 @@ private fun QinblyChatInfoScreen(
                 }
             }
             row(Icons.Outlined.PhotoLibrary, "Mídia, links e documentos", onClick = onMedia)
+            row(Icons.Outlined.ChatBubbleOutline, "Meu balão", onClick = onBubble)
             row(Icons.Outlined.NotificationsOff, "Silenciar notificação", trailing = {
                 androidx.compose.material3.Switch(checked = muted, onCheckedChange = { onMuted(it) }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = QinblyBrand.Accent))
             }) { onMuted(!muted) }

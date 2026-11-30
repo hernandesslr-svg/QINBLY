@@ -1397,6 +1397,29 @@ object QinblyApi {
         rest(token, "PATCH", "profiles?id=eq.$me", JSONObject().put(field, value).toString(), "return=minimal")
     }
 
+    /** Balão de mensagem de uma pessoa (vazio = padrão). Falha de rede devolve null para manter o que já estava na tela. */
+    fun getChatBubble(token: String, username: String): String? {
+        return try {
+            val name = java.net.URLEncoder.encode(username.trim().removePrefix("@").lowercase(), "UTF-8")
+            val row = org.json.JSONArray(rest(token, "GET", "profiles?username=eq.$name&select=chat_bubble")).optJSONObject(0) ?: return null
+            if (row.isNull("chat_bubble")) "" else row.optString("chat_bubble", "")
+        } catch (_: Exception) { null }
+    }
+
+    /** Meu balão de mensagem. */
+    fun getMyChatBubble(token: String): String? {
+        return try {
+            val me = userIdFromToken(token) ?: return null
+            val row = org.json.JSONArray(rest(token, "GET", "profiles?id=eq.$me&select=chat_bubble")).optJSONObject(0) ?: return null
+            if (row.isNull("chat_bubble")) "" else row.optString("chat_bubble", "")
+        } catch (_: Exception) { null }
+    }
+
+    fun setMyChatBubble(token: String, key: String) {
+        val me = userIdFromToken(token) ?: throw IllegalStateException("Entre na sua conta primeiro.")
+        rest(token, "PATCH", "profiles?id=eq.$me", JSONObject().put("chat_bubble", key).toString(), "return=minimal")
+    }
+
     fun toggleFollow(token: String, userId: String): Boolean {
         require(token.isNotBlank() && userId.isNotBlank()) { "Conta ou sessão inválida para seguir." }
         // Conta privada: o banco decide se vira pedido. Se a função não existir/falhar, segue o caminho antigo.
