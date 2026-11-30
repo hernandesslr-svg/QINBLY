@@ -240,10 +240,12 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       const members = rows.length ? (await rest(`community_members?community_id=in.(${inList(rows.map((r: any) => r.id))})&select=community_id,user_id,role`)) || [] : [];
       const owners = await profilesByIds(rows.map((r: any) => r.owner_id));
       // Última mensagem de cada comunidade (para a lista).
-      const lastMsgs = rows.length ? (await rest(`community_messages?community_id=in.(${inList(rows.map((r: any) => r.id))})&select=community_id,body,created_at&order=created_at.desc&limit=400`)) || [] : [];
+      const lastMsgs = rows.length ? (await rest(`community_messages?community_id=in.(${inList(rows.map((r: any) => r.id))})&select=community_id,user_id,body,created_at&order=created_at.desc&limit=400`)) || [] : [];
       const lastBy = new Map<string, any>();
       for (const m of lastMsgs) if (!lastBy.has(m.community_id)) lastBy.set(m.community_id, m);
-      let list = rows.map((c: any) => ({ ...communityDto(c, members, owners.get(c.owner_id)), lastMessage: lastBy.has(c.id) ? previewOf(String(lastBy.get(c.id).body || "")) : "", lastAt: lastBy.get(c.id)?.created_at || "" }));
+      const lastSenders = await profilesByIds([...lastBy.values()].map((m: any) => m.user_id));
+      const senderOf = (cid: string) => { const m = lastBy.get(cid); if (!m) return ""; if (viewerId && m.user_id === viewerId) return "Você"; const p = lastSenders.get(m.user_id); return p?.display_name || p?.username || ""; };
+      let list = rows.map((c: any) => ({ ...communityDto(c, members, owners.get(c.owner_id)), lastMessage: lastBy.has(c.id) ? previewOf(String(lastBy.get(c.id).body || "")) : "", lastSender: senderOf(c.id), lastAt: lastBy.get(c.id)?.created_at || "" }));
       if (filter === "mine") list = list.filter((c: any) => c.joined);
       // Descobrir mostra todas as comunidades (inclusive as suas).
 

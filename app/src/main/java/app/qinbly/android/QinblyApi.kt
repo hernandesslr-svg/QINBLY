@@ -673,7 +673,7 @@ object QinblyApi {
         val ownerUsername: String, val members: Int, val joined: Boolean, val isOwner: Boolean,
         val avatarUrl: String = "", val isAdmin: Boolean = false, val pending: Boolean = false,
         val joinMode: String = "open", val writeMode: String = "all", val rules: String = "",
-        val memberList: List<CommunityMember> = emptyList(), val lastMessage: String = ""
+        val memberList: List<CommunityMember> = emptyList(), val lastMessage: String = "", val lastSender: String = ""
     )
     data class CommunityPost(
         val id: String, val body: String, val createdAt: String,
@@ -689,7 +689,7 @@ object QinblyApi {
         members = o.optInt("members"), joined = o.optBoolean("joined"), isOwner = o.optBoolean("isOwner"),
         avatarUrl = o.optString("avatarUrl"), isAdmin = o.optBoolean("isAdmin"), pending = o.optBoolean("pending"),
         joinMode = o.optString("joinMode", "open").ifBlank { "open" }, writeMode = o.optString("writeMode", "all").ifBlank { "all" }, rules = o.optString("rules"),
-        lastMessage = o.optString("lastMessage")
+        lastMessage = o.optString("lastMessage"), lastSender = o.optString("lastSender")
     )
 
     /** filter: "mine", "trending" ou "discover". */

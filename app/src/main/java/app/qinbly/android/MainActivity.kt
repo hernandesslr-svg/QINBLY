@@ -8495,15 +8495,14 @@ private fun CommunitiesPage(onNotice: (String) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(RemoteAppearance.screenBackgroundColor).padding(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Abas em texto, juntas à esquerda; a escolhida leva um risquinho embaixo (igual às Mensagens).
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.Top) {
             listOf("Minhas", "Em alta", "Descobrir").forEach { item ->
-                Surface(
-                    modifier = Modifier.weight(1f).clickable { selected = item },
-                    shape = RoundedCornerShape(22.dp),
-                    color = if (selected == item) QinblyBrand.Accent else QiblyTheme.card
-                ) {
-                    Text(item, modifier = Modifier.padding(vertical = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        color = if (selected == item) Color.White else RemoteAppearance.screenTextColor)
+                val sel = selected == item
+                Column(Modifier.width(IntrinsicSize.Max).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { selected = item }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(item, color = if (sel) RemoteAppearance.screenTextColor else RemoteAppearance.screenSecondaryTextColor, fontSize = 17.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+                    Spacer(Modifier.height(5.dp))
+                    Box(Modifier.height(3.dp).fillMaxWidth().clip(RoundedCornerShape(2.dp)).background(if (sel) RemoteAppearance.screenTextColor else Color.Transparent))
                 }
             }
         }
@@ -8539,7 +8538,7 @@ private fun CommunitiesPage(onNotice: (String) -> Unit) {
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(c.name, color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Text(if (c.members == 1) "1 membro" else "${c.members} membros", color = RemoteAppearance.screenSecondaryTextColor, style = MaterialTheme.typography.labelSmall)
-                            if (c.lastMessage.isNotBlank()) Text(if (c.lastMessage.startsWith(QinblyChatBackgrounds.PREFIX)) "Plano de fundo alterado" else c.lastMessage, color = RemoteAppearance.screenSecondaryTextColor, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            if (c.lastMessage.isNotBlank()) Text(if (c.lastMessage.startsWith(QinblyChatBackgrounds.PREFIX)) "Plano de fundo alterado" else (if (c.lastSender.isNotBlank()) c.lastSender + ": " else "") + c.lastMessage, color = RemoteAppearance.screenSecondaryTextColor, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                         if (c.isOwner) {
                             QinblyAccentText("Sua", style = MaterialTheme.typography.labelMedium)
