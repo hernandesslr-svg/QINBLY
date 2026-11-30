@@ -129,6 +129,7 @@ import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.PrivacyTip
@@ -1929,19 +1930,24 @@ internal object QinblyQuickExit {
 }
 
 internal object QiblyTheme {
-    var dark by androidx.compose.runtime.mutableStateOf(true)
+    private var darkBase by androidx.compose.runtime.mutableStateOf(true)
+    // Dentro de uma conversa com fundo escolhido, o app inteiro (menus, janelas, telas de informação) segue claro/escuro do fundo.
+    var dark: Boolean
+        get() = QinblyChatChrome.light?.let { !it } ?: darkBase
+        set(value) { darkBase = value }
+    private fun mix(base: Color, toward: Color, f: Float) = androidx.compose.ui.graphics.lerp(base, toward, f)
     var largeText by androidx.compose.runtime.mutableStateOf(false)
     var reduceMotion by androidx.compose.runtime.mutableStateOf(false)
     // Tema escuro "azul-noite": fundo azul bem escuro, cartões um tom mais claros e texto sempre legível.
     // Claro: fundo branco único em todas as abas; cartões cinza bem claro; diálogos/folhas brancos; texto de apoio legível.
-    val background: Color get() = if (dark) Color(0xFF000000) else Color.White
-    val card: Color get() = if (dark) Color(0xFF000000) else Color(0xFFF4F5F7)
-    val dialog: Color get() = if (dark) Color(0xFF171719) else Color.White
+    val background: Color get() = QinblyChatChrome.color ?: if (dark) Color(0xFF000000) else Color.White
+    val card: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.06f) else mix(it, Color.Black, 0.035f) } ?: if (dark) Color(0xFF000000) else Color(0xFFF4F5F7)
+    val dialog: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.10f) else mix(it, Color.White, 0.55f) } ?: if (dark) Color(0xFF171719) else Color.White
     val hint: Color get() = if (dark) Color(0xFFB4B4BC) else Color(0xFF6B6F7A)
-    val soft: Color get() = if (dark) Color(0xFF262628) else Color(0xFFE4E6EB)
+    val soft: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.12f) else mix(it, Color.Black, 0.08f) } ?: if (dark) Color(0xFF262628) else Color(0xFFE4E6EB)
     val text: Color get() = if (dark) Color(0xFFF2F4F8) else Color.Black
     val secondary: Color get() = if (dark) Color(0xFFF2F4F8) else Color(0xFF555555)
-    val border: Color get() = if (dark) Color(0xFF2E2E30) else Color(0xFFE3E4E8)
+    val border: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.16f) else mix(it, Color.Black, 0.10f) } ?: if (dark) Color(0xFF2E2E30) else Color(0xFFE3E4E8)
 }
 
 internal object RemoteAppearance {
@@ -8841,6 +8847,17 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
     var mutedFlag by remember { mutableStateOf(prefs.getBoolean("community_muted_$communityId", false)) }
     var descPinned by remember { mutableStateOf(prefs.getBoolean("community_desc_pinned_$communityId", true)) }
     var clearedAt by remember { mutableStateOf(prefs.getString("community_cleared_$communityId", "") ?: "") }
+    // Plano de fundo da comunidade (vale só neste aparelho) e botão de ocultar a descrição grande.
+    var cBgKey by remember { mutableStateOf(prefs.getString("community_bg_$communityId", "") ?: "") }
+    val cBg = QinblyChatBackgrounds.byKey(cBgKey)
+    val cBgRes = cBg?.res
+    var showCBgPicker by remember { mutableStateOf(false) }
+    var descHidden by remember { mutableStateOf(prefs.getBoolean("community_desc_hidden_$communityId", false)) }
+    androidx.compose.runtime.DisposableEffect(cBg?.key) {
+        QinblyChatChrome.light = cBg?.light
+        QinblyChatChrome.color = cBg?.let { QinblyChatBackgrounds.barColor(it) }
+        onDispose { QinblyChatChrome.light = null; QinblyChatChrome.color = null }
+    }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
     // A conversa atualiza sozinha a cada poucos segundos.
@@ -9068,16 +9085,20 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                 QinblyCommunityAvatar(c.name, 96.dp, c.avatarUrl)
                                 Text(c.name, color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, modifier = Modifier.padding(top = 10.dp))
                                 Text("Comunidade · " + (if (c.members == 1) "1 membro" else "${c.members} membros"), color = QiblyTheme.secondary, fontSize = 14.sp)
-                                Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                                Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf(
                                         Triple(if (mutedFlag) "Reativar" else "Silenciar", if (mutedFlag) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, 0),
-                                        Triple("Compartilhar", Icons.Outlined.Share, 1)
+                                        Triple("Compartilhar", Icons.Outlined.Share, 1),
+                                        Triple("Fundo", Icons.Outlined.Image, 2),
+                                        Triple(if (descHidden) "Mostrar" else "Ocultar", if (descHidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, 3)
                                     ).forEach { (label, icon, kind) ->
                                         Column(
                                             Modifier.clip(RoundedCornerShape(14.dp)).clickable {
                                                 if (kind == 0) { mutedFlag = !mutedFlag; prefs.edit().putBoolean("community_muted_$communityId", mutedFlag).apply() }
-                                                else shareCommunity(c)
-                                            }.padding(6.dp),
+                                                else if (kind == 1) shareCommunity(c)
+                                                else if (kind == 2) showCBgPicker = true
+                                                else { descHidden = !descHidden; prefs.edit().putBoolean("community_desc_hidden_$communityId", descHidden).apply() }
+                                            }.padding(4.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
@@ -9089,7 +9110,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                 }
                             }
                         }
-                        if (c.description.isNotBlank()) item {
+                        if (c.description.isNotBlank() && !descHidden) item {
                             Text("DESCRIÇÃO", color = QiblyTheme.secondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp))
                             Text(c.description, color = QiblyTheme.text, modifier = Modifier.padding(horizontal = 16.dp))
                         }
@@ -9151,6 +9172,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                             IconButton(onClick = { showMenu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu", tint = QiblyTheme.text) }
                             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                                 DropdownMenuItem(text = { Text("Dados da comunidade") }, leadingIcon = { Icon(Icons.Outlined.Info, null) }, onClick = { showMenu = false; showInfo = true })
+                                DropdownMenuItem(text = { Text("Plano de fundo") }, leadingIcon = { Icon(Icons.Outlined.Image, null) }, onClick = { showMenu = false; showCBgPicker = true })
                                 DropdownMenuItem(text = { Text(if (descPinned) "Desafixar descrição" else "Fixar descrição") }, leadingIcon = { Icon(Icons.Outlined.PushPin, null) }, onClick = { showMenu = false; descPinned = !descPinned; prefs.edit().putBoolean("community_desc_pinned_$communityId", descPinned).apply() })
                                 DropdownMenuItem(text = { Text(if (mutedFlag) "Reativar notificação" else "Silenciar notificação") }, leadingIcon = { Icon(if (mutedFlag) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, null) }, onClick = { showMenu = false; mutedFlag = !mutedFlag; prefs.edit().putBoolean("community_muted_$communityId", mutedFlag).apply() })
                                 DropdownMenuItem(text = { Text("Limpar conversa") }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null) }, onClick = { showMenu = false; confirmClear = true })
@@ -9162,12 +9184,12 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                     }
                     HorizontalDivider(color = QiblyTheme.border)
                     // Mensagem fixada: a descrição da comunidade
-                    if (descPinned && c.description.isNotBlank()) Row(Modifier.fillMaxWidth().background((if (QiblyTheme.dark) Color.Transparent else QinblyBrand.Accent.copy(alpha = 0.08f))).clickable { showInfo = true }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (descPinned && !descHidden && c.description.isNotBlank()) Row(Modifier.fillMaxWidth().background((if (QiblyTheme.dark) Color.Transparent else QinblyBrand.Accent.copy(alpha = 0.08f))).clickable { showInfo = true }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         QinblyAccentIcon(Icons.Outlined.PushPin, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text(c.description, color = QiblyTheme.text, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
                     }
                     // Conversa
-                    Box(Modifier.weight(1f).fillMaxWidth().background(if (QiblyTheme.dark) Color(0xFF0D1119) else Color(0xFFEEF2F8))) {
+                    Box(Modifier.weight(1f).fillMaxWidth().then(when { cBg == null -> Modifier.background(if (QiblyTheme.dark) Color(0xFF0D1119) else Color(0xFFEEF2F8)); cBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(cBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(cBg.color)) })) {
                         if (chat.isEmpty()) {
                             Text(if (c.joined || c.isOwner) "Ainda não há mensagens. Comece a conversa!" else "Entre na comunidade para ver e enviar mensagens.", color = QiblyTheme.secondary, modifier = Modifier.align(Alignment.Center).padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         } else {
@@ -9343,6 +9365,18 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                     text = { Text("Você deixa de ver e enviar mensagens em ${c.name}. Dá para entrar de novo depois.") },
                     confirmButton = { TextButton(onClick = { confirmLeave = false; showInfo = false; toggleJoin(c) }) { Text("Sair", color = Color(0xFFD33B3B)) } },
                     dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Cancelar") } }
+                )
+            }
+            if (showCBgPicker) {
+                QinblyBackgroundPickerScreen(
+                    current = cBgKey,
+                    onSave = { key ->
+                        showCBgPicker = false
+                        cBgKey = key
+                        prefs.edit().putString("community_bg_$communityId", key).apply()
+                        onNotice(if (key.isBlank()) "Plano de fundo removido." else "Plano de fundo da comunidade trocado.")
+                    },
+                    onDismiss = { showCBgPicker = false }
                 )
             }
             if (confirmClear) {
