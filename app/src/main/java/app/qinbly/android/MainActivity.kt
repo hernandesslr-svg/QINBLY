@@ -5147,9 +5147,9 @@ private fun QinblyVideoPager(
                     val soundLabel = if (post.audioId.isBlank()) "Som original · " + post.displayName.ifBlank { post.username }
                     else post.audioTitle.ifBlank { "Áudio" } + (if (post.audioArtist.isNotBlank()) " · " + post.audioArtist else "")
                     Row(
-                        Modifier.clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.35f))
+                        Modifier
                             .then(if (onOpenAudio != null) Modifier.clickable { onOpenAudio(post) } else Modifier)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
