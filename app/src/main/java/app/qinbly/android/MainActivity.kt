@@ -1910,6 +1910,11 @@ private fun AccountSwitcherDialog(
 internal const val QINBLY_TEXT_SCALE = 1.0f
 
 /** Aba Vídeos: barras de cima e de baixo ficam pretas (tela de vídeo), sem logo/ícones no topo. */
+/** Quando uma conversa com fundo próprio está aberta: true = fundo claro, false = fundo escuro, null = sem fundo. A barra de baixo acompanha. */
+internal object QinblyChatChrome {
+    var light by androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+}
+
 internal object QinblyVideoChrome {
     var on by androidx.compose.runtime.mutableStateOf(false)
     var active by androidx.compose.runtime.mutableStateOf(false)
@@ -2460,9 +2465,11 @@ private fun QinblyApp() {
                         Text("Iniciar transmissão")
                     }
                 }
+                val chatChrome = QinblyChatChrome.light
+                val navDark = if (chatChrome != null) !chatChrome else QiblyTheme.dark
                 NavigationBar(
-                    containerColor = if (videoChrome) Color.Black else if (QiblyTheme.dark) QiblyTheme.background else navigationBackgroundColor,
-                    contentColor = if (videoChrome || QiblyTheme.dark) Color.White else Color.Black,
+                    containerColor = if (videoChrome) Color.Black else if (chatChrome == true) Color.White else if (chatChrome == false) Color.Black else if (QiblyTheme.dark) QiblyTheme.background else navigationBackgroundColor,
+                    contentColor = if (videoChrome || navDark) Color.White else Color.Black,
                     tonalElevation = 0.dp,
                     // Na aba Vídeos a barra fica mais baixa, quase rente aos botões do celular.
                     modifier = if (videoChrome) Modifier.height(62.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()) else Modifier
@@ -2471,8 +2478,8 @@ private fun QinblyApp() {
                         selectedIconColor = if (videoChrome) Color.White else QinblyBrand.SelectedIcon,
                         selectedTextColor = if (videoChrome) QinblyBrand.AccentLight else QinblyBrand.TextAccent,
                         indicatorColor = Color.Transparent,
-                        unselectedIconColor = if (videoChrome || QiblyTheme.dark) Color.White else navigationUnselectedColor,
-                        unselectedTextColor = if (videoChrome || QiblyTheme.dark) Color.White else navigationUnselectedColor
+                        unselectedIconColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor,
+                        unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
                     )
                     NavigationBarItem(selected = tab == 0 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Home, null); if (RemoteAppearance.navigationUnderlineVisible && tab == 0 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = { Text(RemoteAppearance.navigationLabels[0], fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
                     NavigationBarItem(selected = tab == 3 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 3) navTopRequest++; tab = 3 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, contentDescription = "Comunidades"); if (RemoteAppearance.navigationUnderlineVisible && tab == 3 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = { Text("Comunidades", fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
@@ -9906,9 +9913,16 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
 
     val chatBg = if (recipientUsername.isNotBlank()) QinblyChatBackgrounds.byKey(savedBg) else null
     val chatBgRes = chatBg?.res
+    androidx.compose.runtime.DisposableEffect(chatBg?.light) {
+        QinblyChatChrome.light = chatBg?.light
+        onDispose { QinblyChatChrome.light = null }
+    }
     // Cores das letras que ficam direto sobre o fundo: escuras nos fundos claros, claras nas estampas.
     val chatText = when { chatBg == null -> RemoteAppearance.screenTextColor; chatBg.light -> Color(0xFF15161F); else -> Color(0xFFF2F4F8) }
     val chatSecondary = when { chatBg == null -> RemoteAppearance.screenSecondaryTextColor; chatBg.light -> Color(0xFF4A4F66); else -> Color(0xFFC4C9E6) }
+    // Barra de escrever na cor do fundo do chat: cinza clarinho no fundo claro, vidro claro no fundo escuro.
+    val inputPill = when { chatBg == null -> QiblyTheme.soft; chatBg.light -> Color.Black.copy(alpha = 0.09f); else -> Color.White.copy(alpha = 0.14f) }
+    val inputIcon = if (chatBg == null) Muted else chatText.copy(alpha = 0.75f)
     Column(Modifier.fillMaxSize()
         .then(when { chatBg == null -> Modifier; chatBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(chatBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(chatBg.color)) })
         .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0) 0.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -10348,26 +10362,30 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     placeholder = { Text("Mensagem…", maxLines = 1) },
                     shape = RoundedCornerShape(26.dp),
                     colors = androidx.compose.material3.TextFieldDefaults.colors(
-                        focusedContainerColor = QiblyTheme.soft,
-                        unfocusedContainerColor = QiblyTheme.soft,
+                        focusedContainerColor = inputPill,
+                        unfocusedContainerColor = inputPill,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                         disabledIndicatorColor = Color.Transparent,
-                        cursorColor = QinblyBrand.Accent
+                        cursorColor = QinblyBrand.Accent,
+                        focusedTextColor = if (chatBg == null) Color.Unspecified else chatText,
+                        unfocusedTextColor = if (chatBg == null) Color.Unspecified else chatText,
+                        focusedPlaceholderColor = if (chatBg == null) Color.Unspecified else chatSecondary,
+                        unfocusedPlaceholderColor = if (chatBg == null) Color.Unspecified else chatSecondary
                     ),
                     maxLines = 4,
                     leadingIcon = {
                         IconButton(onClick = { showAttachPanel = false; showEmojiPicker = !showEmojiPicker; if (showEmojiPicker) { stickerKb?.hide(); stickerFocus.clearFocus() } else stickerKb?.show() }, modifier = Modifier.size(44.dp)) {
-                            Icon(QinblyCreateIcons.sticker, contentDescription = "Emojis e figurinhas", tint = if (showEmojiPicker) QinblyBrand.Accent else Muted, modifier = Modifier.size(30.dp))
+                            Icon(QinblyCreateIcons.sticker, contentDescription = "Emojis e figurinhas", tint = if (showEmojiPicker) QinblyBrand.Accent else inputIcon, modifier = Modifier.size(30.dp))
                         }
                     },
                     trailingIcon = {
                         Row(Modifier.padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { showEmojiPicker = false; showAttachPanel = !showAttachPanel }, modifier = Modifier.size(42.dp)) {
-                                Icon(Icons.Outlined.AttachFile, contentDescription = "Anexar", tint = if (showAttachPanel) QinblyBrand.Accent else Muted, modifier = Modifier.size(28.dp))
+                                Icon(Icons.Outlined.AttachFile, contentDescription = "Anexar", tint = if (showAttachPanel) QinblyBrand.Accent else inputIcon, modifier = Modifier.size(28.dp))
                             }
                             IconButton(onClick = { chatCameraShot() }, modifier = Modifier.size(42.dp)) {
-                                Icon(Icons.Outlined.CameraAlt, contentDescription = "Câmera", tint = Muted, modifier = Modifier.size(28.dp))
+                                Icon(Icons.Outlined.CameraAlt, contentDescription = "Câmera", tint = inputIcon, modifier = Modifier.size(28.dp))
                             }
                         }
                     }
