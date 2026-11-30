@@ -2491,7 +2491,7 @@ private fun QinblyApp() {
                         unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
                     )
                     NavigationBarItem(selected = tab == 0 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Home, null); if (RemoteAppearance.navigationUnderlineVisible && tab == 0 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = { Text(RemoteAppearance.navigationLabels[0], fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
-                    NavigationBarItem(selected = tab == 3 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 3) navTopRequest++; tab = 3 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Groups, contentDescription = "Comunidades"); if (RemoteAppearance.navigationUnderlineVisible && tab == 3 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = { Text("Comunidades", fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
+                    NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; showSearchDialog = true }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Search, contentDescription = "Buscar") } }, label = { Text("Buscar", fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
                     NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; createEntryMode = "camera"; tab = 2 }, icon = {
                         Box(
                             Modifier.size(36.dp).clip(CircleShape).background(Color.White).border(1.dp, Color.Black, CircleShape),
@@ -2508,11 +2508,11 @@ private fun QinblyApp() {
                         }
                     }, label = { Text(RemoteAppearance.navigationLabels[2], fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
                     NavigationBarItem(
-                        selected = tab == 1 && !showNotifications,
+                        selected = (tab == 1 || tab == 3) && !showNotifications,
                         onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
                         icon = {
                             Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                                if (RemoteAppearance.navigationUnderlineVisible && tab == 1 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(qinblyAccentBrush()))
+                                if (RemoteAppearance.navigationUnderlineVisible && (tab == 1 || tab == 3) && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(qinblyAccentBrush()))
                                 Icon(QinblyMessagesNavIcon, contentDescription = "Mensagens")
                                 if (unreadMessages > 0) {
                                     Box(
@@ -2552,17 +2552,23 @@ private fun QinblyApp() {
                     // Cabeçalho de marca removido para liberar espaço acima do perfil.
                 } else if (!showSettings && !showEditProfile && !showEditProfilePhoto && !showNotifications && !showAuth) when (tab) {
                     0 -> Unit
-                    1 -> if (messageRecipient.isBlank()) Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).heightIn(min = 44.dp)) {
-                        Text("Mensagens", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-                        IconButton(onClick = { showSearchDialog = true }, modifier = Modifier.align(Alignment.CenterEnd)) {
-                            Icon(Icons.Default.Search, contentDescription = "Pesquisar pessoas", tint = QiblyTheme.text)
+                    1 -> if (messageRecipient.isBlank()) Column {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).heightIn(min = 44.dp)) {
+                            Text("Mensagens", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
+                            IconButton(onClick = { showSearchDialog = true }, modifier = Modifier.align(Alignment.CenterEnd)) {
+                                Icon(Icons.Default.Search, contentDescription = "Pesquisar pessoas", tint = QiblyTheme.text)
+                            }
                         }
+                        QinblyMessagesSwitch(selected = 1, onSelect = { QinblyResume.clear(); navTopRequest++; tab = it })
                     }
-                    3 -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Comunidades", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { showSearchDialog = true }) { Icon(Icons.Default.Search, contentDescription = "Pesquisar lives e pessoas", tint = QiblyTheme.text) }
-                        if (QinblyCommunitiesUi.hasMine) IconButton(onClick = { QinblyCommunitiesUi.createRequest++ }) { Icon(Icons.Default.Add, contentDescription = "Criar comunidade", tint = QiblyTheme.text) }
-                        IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Menu, contentDescription = "Abrir menu e configurações", tint = QiblyTheme.text) }
+                    3 -> Column {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Mensagens", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { showSearchDialog = true }) { Icon(Icons.Default.Search, contentDescription = "Pesquisar pessoas", tint = QiblyTheme.text) }
+                            if (QinblyCommunitiesUi.hasMine) IconButton(onClick = { QinblyCommunitiesUi.createRequest++ }) { Icon(Icons.Default.Add, contentDescription = "Criar comunidade", tint = QiblyTheme.text) }
+                            IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Menu, contentDescription = "Abrir menu e configurações", tint = QiblyTheme.text) }
+                        }
+                        QinblyMessagesSwitch(selected = 3, onSelect = { QinblyResume.clear(); navTopRequest++; tab = it })
                     }
                      else -> Unit
                 }
@@ -7909,6 +7915,9 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
     }
     var selectedFeedTab by rememberKept("feed.tab", "Descobrir")
     var emAltaPeriod by rememberKept("feed.period", "Hoje")
+    // Aba Explorar: filtros (Em alta, Jogos). A aba Ao vivo saiu do Início; se ficou salva, volta para o começo.
+    var exploreChip by rememberKept("feed.explore", "Em alta")
+    LaunchedEffect(selectedFeedTab) { if (selectedFeedTab == "Lives") selectedFeedTab = "Descobrir" }
     var reelsOpen by remember { mutableStateOf(resumeFeedReels.value.also { resumeFeedReels.value = false }) }
     LaunchedEffect(Unit) { resumeFeedFullscreen.value?.let { fullscreenVideoId = it; resumeFeedFullscreen.value = null } }
     LaunchedEffect(prefs.getString("token", null)) {
@@ -8023,8 +8032,8 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         QinblyFeedJump.returnEntry = null
         if (back != null) { selectedFeedTab = "Descobrir"; QinblyStoryReturn.index = QinblyFeedJump.returnIndex; QinblyStoryReturn.entry = back }
     }
-    // Deslizar para os lados troca as abas de cima (Descobrir, Seguindo, Em alta, Vídeos, Lives); a barra de baixo não muda por gesto.
-    val feedTabOrder = listOf("Descobrir", "Vídeos", "Seguindo", "Em alta", "Lives")
+    // Deslizar para os lados troca as abas de cima (Para você, Vídeos, Explorar, Seguindo); a barra de baixo não muda por gesto.
+    val feedTabOrder = listOf("Descobrir", "Vídeos", "Em alta", "Seguindo")
     // Aba Vídeos: tela cheia, um vídeo por tela, com o cabeçalho transparente por cima.
     val onVideoTab = selectedFeedTab == "Vídeos"
     val hdrText = if (onVideoTab) Color.White else RemoteAppearance.headerTextColor
@@ -8115,48 +8124,41 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                     layout(placeable.width, shownHeight) { placeable.place(0, headerOffset.toInt()) }
                 }
         ) {
-        if (!hideTop) Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp).heightIn(min = 42.dp)) {
-            Text(QinblyBrand.Name, style = androidx.compose.ui.text.TextStyle(brush = Brush.horizontalGradient(listOf(QinblyBrand.Logo, QinblyBrand.Pink))), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, modifier = Modifier.align(Alignment.CenterStart))
-            Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onSearch, modifier = Modifier.size(42.dp)) {
-                Icon(Icons.Default.Search, contentDescription = "Buscar", tint = hdrText, modifier = Modifier.size(26.dp))
-            }
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                IconButton(onClick = onNotifications, modifier = Modifier.size(48.dp)) {
-                    Icon(androidx.compose.material.icons.Icons.Outlined.NotificationsNone, contentDescription = "Notificações", tint = hdrText, modifier = Modifier.size(32.dp))
-                }
-                if (unreadNotifications > 0) {
-                    Box(
-                        Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = 0.dp)
-                            .sizeIn(minWidth = 20.dp, minHeight = 20.dp)
-                            .border(2.dp, RemoteAppearance.screenBackgroundColor, CircleShape)
-                            .clip(CircleShape).background(qinblyAccentBrush()).padding(horizontal = if (unreadNotifications > 9) 5.dp else 0.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(if (unreadNotifications > 99) "99+" else unreadNotifications.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    }
-                }
-            }
-        }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-            listOf("Descobrir", "Vídeos", "Seguindo", "Em alta", "Lives").forEach { feedTab ->
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            listOf("Descobrir", "Vídeos", "Em alta", "Seguindo").forEach { feedTab ->
                 val selected = selectedFeedTab == feedTab
                 val labelTint = if (selected) (if (onVideoTab) Color.White else QinblyBrand.TextAccent) else hdrText.copy(alpha = 0.62f)
                 // Nomes na tela; os códigos internos (Descobrir, Lives) continuam os mesmos.
-                val tabLabel = when (feedTab) { "Descobrir" -> "Explorar"; "Lives" -> "Ao vivo"; else -> feedTab }
+                val tabLabel = when (feedTab) { "Descobrir" -> "Para você"; "Em alta" -> "Explorar"; else -> feedTab }
                 Column(
                     modifier = Modifier.weight(1f).clickable { selectedFeedTab = feedTab }.padding(top = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box {
-                        Text(tabLabel, color = labelTint, fontSize = 13.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                        Text(tabLabel, color = labelTint, fontSize = 15.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
                         if (feedTab == "Seguindo" && hasNewFollowing && !selected) Box(
                             Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-3).dp).size(8.dp).clip(CircleShape).background(Color(0xFFE53935))
                         )
                     }
                     Spacer(Modifier.height(10.dp))
                     Box(Modifier.fillMaxWidth().height(3.dp).background(if (selected) (if (onVideoTab) Color.White else QinblyBrand.TextAccent) else Color.Transparent))
+                }
+            }
+            // Sino de notificações: logo depois de "Seguindo", na altura dos nomes das abas.
+            Box(Modifier.width(52.dp).padding(top = 6.dp), contentAlignment = Alignment.TopCenter) {
+                IconButton(onClick = onNotifications, modifier = Modifier.size(40.dp)) {
+                    Icon(androidx.compose.material.icons.Icons.Outlined.NotificationsNone, contentDescription = "Notificações", tint = hdrText, modifier = Modifier.size(28.dp))
+                }
+                if (unreadNotifications > 0) {
+                    Box(
+                        Modifier.align(Alignment.TopEnd).offset(x = (-2).dp, y = 0.dp)
+                            .sizeIn(minWidth = 18.dp, minHeight = 18.dp)
+                            .border(2.dp, if (onVideoTab) Color.Black else RemoteAppearance.screenBackgroundColor, CircleShape)
+                            .clip(CircleShape).background(qinblyAccentBrush()).padding(horizontal = if (unreadNotifications > 9) 4.dp else 0.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(if (unreadNotifications > 99) "99+" else unreadNotifications.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
                 }
             }
         }
@@ -8204,7 +8206,23 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 if (selectedFeedTab == "Descobrir") item(key = "people-to-follow") {
                     QinblyPeopleToFollowStrip(allFeedPosts, prefs, onOpenProfile, onNotice)
                 }
-                if (selectedFeedTab == "Em alta") item(key = "alta-header") {
+                if (selectedFeedTab == "Em alta") item(key = "explore-chips") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Em alta", "Jogos").forEach { chip ->
+                            val on = exploreChip == chip
+                            Box(
+                                Modifier.height(36.dp).clip(RoundedCornerShape(18.dp))
+                                    .background(if (on) QinblyBrand.Accent else RemoteAppearance.feedTextColor.copy(alpha = 0.08f))
+                                    .clickable { exploreChip = chip }.padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) { Text(chip, color = if (on) Color.White else RemoteAppearance.feedTextColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+                        }
+                    }
+                }
+                if (selectedFeedTab == "Em alta" && exploreChip == "Jogos") item(key = "explore-games") {
+                    QinblyGamesExplore(allFeedPosts, prefs, onNotice) { openPostMedia(it) }
+                }
+                if (selectedFeedTab == "Em alta" && exploreChip == "Em alta") item(key = "alta-header") {
                     val periodPosts = allFeedPosts.filter { qinblyEmAltaMedia(it) && qinblyInPeriod(it, emAltaPeriod) }
                     val creators = periodPosts.groupBy { it.username.lowercase() }
                         .map { (_, ps) -> ps.first() to ps.sumOf { QinblyEngagement.likeCount(it) } }
@@ -8222,7 +8240,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                         onOpenCard = { c -> val l = c.live; val pst = c.post; if (l != null) openEmAltaLive = l else if (pst != null) openPostMedia(pst) }, onProfile = onOpenProfile, onSeeAll = { showTrendingAll = true }
                     )
                 }
-                if (!loading && displayedPosts.isEmpty()) {
+                if (!loading && displayedPosts.isEmpty() && !(selectedFeedTab == "Em alta" && exploreChip == "Jogos")) {
                     item {
                         Column(
                             Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 32.dp),
@@ -8237,7 +8255,9 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                         }
                     }
                 }
-                if (selectedFeedTab == "Em alta") {
+                if (selectedFeedTab == "Em alta" && exploreChip == "Jogos") {
+                    // O conteúdo da aba Jogos está no item "explore-games", logo acima.
+                } else if (selectedFeedTab == "Em alta") {
                     val altaVideos = displayedPosts.filter { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() }.take(3)
                     val altaOthers = displayedPosts.filter { p -> altaVideos.none { it.id == p.id } }.take(10)
                     items(altaVideos.size, key = { "rank-" + altaVideos[it].id }) { index ->
@@ -8432,6 +8452,107 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
 
 }
 
+}
+
+// Palavras que marcam uma comunidade ou um vídeo como "de jogos" (ainda não existe uma categoria de jogos nos posts nem nas comunidades).
+private val QinblyGameWords = listOf("jogo", "game", "gamer", "gameplay", "gaming", "rpg", "fps", "minecraft", "fortnite", "roblox", "free fire", "valorant", "league of legends", "playstation", "xbox")
+private fun qinblyIsGameText(text: String): Boolean { val t = text.lowercase(); return QinblyGameWords.any { t.contains(it) } }
+
+/** Explorar › Jogos: comunidades de jogos e clipes de jogos em alta. Sem lives por enquanto. */
+@Composable
+private fun QinblyGamesExplore(
+    posts: List<QinblyApi.PostSummary>, prefs: android.content.SharedPreferences,
+    onNotice: (String) -> Unit, onOpenPost: (QinblyApi.PostSummary) -> Unit
+) {
+    val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    var comms by remember { mutableStateOf<List<QinblyApi.CommunitySummary>>(emptyList()) }
+    var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val token = prefs.getString("token", null)
+        Thread {
+            val r = runCatching { QinblyApi.getCommunities("discover", token) }.getOrNull()
+            mainHandler.post { if (r != null) comms = r.filter { qinblyIsGameText(it.name + " " + it.description) }.take(5); loaded = true }
+        }.start()
+    }
+    val clips = remember(posts) {
+        posts.filter { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() && qinblyIsGameText(it.caption) }
+            .sortedByDescending { QinblyEngagement.likeCount(it) }.take(9)
+    }
+    val text = RemoteAppearance.feedTextColor
+    val sub = RemoteAppearance.feedSecondaryTextColor
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Text("Comunidades de jogos", color = text, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(horizontal = 20.dp))
+        if (loaded && comms.isEmpty()) {
+            Text("Ainda não há comunidades de jogos.", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+        }
+        comms.forEachIndexed { i, c ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(qinblyAccentBrush()), contentAlignment = Alignment.Center) {
+                    Icon(androidx.compose.material.icons.Icons.Outlined.SportsEsports, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(c.name, color = text, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text("${qinblyCount(c.members)} membros", color = sub, fontSize = 13.sp)
+                }
+                val member = c.joined || c.pending
+                Box(
+                    Modifier.height(32.dp).clip(RoundedCornerShape(16.dp))
+                        .then(if (member) Modifier.border(1.dp, sub.copy(alpha = 0.4f), RoundedCornerShape(16.dp)) else Modifier.background(qinblyAccentBrush()))
+                        .clickable(enabled = !member) {
+                            val token = prefs.getString("token", null)
+                            if (token.isNullOrBlank()) { onNotice("Entre na sua conta para participar de comunidades."); return@clickable }
+                            Thread {
+                                try {
+                                    val (joined, members, pending) = QinblyApi.toggleCommunityJoin(token, c.id)
+                                    mainHandler.post {
+                                        if (pending) onNotice("Pedido enviado. O dono precisa aprovar.")
+                                        comms = comms.map { if (it.id == c.id) it.copy(joined = joined, members = members, pending = pending) else it }
+                                        QinblyCache.communities.clear()
+                                    }
+                                } catch (e: Exception) { mainHandler.post { onNotice(e.message ?: "Não foi possível entrar.") } }
+                            }.start()
+                        }.padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) { Text(if (c.pending) "Pedido enviado" else if (c.joined) "Membro" else "Entrar", color = if (member) sub else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+        Text("Clipes em alta", color = text, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp))
+        if (clips.isEmpty()) {
+            Text("Ainda não há clipes de jogos.", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        } else {
+            clips.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { post ->
+                        Box(Modifier.weight(1f).aspectRatio(9f / 13f).clip(RoundedCornerShape(12.dp)).background(qinblyAccentBrush(0.10f)).clickable { onOpenPost(post) }) {
+                            QinblyPostThumb(post, Modifier.fillMaxSize())
+                            Row(Modifier.align(Alignment.BottomStart).padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Text(qinblyCount(QinblyEngagement.likeCount(post)), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+    }
+}
+
+/** Troca "Conversas | Comunidades" no alto da aba Mensagens (Comunidades saiu da barra de baixo e fica aqui). [selected] é 1 (Conversas) ou 3 (Comunidades). */
+@Composable
+private fun QinblyMessagesSwitch(selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        listOf(1 to "Conversas", 3 to "Comunidades").forEach { (code, label) ->
+            val on = selected == code
+            Column(Modifier.weight(1f).clickable { if (!on) onSelect(code) }.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(label, color = if (on) QinblyBrand.TextAccent else QiblyTheme.text.copy(alpha = 0.62f), fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.fillMaxWidth().height(3.dp).background(if (on) QinblyBrand.TextAccent else Color.Transparent))
+            }
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(0.5.dp).background(QiblyTheme.text.copy(alpha = 0.12f)))
 }
 
 @Composable
