@@ -9982,7 +9982,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         }
                     }
                 }
-                Column(Modifier.weight(1f).clickable { onOpenProfile(recipientUsername) }, verticalArrangement = Arrangement.Center) {
+                Column(Modifier.weight(1f).clickable { showChatInfo = true }, verticalArrangement = Arrangement.Center) {
                     Text(recipientUsername.removePrefix("@"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = { conversationSearch = !conversationSearch; if (!conversationSearch) messageSearch = "" }) {
