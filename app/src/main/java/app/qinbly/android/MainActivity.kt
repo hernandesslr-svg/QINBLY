@@ -4865,11 +4865,12 @@ private fun QinblyFollowButton(
     val accent = QinblyBrand.Accent
     // "Seguindo" (já segue) fica branco, igual aos outros botões cinza; só "Seguir" é azul.
     val outline = if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor
-    if (slim) {
-        // Versão fina (faixa "Pessoas para seguir"): 26dp de altura, na largura que o chamador der.
+    if (slim || !large) {
+        // Tamanho padrão do Seguir em todo o app (o mesmo da faixa "Pessoas para seguir"): 26dp de altura, na largura que o chamador der.
+        // Só o botão grande do perfil de outra pessoa (large) segue a altura do botão Mensagem.
         val slimShape = RoundedCornerShape(13.dp)
         Box(
-            modifier.height(26.dp).clip(slimShape)
+            modifier.height(26.dp).widthIn(min = 72.dp).clip(slimShape)
                 .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(qinblyAccentBrushH(1f)))
                 .clickable(enabled = !busy, onClick = onClick)
                 .padding(horizontal = 12.dp),
