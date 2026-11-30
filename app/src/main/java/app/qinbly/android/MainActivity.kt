@@ -7918,6 +7918,46 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
     // Aba Explorar: filtros (Em alta, Jogos). A aba Ao vivo saiu do Início; se ficou salva, volta para o começo.
     var exploreChip by rememberKept("feed.explore", "Em alta")
     LaunchedEffect(selectedFeedTab) { if (selectedFeedTab == "Lives") selectedFeedTab = "Descobrir" }
+    // Explorar › Perto: cidade que a pessoa quer ver (a dela, se ainda não escolheu), publicações de lá e lista de cidades.
+    var nearCity by rememberKept("feed.nearcity", "")
+    var nearPosts by remember { mutableStateOf<List<QinblyApi.PostSummary>>(emptyList()) }
+    var nearLoading by remember { mutableStateOf(false) }
+    var nearMenu by remember { mutableStateOf(false) }
+    var nearCities by remember { mutableStateOf<List<String>>(emptyList()) }
+    val nearPlace = nearCity.ifBlank { QinblyApi.myCity(prefs) }
+    val nearLabel = nearPlace.substringBefore(",").trim()
+    val exploreOther = selectedFeedTab == "Em alta" && exploreChip != "Em alta"
+    fun useMyLocation() {
+        val token = prefs.getString("token", null).orEmpty()
+        Thread {
+            val place = qinblyDeviceCity(context)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (place == null) onNotice("Não consegui descobrir a sua cidade. Escolha uma da lista.")
+                else {
+                    prefs.edit().putString("device_place", place).apply()
+                    nearCity = place
+                    if (token.isNotBlank()) Thread { runCatching { QinblyApi.syncMyCity(prefs, token) } }.start()
+                }
+            }
+        }.start()
+    }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) useMyLocation() else onNotice("Sem permissão de localização. Escolha uma cidade da lista.") }
+    LaunchedEffect(selectedFeedTab, exploreChip, nearPlace, refreshKey) {
+        if (selectedFeedTab == "Em alta" && exploreChip == "Perto") {
+            val token = prefs.getString("token", null)
+            if (nearPlace.isNotBlank()) {
+                nearLoading = true
+                Thread {
+                    val r = runCatching { QinblyApi.getNearbyPosts(token, nearPlace, false) }.getOrNull()
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { if (r != null) nearPosts = r; nearLoading = false }
+                }.start()
+            }
+            if (nearCities.isEmpty()) Thread {
+                val c = runCatching { QinblyApi.getCities(token) }.getOrNull()
+                android.os.Handler(android.os.Looper.getMainLooper()).post { if (c != null) nearCities = c }
+            }.start()
+        }
+    }
     var reelsOpen by remember { mutableStateOf(resumeFeedReels.value.also { resumeFeedReels.value = false }) }
     LaunchedEffect(Unit) { resumeFeedFullscreen.value?.let { fullscreenVideoId = it; resumeFeedFullscreen.value = null } }
     LaunchedEffect(prefs.getString("token", null)) {
@@ -8208,19 +8248,69 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 }
                 if (selectedFeedTab == "Em alta") item(key = "explore-chips") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Em alta", "Jogos").forEach { chip ->
+                        listOf("Em alta", "Jogos", "Pessoas", "Perto").forEach { chip ->
                             val on = exploreChip == chip
                             Box(
                                 Modifier.height(36.dp).clip(RoundedCornerShape(18.dp))
                                     .background(if (on) QinblyBrand.Accent else RemoteAppearance.feedTextColor.copy(alpha = 0.08f))
                                     .clickable { exploreChip = chip }.padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center
-                            ) { Text(chip, color = if (on) Color.White else RemoteAppearance.feedTextColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+                            ) { Text(if (chip == "Perto" && nearLabel.isNotBlank()) nearLabel else chip, color = if (on) Color.White else RemoteAppearance.feedTextColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                         }
                     }
                 }
                 if (selectedFeedTab == "Em alta" && exploreChip == "Jogos") item(key = "explore-games") {
                     QinblyGamesExplore(allFeedPosts, prefs, onNotice) { openPostMedia(it) }
+                }
+                if (selectedFeedTab == "Em alta" && exploreChip == "Pessoas") item(key = "explore-people") {
+                    QinblyPeopleExplore(allFeedPosts, prefs, onOpenProfile, onNotice)
+                }
+                if (selectedFeedTab == "Em alta" && exploreChip == "Perto") {
+                    item(key = "near-city") {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp))
+                                    .background(RemoteAppearance.feedTextColor.copy(alpha = 0.08f))
+                                    .clickable { nearMenu = true }.padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(Icons.Default.LocationOn, contentDescription = null, tint = QinblyBrand.TextAccent, modifier = Modifier.size(22.dp))
+                                Text(nearLabel.ifBlank { "Escolher cidade" }, color = RemoteAppearance.feedTextColor, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Trocar cidade", tint = RemoteAppearance.feedSecondaryTextColor, modifier = Modifier.size(24.dp))
+                            }
+                            DropdownMenu(expanded = nearMenu, onDismissRequest = { nearMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Usar minha localização", fontWeight = FontWeight.SemiBold) },
+                                    leadingIcon = { Icon(Icons.Default.MyLocation, contentDescription = null, tint = QinblyBrand.TextAccent) },
+                                    onClick = {
+                                        nearMenu = false
+                                        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) useMyLocation()
+                                        else locationPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                                    }
+                                )
+                                (listOf(nearPlace) + nearCities).filter { it.isNotBlank() }.distinctBy { it.lowercase() }.forEach { place ->
+                                    val on = place.equals(nearPlace, ignoreCase = true)
+                                    DropdownMenuItem(
+                                        text = { Text(place, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) QinblyBrand.TextAccent else Color.Unspecified) },
+                                        trailingIcon = { if (on) Icon(Icons.Default.Check, contentDescription = null, tint = QinblyBrand.TextAccent) },
+                                        onClick = { nearMenu = false; nearCity = place }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (nearPlace.isBlank()) item(key = "near-empty-city") {
+                        Text("Escolha uma cidade, ou use a sua localização, para ver as publicações de gente de lá.", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp))
+                    } else if (!nearLoading && nearPosts.isEmpty()) item(key = "near-empty") {
+                        Text("Ainda não há publicações de pessoas em $nearLabel.", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp))
+                    }
+                    items(nearPosts, key = { "near-" + it.id }) { post ->
+                        QinblyPostCard(
+                            post = post, prefs = prefs, nameFontStyle = nameFontStyle, onNotice = onNotice, onOpenProfile = onOpenProfile,
+                            onOpenViewer = { openPostMedia(it) }, onComment = { openFeedComments(it) }, onShare = { sharePost = it },
+                            onPostsTransform = { change -> nearPosts = change(nearPosts) }, onRefresh = { refreshKey++ }, smallVideo = false
+                        )
+                    }
                 }
                 if (selectedFeedTab == "Em alta" && exploreChip == "Em alta") item(key = "alta-header") {
                     val periodPosts = allFeedPosts.filter { qinblyEmAltaMedia(it) && qinblyInPeriod(it, emAltaPeriod) }
@@ -8240,7 +8330,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                         onOpenCard = { c -> val l = c.live; val pst = c.post; if (l != null) openEmAltaLive = l else if (pst != null) openPostMedia(pst) }, onProfile = onOpenProfile, onSeeAll = { showTrendingAll = true }
                     )
                 }
-                if (!loading && displayedPosts.isEmpty() && !(selectedFeedTab == "Em alta" && exploreChip == "Jogos")) {
+                if (!loading && displayedPosts.isEmpty() && !exploreOther) {
                     item {
                         Column(
                             Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 32.dp),
@@ -8255,8 +8345,8 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                         }
                     }
                 }
-                if (selectedFeedTab == "Em alta" && exploreChip == "Jogos") {
-                    // O conteúdo da aba Jogos está no item "explore-games", logo acima.
+                if (exploreOther) {
+                    // Jogos, Pessoas e Perto têm os seus próprios itens, logo acima.
                 } else if (selectedFeedTab == "Em alta") {
                     val altaVideos = displayedPosts.filter { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() }.take(3)
                     val altaOthers = displayedPosts.filter { p -> altaVideos.none { it.id == p.id } }.take(10)
@@ -8536,6 +8626,81 @@ private fun QinblyGamesExplore(
             }
         }
         Spacer(Modifier.height(18.dp))
+    }
+}
+
+/** Cidade onde o celular está agora ("Cidade, Estado"), pela última posição conhecida. Nulo se não houver permissão, posição ou nome. Rodar fora da tela principal. */
+@android.annotation.SuppressLint("MissingPermission")
+private fun qinblyDeviceCity(context: android.content.Context): String? {
+    return try {
+        val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+        val loc = lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time } ?: return null
+        @Suppress("DEPRECATION")
+        val a = android.location.Geocoder(context, java.util.Locale("pt", "BR")).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull() ?: return null
+        val city = (a.locality ?: a.subAdminArea).orEmpty().trim()
+        val state = a.adminArea.orEmpty().trim()
+        if (city.isBlank()) null else if (state.isBlank()) city else "$city, $state"
+    } catch (_: Exception) { null }
+}
+
+/** Explorar › Pessoas: pessoas para seguir e criadores em alta nesta semana. */
+@Composable
+private fun QinblyPeopleExplore(
+    posts: List<QinblyApi.PostSummary>, prefs: android.content.SharedPreferences,
+    onOpenProfile: (String) -> Unit, onNotice: (String) -> Unit
+) {
+    val own = prefs.getString("username", "").orEmpty().removePrefix("@")
+    val text = RemoteAppearance.feedTextColor
+    val sub = RemoteAppearance.feedSecondaryTextColor
+    val suggested = remember(posts.size) {
+        posts.filter { it.username.isNotBlank() && !it.username.equals(own, ignoreCase = true) && !it.username.endsWith(".demo") && !QinblyEngagement.isFollowing(prefs, it.username, it.isFollowing) }
+            .distinctBy { it.username.lowercase() }.take(6)
+    }
+    val creators = remember(posts.size) {
+        posts.filter { it.username.isNotBlank() && !it.username.equals(own, ignoreCase = true) && !it.username.endsWith(".demo") && qinblyInPeriod(it, "Semana") }
+            .groupBy { it.username.lowercase() }
+            .map { (_, ps) -> ps.first() to ps.sumOf { QinblyEngagement.likeCount(it) } }
+            .sortedByDescending { it.second }.take(6)
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 18.dp)) {
+        Text("Pessoas para seguir", color = text, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(horizontal = 20.dp))
+        if (suggested.isEmpty()) Text("Ainda não há sugestões.", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+        suggested.forEach { person ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                QiblyAccountAvatar(person.username, person.avatarUrl, 50.dp) { onOpenProfile(person.username) }
+                Column(Modifier.weight(1f).clickable { onOpenProfile(person.username) }) {
+                    Text(person.displayName.ifBlank { person.username }, color = text, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text("@" + person.username, color = sub, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                QinblyFollowButton(
+                    following = QinblyEngagement.isFollowing(prefs, person.username, person.isFollowing),
+                    busy = QinblyEngagement.isFollowBusy(person.username),
+                    onClick = { QinblyEngagement.toggleFollow(prefs, person.username, person.authorId, person.displayName, onNotice) },
+                    slim = true
+                )
+            }
+        }
+        Text("Criadores em alta esta semana", color = text, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp))
+        if (creators.isEmpty()) Text("Ainda não há criadores em alta esta semana.", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(creators, key = { "creator-" + it.first.username }) { (person, likes) ->
+                Column(
+                    Modifier.width(150.dp).clip(RoundedCornerShape(18.dp)).background(text.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    QiblyAccountAvatar(person.username, person.avatarUrl, 64.dp) { onOpenProfile(person.username) }
+                    Text(person.displayName.ifBlank { person.username }, color = text, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                    Text("${qinblyCount(likes)} curtidas", color = sub, fontSize = 12.sp)
+                    Spacer(Modifier.height(8.dp))
+                    QinblyFollowButton(
+                        following = QinblyEngagement.isFollowing(prefs, person.username, person.isFollowing),
+                        busy = QinblyEngagement.isFollowBusy(person.username),
+                        onClick = { QinblyEngagement.toggleFollow(prefs, person.username, person.authorId, person.displayName, onNotice) },
+                        modifier = Modifier.fillMaxWidth(), slim = true
+                    )
+                }
+            }
+        }
     }
 }
 

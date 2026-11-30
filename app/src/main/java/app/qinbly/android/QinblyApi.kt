@@ -1067,6 +1067,15 @@ object QinblyApi {
         return results.filterNotNull()
     }
 
+    /** Cidades onde há pessoas (profiles.city), as mais comuns primeiro. Para a lista do Explorar › Perto. */
+    fun getCities(token: String?): List<String> {
+        val tk = token?.takeIf { it.isNotBlank() } ?: storedAccessToken() ?: return emptyList()
+        val rows = org.json.JSONArray(rest(tk, "GET", "profiles?select=city&city=not.is.null&limit=1000"))
+        return (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.optString("city")?.trim()?.takeIf { c -> c.isNotBlank() } }
+            .groupingBy { it.lowercase() }.eachCount().entries.sortedByDescending { it.value }.take(30)
+            .mapNotNull { e -> (0 until rows.length()).firstNotNullOfOrNull { i -> rows.optJSONObject(i)?.optString("city")?.trim()?.takeIf { c -> c.lowercase() == e.key } } }
+    }
+
     /** Só envia ao servidor quando a cidade mudou desde a última vez. */
     fun syncMyCity(prefs: android.content.SharedPreferences, token: String) {
         val city = myCity(prefs)
