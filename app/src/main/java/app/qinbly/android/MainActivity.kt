@@ -9366,7 +9366,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                     val day = qinblyDayLabel(p.createdAt)
                                     if (idx == 0 || day != qinblyDayLabel(chat[idx - 1].createdAt)) {
                                         Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-                                            Text(day, color = QiblyTheme.secondary, fontSize = 11.sp, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(QiblyTheme.card).padding(horizontal = 10.dp, vertical = 3.dp))
+                                            Text(day + " · " + qinblyClockLabel(p.createdAt), color = QiblyTheme.secondary, fontSize = 12.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(QiblyTheme.card).padding(horizontal = 12.dp, vertical = 4.dp))
                                         }
                                     }
                                     val mine = p.mine
@@ -9379,7 +9379,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                                 .background(if (p.stickerUrl.isNotBlank() || QinblyStickers.idOf(p.body) != null) Color.Transparent else if (mine) QinblyBrand.Accent.copy(alpha = if (QiblyTheme.dark) 0.35f else 0.22f) else QiblyTheme.card)
                                                 .onGloballyPositioned { bubbleBounds = it.boundsInWindow() }
                                                 .combinedClickable(onClick = {}, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
-                                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                                .padding(horizontal = 13.dp, vertical = 9.dp)
                                         ) {
                                             if (!mine) Text(p.displayName.ifBlank { p.username } + if (p.username == c.ownerUsername) " · dono" else "", color = qinblyNameColor(p.username), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                             val stickerId = QinblyStickers.idOf(p.body)
@@ -9388,7 +9388,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                             else if (p.fileUrl.isNotBlank()) QinblyFileBubble(p.fileUrl, p.fileName, QinblyBrand.Accent, QiblyTheme.text)
                                             else if (p.audioUrl.isNotBlank()) QinblyAudioBubble(p.audioUrl, p.audioSeconds, QinblyBrand.Accent, mine, QiblyTheme.text)
                                             else if (p.imageUrl.isNotBlank()) AsyncImage(model = p.imageUrl, contentDescription = "Foto enviada", modifier = Modifier.width(220.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(12.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                                            else if (stickerId != null) QinblyStickerView(stickerId) else QinblyRichText(p.body, QiblyTheme.text, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
+                                            else if (stickerId != null) QinblyStickerView(stickerId) else QinblyRichText(p.body, QiblyTheme.text, fontSize = 16.sp, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
                                         }
                                     }
                                 }
