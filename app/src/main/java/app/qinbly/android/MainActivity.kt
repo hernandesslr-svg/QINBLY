@@ -9715,6 +9715,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             onSearch = { showChatInfo = false; conversationSearch = true },
             onMedia = { showChatInfo = false; showSharedMedia = true },
             onBubble = { showChatInfo = false; showBubblePicker = true },
+            sharedPhotos = messages.filter { it.imageUrl.isNotBlank() }.asReversed().map { it.imageUrl },
             onClear = { showChatInfo = false; showClearConfirm = true },
             onBlock = { showChatInfo = false; showBlockConfirm = true },
             onReport = { showChatInfo = false; showReportConfirm = true },
@@ -17043,7 +17044,8 @@ private fun QinblyChatInfoScreen(
     username: String, displayName: String, avatarUrl: String, prefs: android.content.SharedPreferences,
     pinned: Boolean, muted: Boolean, onPinned: (Boolean) -> Unit, onMuted: (Boolean) -> Unit,
     onProfile: () -> Unit, onSearch: () -> Unit, onMedia: () -> Unit, onClear: () -> Unit, onBlock: () -> Unit, onReport: () -> Unit, onDismiss: () -> Unit,
-    onBubble: () -> Unit = {}
+    onBubble: () -> Unit = {},
+    sharedPhotos: List<String> = emptyList()
 ) {
     var storiesMuted by remember { mutableStateOf(QinblyStoryMute.isMuted(prefs, username)) }
     val red = Color(0xFFFF5A5F)
@@ -17075,7 +17077,23 @@ private fun QinblyChatInfoScreen(
                     trailing?.invoke()
                 }
             }
-            row(Icons.Outlined.PhotoLibrary, "Mídia, links e documentos", onClick = onMedia)
+            row(Icons.Outlined.PhotoLibrary, "Mídia, links e documentos", trailing = {
+                if (sharedPhotos.isNotEmpty()) Text(sharedPhotos.size.toString(), color = QiblyTheme.secondary, fontSize = 15.sp)
+            }, onClick = onMedia)
+            if (sharedPhotos.isNotEmpty()) {
+                androidx.compose.foundation.lazy.LazyRow(
+                    Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(sharedPhotos.take(12)) { u ->
+                        AsyncImage(
+                            model = u, contentDescription = "Mídia compartilhada", contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(92.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onMedia)
+                        )
+                    }
+                }
+            }
             row(Icons.Outlined.ChatBubbleOutline, "Meu balão", onClick = onBubble)
             row(Icons.Outlined.NotificationsOff, "Silenciar notificação", trailing = {
                 androidx.compose.material3.Switch(checked = muted, onCheckedChange = { onMuted(it) }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = QinblyBrand.Accent))
