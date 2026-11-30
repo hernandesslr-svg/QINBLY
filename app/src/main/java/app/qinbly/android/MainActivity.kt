@@ -8704,6 +8704,26 @@ private fun QinblyPeopleExplore(
     }
 }
 
+/** Filtro em cartãozinho (pílula, 30 dp de altura). [count] > 0 mostra a conta dentro. */
+@Composable
+private fun QinblyFilterPill(label: String, selected: Boolean, count: Int = 0, onClick: () -> Unit) {
+    Row(
+        Modifier.height(30.dp).clip(RoundedCornerShape(15.dp))
+            .background(if (selected) QinblyBrand.Accent else RemoteAppearance.screenTextColor.copy(alpha = 0.08f))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = if (selected) Color.White else RemoteAppearance.screenTextColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        if (count > 0) {
+            Spacer(Modifier.width(6.dp))
+            Box(
+                Modifier.sizeIn(minWidth = 18.dp, minHeight = 18.dp).clip(CircleShape).background(if (selected) Color.White.copy(alpha = 0.28f) else QinblyBrand.Accent).padding(horizontal = 5.dp),
+                contentAlignment = Alignment.Center
+            ) { Text(if (count > 99) "99+" else count.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+        }
+    }
+}
+
 /** Troca "Conversas | Comunidades" no alto da aba Mensagens (Comunidades saiu da barra de baixo e fica aqui). [selected] é 1 (Conversas) ou 3 (Comunidades). */
 @Composable
 private fun QinblyMessagesSwitch(selected: Int, onSelect: (Int) -> Unit) {
@@ -8787,16 +8807,9 @@ private fun CommunitiesPage(onNotice: (String) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(RemoteAppearance.screenBackgroundColor).padding(16.dp)) {
-        // Abas em texto, juntas à esquerda; a escolhida leva um risquinho embaixo (igual às Mensagens).
-        Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.Top) {
-            listOf("Minhas", "Em alta", "Descobrir").forEach { item ->
-                val sel = selected == item
-                Column(Modifier.width(IntrinsicSize.Max).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { selected = item }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(item, color = if (sel) RemoteAppearance.screenTextColor else RemoteAppearance.screenSecondaryTextColor, fontSize = 17.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
-                    Spacer(Modifier.height(5.dp))
-                    Box(Modifier.height(3.dp).fillMaxWidth().clip(RoundedCornerShape(2.dp)).background(if (sel) RemoteAppearance.screenTextColor else Color.Transparent))
-                }
-            }
+        // Filtros em cartõezinhos (pílulas): o escolhido fica na cor do app.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf("Minhas", "Em alta", "Descobrir").forEach { item -> QinblyFilterPill(item, selected == item) { selected = item } }
         }
         Spacer(Modifier.height(12.dp))
         if (!QinblyCommunitiesUi.hasMine) {
@@ -10491,26 +10504,15 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
         .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0) 0.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (recipientUsername.isBlank()) {
             // Faixa de cima: "Criar" (story ou nota), quem você segue com story/nota e atalhos para quem você conversa.
-            // Abas em texto, juntas à esquerda; a escolhida leva um risquinho embaixo (sem balões).
-            Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.Top) {
+            // Filtros em cartõezinhos (pílulas): o escolhido fica na cor do app; a conta de não lidas e solicitações vai dentro.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf("Todas", "Não lidas", "Solicitações").forEach { label ->
-                    val selected = selectedFilter == label
                     val count = when (label) {
                         "Não lidas" -> inbox.count { it.unreadCount > 0 && !isPendingReq(it) }
                         "Solicitações" -> inbox.count { isPendingReq(it) && it.username.lowercase() !in declinedReq }
                         else -> 0
                     }
-                    Column(Modifier.width(IntrinsicSize.Max).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { selectedFilter = label }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(label, color = if (selected) RemoteAppearance.screenTextColor else RemoteAppearance.screenSecondaryTextColor, fontSize = 17.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
-                            if (count > 0) {
-                                Spacer(Modifier.width(5.dp))
-                                Text(if (count > 99) "99+" else count.toString(), color = QinblyBrand.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                        Spacer(Modifier.height(5.dp))
-                        Box(Modifier.height(3.dp).fillMaxWidth().clip(RoundedCornerShape(2.dp)).background(if (selected) RemoteAppearance.screenTextColor else Color.Transparent))
-                    }
+                    QinblyFilterPill(label, selectedFilter == label, count) { selectedFilter = label }
                 }
             }
             when {
