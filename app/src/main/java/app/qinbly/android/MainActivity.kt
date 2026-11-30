@@ -7942,6 +7942,16 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         }.start()
     }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) useMyLocation() else onNotice("Sem permissão de localização. Escolha uma cidade da lista.") }
+    // Primeira vez no Perto, sem cidade ainda: pede a permissão de localização e já mostra a cidade onde a pessoa está.
+    LaunchedEffect(selectedFeedTab, exploreChip, nearPlace) {
+        if (selectedFeedTab == "Em alta" && exploreChip == "Perto" && nearPlace.isBlank()) {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) useMyLocation()
+            else if (!prefs.getBoolean("near_perm_asked", false)) {
+                prefs.edit().putBoolean("near_perm_asked", true).apply()
+                locationPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+            }
+        }
+    }
     LaunchedEffect(selectedFeedTab, exploreChip, nearPlace, refreshKey) {
         if (selectedFeedTab == "Em alta" && exploreChip == "Perto") {
             val token = prefs.getString("token", null)
