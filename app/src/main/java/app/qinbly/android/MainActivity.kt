@@ -8971,6 +8971,7 @@ private fun QinblyCommunityAvatar(name: String, diameter: Dp, imageUrl: String =
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Unit, onChanged: () -> Unit, onDismiss: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -8984,6 +8985,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var delMsgId by remember { mutableStateOf<String?>(null) }
     var showReport by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
@@ -9266,7 +9268,12 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                         }
                         if (c.description.isNotBlank() && !descHidden) item {
                             Text("DESCRIÇÃO", color = QiblyTheme.secondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp))
-                            Text(c.description, color = QiblyTheme.text, modifier = Modifier.padding(horizontal = 16.dp))
+                            var descOpen by remember { mutableStateOf(false) }
+                            var descOverflow by remember { mutableStateOf(false) }
+                            Text(c.description, color = QiblyTheme.text, maxLines = if (descOpen) Int.MAX_VALUE else 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                onTextLayout = { if (!descOpen) descOverflow = it.hasVisualOverflow }, modifier = Modifier.padding(horizontal = 16.dp))
+                            if (descOverflow || descOpen) QinblyAccentText(if (descOpen) "menos" else "mais", fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(start = 16.dp, top = 4.dp).clickable { descOpen = !descOpen })
                         }
                         val myUsername = prefs.getString("username", "").orEmpty()
                         item {
@@ -9343,7 +9350,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                         Text(c.description, color = QiblyTheme.text, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
                     }
                     // Conversa
-                    Box(Modifier.weight(1f).fillMaxWidth().then(when { cBg == null -> Modifier.background(if (QiblyTheme.dark) Color(0xFF0D1119) else Color(0xFFEEF2F8)); cBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(cBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(cBg.color)) })) {
+                    Box(Modifier.weight(1f).fillMaxWidth().then(when { cBg == null -> Modifier.background(QiblyTheme.background); cBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(cBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(cBg.color)) })) {
                         if (chat.isEmpty()) {
                             Text(if (c.joined || c.isOwner) "Ainda não há mensagens. Comece a conversa!" else "Entre na comunidade para ver e enviar mensagens.", color = QiblyTheme.secondary, modifier = Modifier.align(Alignment.Center).padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         } else {
@@ -9363,8 +9370,20 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                             Modifier.widthIn(max = 280.dp)
                                                 .clip(RoundedCornerShape(topStart = if (mine) 14.dp else 4.dp, topEnd = if (mine) 4.dp else 14.dp, bottomStart = 14.dp, bottomEnd = 14.dp))
                                                 .background(if (p.stickerUrl.isNotBlank() || QinblyStickers.idOf(p.body) != null) Color.Transparent else if (mine) QinblyBrand.Accent.copy(alpha = if (QiblyTheme.dark) 0.35f else 0.22f) else QiblyTheme.card)
+                                                .combinedClickable(onClick = {}, onLongClick = { if (mine || c.isOwner) delMsgId = p.id })
                                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                                         ) {
+                                            DropdownMenu(expanded = delMsgId == p.id, onDismissRequest = { delMsgId = null }) {
+                                                DropdownMenuItem(text = { Text("Excluir mensagem", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFD92D20)) }, onClick = {
+                                                    delMsgId = null
+                                                    val token = prefs.getString("token", null) ?: return@DropdownMenuItem
+                                                    posts = posts.filterNot { it.id == p.id }
+                                                    Thread {
+                                                        try { QinblyApi.deleteCommunityPost(token, c.id, p.id) }
+                                                        catch (e: Exception) { mainHandler.post { refresh++; onNotice(e.message ?: "Não foi possível excluir.") } }
+                                                    }.start()
+                                                })
+                                            }
                                             if (!mine) Text(p.displayName.ifBlank { p.username } + if (p.username == c.ownerUsername) " · dono" else "", color = qinblyNameColor(p.username), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                             val stickerId = QinblyStickers.idOf(p.body)
                                             if (p.poll != null) QinblyChatPollBubble(p.poll, QinblyBrand.Accent, QiblyTheme.text) { index -> voteC(p.poll, index) }
@@ -9373,17 +9392,6 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                             else if (p.audioUrl.isNotBlank()) QinblyAudioBubble(p.audioUrl, p.audioSeconds, QinblyBrand.Accent, mine, QiblyTheme.text)
                                             else if (p.imageUrl.isNotBlank()) AsyncImage(model = p.imageUrl, contentDescription = "Foto enviada", modifier = Modifier.width(220.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(12.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
                                             else if (stickerId != null) QinblyStickerView(stickerId) else QinblyRichText(p.body, QiblyTheme.text)
-                                            Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                                                Text(qinblyClockLabel(p.createdAt), color = QiblyTheme.secondary, fontSize = 11.sp)
-                                                if (mine || c.isOwner) Icon(Icons.Outlined.Delete, contentDescription = "Excluir mensagem", tint = QiblyTheme.secondary, modifier = Modifier.padding(start = 6.dp).size(14.dp).clickable {
-                                                    val token = prefs.getString("token", null) ?: return@clickable
-                                                    posts = posts.filterNot { it.id == p.id }
-                                                    Thread {
-                                                        try { QinblyApi.deleteCommunityPost(token, c.id, p.id) }
-                                                        catch (e: Exception) { mainHandler.post { refresh++; onNotice(e.message ?: "Não foi possível excluir.") } }
-                                                    }.start()
-                                                })
-                                            }
                                         }
                                     }
                                 }
