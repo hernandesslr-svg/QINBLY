@@ -8985,7 +8985,10 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
-    var delMsgId by remember { mutableStateOf<String?>(null) }
+    var sheetPost by remember { mutableStateOf<QinblyApi.CommunityPost?>(null) }
+    var sheetAnchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var bgMenuPos by remember { mutableStateOf<androidx.compose.ui.unit.IntOffset?>(null) }
+    var hiddenPosts by remember { mutableStateOf(prefs.getStringSet("community_hidden_$communityId", emptySet()) ?: emptySet<String>()) }
     var showReport by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
@@ -9029,7 +9032,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
             }
         }.start()
     }
-    val chat = remember(posts, clearedAt) { posts.sortedBy { it.createdAt }.filter { clearedAt.isBlank() || it.createdAt > clearedAt } }
+    val chat = remember(posts, clearedAt, hiddenPosts) { posts.sortedBy { it.createdAt }.filter { (clearedAt.isBlank() || it.createdAt > clearedAt) && it.id !in hiddenPosts } }
     LaunchedEffect(chat.size) { if (chat.isNotEmpty()) listState.scrollToItem(chat.lastIndex + 0) }
     QinblyKeepChatAtBottom(listState, chat.lastIndex)
 
@@ -9318,6 +9321,17 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                     }
                 }
             } else {
+                @Composable
+                fun ChatOptionItems(close: () -> Unit) {
+                                DropdownMenuItem(text = { Text("Dados da comunidade") }, leadingIcon = { Icon(Icons.Outlined.Info, null) }, onClick = { close(); showInfo = true })
+                                DropdownMenuItem(text = { Text("Plano de fundo") }, leadingIcon = { Icon(Icons.Outlined.Image, null) }, onClick = { close(); showCBgPicker = true })
+                                DropdownMenuItem(text = { Text(if (descPinned) "Desafixar descrição" else "Fixar descrição") }, leadingIcon = { Icon(Icons.Outlined.PushPin, null) }, onClick = { close(); descPinned = !descPinned; prefs.edit().putBoolean("community_desc_pinned_$communityId", descPinned).apply() })
+                                DropdownMenuItem(text = { Text(if (mutedFlag) "Reativar notificação" else "Silenciar notificação") }, leadingIcon = { Icon(if (mutedFlag) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, null) }, onClick = { close(); mutedFlag = !mutedFlag; prefs.edit().putBoolean("community_muted_$communityId", mutedFlag).apply() })
+                                DropdownMenuItem(text = { Text("Limpar conversa") }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null) }, onClick = { close(); confirmClear = true })
+                                DropdownMenuItem(text = { Text("Denunciar comunidade") }, leadingIcon = { Icon(Icons.Outlined.Flag, null) }, onClick = { close(); showReport = true })
+                                if (c.isOwner) DropdownMenuItem(text = { Text("Excluir comunidade", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFD92D20)) }, onClick = { close(); confirmDelete = true })
+                                else if (c.joined) DropdownMenuItem(text = { Text("Sair da comunidade", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.Logout, null, tint = Color(0xFFD92D20)) }, onClick = { close(); confirmLeave = true })
+                }
                 Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
                     // Topo: voltar, foto, nome, membros, menu
                     Row(Modifier.fillMaxWidth().background(QiblyTheme.card).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -9331,16 +9345,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                         }
                         Box {
                             IconButton(onClick = { showMenu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu", tint = QiblyTheme.text) }
-                            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                                DropdownMenuItem(text = { Text("Dados da comunidade") }, leadingIcon = { Icon(Icons.Outlined.Info, null) }, onClick = { showMenu = false; showInfo = true })
-                                DropdownMenuItem(text = { Text("Plano de fundo") }, leadingIcon = { Icon(Icons.Outlined.Image, null) }, onClick = { showMenu = false; showCBgPicker = true })
-                                DropdownMenuItem(text = { Text(if (descPinned) "Desafixar descrição" else "Fixar descrição") }, leadingIcon = { Icon(Icons.Outlined.PushPin, null) }, onClick = { showMenu = false; descPinned = !descPinned; prefs.edit().putBoolean("community_desc_pinned_$communityId", descPinned).apply() })
-                                DropdownMenuItem(text = { Text(if (mutedFlag) "Reativar notificação" else "Silenciar notificação") }, leadingIcon = { Icon(if (mutedFlag) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, null) }, onClick = { showMenu = false; mutedFlag = !mutedFlag; prefs.edit().putBoolean("community_muted_$communityId", mutedFlag).apply() })
-                                DropdownMenuItem(text = { Text("Limpar conversa") }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null) }, onClick = { showMenu = false; confirmClear = true })
-                                DropdownMenuItem(text = { Text("Denunciar comunidade") }, leadingIcon = { Icon(Icons.Outlined.Flag, null) }, onClick = { showMenu = false; showReport = true })
-                                if (c.isOwner) DropdownMenuItem(text = { Text("Excluir comunidade", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFD92D20)) }, onClick = { showMenu = false; confirmDelete = true })
-                                else if (c.joined) DropdownMenuItem(text = { Text("Sair da comunidade", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.Logout, null, tint = Color(0xFFD92D20)) }, onClick = { showMenu = false; confirmLeave = true })
-                            }
+                            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) { ChatOptionItems { showMenu = false } }
                         }
                     }
                     HorizontalDivider(color = QiblyTheme.border)
@@ -9350,7 +9355,8 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                         Text(c.description, color = QiblyTheme.text, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
                     }
                     // Conversa
-                    Box(Modifier.weight(1f).fillMaxWidth().then(when { cBg == null -> Modifier.background(QiblyTheme.background); cBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(cBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(cBg.color)) })) {
+                    Box(Modifier.weight(1f).fillMaxWidth().then(when { cBg == null -> Modifier.background(QiblyTheme.background); cBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(cBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(cBg.color)) }).pointerInput(Unit) { detectTapGestures(onLongPress = { off -> bgMenuPos = androidx.compose.ui.unit.IntOffset(off.x.toInt(), off.y.toInt()) }) }) {
+                        bgMenuPos?.let { pos -> Box(Modifier.offset { pos }) { DropdownMenu(expanded = true, onDismissRequest = { bgMenuPos = null }) { ChatOptionItems { bgMenuPos = null } } } }
                         if (chat.isEmpty()) {
                             Text(if (c.joined || c.isOwner) "Ainda não há mensagens. Comece a conversa!" else "Entre na comunidade para ver e enviar mensagens.", color = QiblyTheme.secondary, modifier = Modifier.align(Alignment.Center).padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         } else {
@@ -9364,26 +9370,17 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                         }
                                     }
                                     val mine = p.mine
+                                    var bubbleBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
                                         if (!mine) { QiblyAccountAvatar(p.username, p.avatarUrl, 28.dp) { QinblyTagNav.profile = p.username }; Spacer(Modifier.width(6.dp)) }
                                         Column(
                                             Modifier.widthIn(max = 280.dp)
                                                 .clip(RoundedCornerShape(topStart = if (mine) 14.dp else 4.dp, topEnd = if (mine) 4.dp else 14.dp, bottomStart = 14.dp, bottomEnd = 14.dp))
                                                 .background(if (p.stickerUrl.isNotBlank() || QinblyStickers.idOf(p.body) != null) Color.Transparent else if (mine) QinblyBrand.Accent.copy(alpha = if (QiblyTheme.dark) 0.35f else 0.22f) else QiblyTheme.card)
-                                                .combinedClickable(onClick = {}, onLongClick = { if (mine || c.isOwner) delMsgId = p.id })
+                                                .onGloballyPositioned { bubbleBounds = it.boundsInWindow() }
+                                                .combinedClickable(onClick = {}, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
                                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                                         ) {
-                                            DropdownMenu(expanded = delMsgId == p.id, onDismissRequest = { delMsgId = null }) {
-                                                DropdownMenuItem(text = { Text("Excluir mensagem", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFD92D20)) }, onClick = {
-                                                    delMsgId = null
-                                                    val token = prefs.getString("token", null) ?: return@DropdownMenuItem
-                                                    posts = posts.filterNot { it.id == p.id }
-                                                    Thread {
-                                                        try { QinblyApi.deleteCommunityPost(token, c.id, p.id) }
-                                                        catch (e: Exception) { mainHandler.post { refresh++; onNotice(e.message ?: "Não foi possível excluir.") } }
-                                                    }.start()
-                                                })
-                                            }
                                             if (!mine) Text(p.displayName.ifBlank { p.username } + if (p.username == c.ownerUsername) " · dono" else "", color = qinblyNameColor(p.username), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                             val stickerId = QinblyStickers.idOf(p.body)
                                             if (p.poll != null) QinblyChatPollBubble(p.poll, QinblyBrand.Accent, QiblyTheme.text) { index -> voteC(p.poll, index) }
@@ -9488,6 +9485,26 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                             Text(if (c.joinMode == "approval") "Pedir para entrar" else "Entrar na comunidade", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                         }
                     }
+                }
+            }
+            sheetPost?.let { sp ->
+                if (c != null) {
+                    val mm = QinblyApi.MessageSummary(id = sp.id, body = sp.body, senderId = "", createdAt = sp.createdAt, audioUrl = sp.audioUrl, audioSeconds = sp.audioSeconds, imageUrl = sp.imageUrl, fileUrl = sp.fileUrl, fileName = sp.fileName, poll = sp.poll, stickerUrl = sp.stickerUrl)
+                    QinblyMessageSheet(mm, sheetAnchor, sp.mine, false, "", {}, QinblyBrand.Accent, QiblyTheme.card, QiblyTheme.text,
+                        onDismiss = { sheetPost = null }, onCanceled = {},
+                        onHide = { id -> hiddenPosts = hiddenPosts + id; prefs.edit().putStringSet("community_hidden_$communityId", hiddenPosts).apply() },
+                        onReport = {}, onReply = {}, onTogglePin = {}, onSavedSticker = {}, onNotice = onNotice,
+                        community = true, senderName = sp.displayName.ifBlank { sp.username },
+                        onDelete = if (sp.mine || c.isOwner) ({
+                            val token = prefs.getString("token", null)
+                            if (token != null) {
+                                posts = posts.filterNot { it.id == sp.id }
+                                Thread {
+                                    try { QinblyApi.deleteCommunityPost(token, c.id, sp.id) }
+                                    catch (e: Exception) { mainHandler.post { refresh++; onNotice(e.message ?: "Não foi possível excluir.") } }
+                                }.start()
+                            }
+                        }) else null)
                 }
             }
             if (showRules && c != null) {
