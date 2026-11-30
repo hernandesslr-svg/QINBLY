@@ -228,7 +228,7 @@ const PROFILE_CHECKS = (row) => {
   if (row.bio !== undefined && String(row.bio).length > 500) throw new PgError("23514", 'new row for relation "profiles" violates check constraint "profiles_bio_check"');
   if (row.who_can_message !== undefined && !["all", "following", "nobody"].includes(row.who_can_message)) throw new PgError("23514", "invalid who_can_message");
   if (row.who_can_comment !== undefined && !["all", "followers", "nobody"].includes(row.who_can_comment)) throw new PgError("23514", "invalid who_can_comment");
-  if (row.chat_bubble !== undefined && !["", "coracoes", "azul", "estrelas", "trevo", "ossinhos", "verde", "lilas", "creme", "rosa", "coracao"].includes(row.chat_bubble)) throw new PgError("23514", "invalid chat_bubble");
+  if (row.chat_bubble !== undefined && !["", "violeta", "degrade", "vidro", "contorno", "escuro", "branco", "lilas", "rosa"].includes(row.chat_bubble)) throw new PgError("23514", "invalid chat_bubble");
   if (row.profile_frame !== undefined && !(row.profile_frame === -1 || (row.profile_frame >= 0 && row.profile_frame <= 24))) throw new PgError("23514", "invalid profile_frame");
 };
 

@@ -10159,13 +10159,14 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             Box(Modifier.widthIn(max = 300.dp).onGloballyPositioned { bubbleRect[0] = it.boundsInWindow() }.pointerInput(message.id) {
                                 detectTapGestures(onLongPress = { menuAnchor = bubbleRect[0]; menuMessage = message })
                             }) {
-                                QinblyStyledBubble(styledStyle, Modifier.widthIn(max = 280.dp)) {
+                                QinblyStyledBubble(styledStyle, Modifier.widthIn(max = 280.dp), isOwn = isOwn) {
+                                    val bubbleTextColor = styledStyle.textColor(chatText)
                                     if (message.body.startsWith("> ") && message.body.contains("\n")) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(message.body.substringBefore("\n").removePrefix("> "), color = Color.Black.copy(alpha = 0.6f), fontSize = 13.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                            QinblyStyledBubbleText(message.body.substringAfter("\n"))
+                                        Column(horizontalAlignment = Alignment.Start) {
+                                            Text(message.body.substringBefore("\n").removePrefix("> "), color = bubbleTextColor.copy(alpha = 0.7f), fontSize = 13.sp, maxLines = 2)
+                                            QinblyStyledBubbleText(message.body.substringAfter("\n"), bubbleTextColor)
                                         }
-                                    } else QinblyStyledBubbleText(message.body)
+                                    } else QinblyStyledBubbleText(message.body, bubbleTextColor)
                                 }
                             }
                         } else
