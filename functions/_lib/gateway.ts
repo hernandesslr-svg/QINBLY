@@ -252,8 +252,7 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       if (filter === "mine") list = list.filter((c: any) => c.joined);
       else list = list.filter(seesPrivate);
       // Descobrir mostra todas as comunidades (inclusive as suas).
-
-      else if (filter === "trending") list = list.sort((a: any, b: any) => b.members - a.members);
+      if (filter === "trending") list = list.sort((a: any, b: any) => b.members - a.members);
       return list;
     };
     const canUseCommunity = async (id: string) => {
