@@ -221,7 +221,7 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
         return out;
       };
     };
-    const previewOf = (raw: string) => raw.startsWith("qinbly:img:") ? "📷 Foto" : raw.startsWith("qinbly:audio:") ? "🎤 Mensagem de voz" : raw.startsWith("qinbly:file:") ? "📎 Documento" : raw.startsWith("qinbly:sticker:") ? "Figurinha" : raw.startsWith("qinbly:poll:") ? "📊 Enquete" : raw;
+    const previewOf = (raw: string) => raw.startsWith("qinbly:img:") ? "📷 Foto" : raw.startsWith("qinbly:audio:") ? "🎤 Mensagem de voz" : raw.startsWith("qinbly:file:") ? "📎 Documento" : raw.startsWith("qinbly:sticker:") ? "Figurinha" : raw.startsWith("qinbly:poll:") ? "📊 Enquete" : raw.startsWith("qinbly:bg:") ? "Plano de fundo alterado" : raw;
     const communityDto = (c: any, members: any[], owner: any) => {
       const all = members.filter((m) => m.community_id === c.id);
       const mine = all.filter((m) => m.role !== "pending");
