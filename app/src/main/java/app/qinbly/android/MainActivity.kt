@@ -9880,7 +9880,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         "Solicitações" -> inbox.count { isPendingReq(it) && it.username.lowercase() !in declinedReq }
                         else -> 0
                     }
-                    Column(Modifier.clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { selectedFilter = label }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.width(IntrinsicSize.Max).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { selectedFilter = label }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(label, color = if (selected) RemoteAppearance.screenTextColor else RemoteAppearance.screenSecondaryTextColor, fontSize = 17.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
                             if (count > 0) {
