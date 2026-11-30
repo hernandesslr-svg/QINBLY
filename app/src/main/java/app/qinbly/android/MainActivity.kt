@@ -9360,35 +9360,55 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                         if (chat.isEmpty()) {
                             Text(if (c.joined || c.isOwner) "Ainda não há mensagens. Comece a conversa!" else "Entre na comunidade para ver e enviar mensagens.", color = QiblyTheme.secondary, modifier = Modifier.align(Alignment.Center).padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         } else {
-                            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
                                 items(chat.size, key = { chat[it].id }) { idx ->
                                     val p = chat[idx]
-                                    val day = qinblyDayLabel(p.createdAt)
-                                    if (idx == 0 || day != qinblyDayLabel(chat[idx - 1].createdAt)) {
-                                        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-                                            Text(day + " · " + qinblyClockLabel(p.createdAt), color = QiblyTheme.secondary, fontSize = 12.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(QiblyTheme.card).padding(horizontal = 12.dp, vertical = 4.dp))
+                                    val zone = java.time.ZoneId.systemDefault()
+                                    fun instOf(x: QinblyApi.CommunityPost) = try { java.time.Instant.parse(x.createdAt) } catch (_: Exception) { null }
+                                    fun dayOf(x: QinblyApi.CommunityPost) = instOf(x)?.atZone(zone)?.toLocalDate()
+                                    val thisAt = instOf(p)
+                                    val prevAt = if (idx > 0) instOf(chat[idx - 1]) else null
+                                    val day = dayOf(p)
+                                    // Igual às Mensagens: novo grupo no primeiro balão, ao mudar o dia ou após mais de 1 hora; o rótulo traz dia + hora.
+                                    val newGroup = day != null && thisAt != null && (idx == 0 || prevAt == null || dayOf(chat[idx - 1]) != day || java.time.Duration.between(prevAt, thisAt).toMinutes() >= 60)
+                                    if (newGroup && thisAt != null && day != null) {
+                                        val today = java.time.LocalDate.now(zone)
+                                        val months = listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
+                                        val hour = thisAt.atZone(zone).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                                        val label = when (day) {
+                                            today -> "Hoje $hour"
+                                            today.minusDays(1) -> "Ontem $hour"
+                                            else -> "${day.dayOfMonth} de ${months[day.monthValue - 1]}" + (if (day.year != today.year) " de ${day.year}" else "") + " $hour"
+                                        }
+                                        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                            Text(label, color = QiblyTheme.secondary, style = MaterialTheme.typography.labelMedium)
                                         }
                                     }
+                                    val sameSenderAsPrev = idx > 0 && chat[idx - 1].username == p.username && !newGroup
                                     val mine = p.mine
                                     var bubbleBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
+                                    val isMedia = p.poll == null && p.fileUrl.isBlank() && p.stickerUrl.isBlank() && p.audioUrl.isBlank() && p.imageUrl.isNotBlank()
+                                    val isSticker = p.stickerUrl.isNotBlank() || QinblyStickers.idOf(p.body) != null
+                                    val bubbleCol = if (isSticker) Color.Transparent else if (mine) QinblyBrand.Accent else if (cBg != null) (if (cBg.light) (if (cBg.key == "c_branco") Color(0xFFEDEFF4) else Color.White) else Color(0xFF272A3D)) else if (QiblyTheme.dark) QiblyTheme.soft else Color(0xFFE9ECF1)
+                                    val bubbleTxt = if (mine) Color.White else if (cBg != null) (if (cBg.light) Color(0xFF111827) else Color.White) else if (QiblyTheme.dark) Color.White else Color(0xFF111827)
+                                    Row(Modifier.fillMaxWidth().padding(top = if (sameSenderAsPrev) 0.dp else 6.dp), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
                                         if (!mine) { QiblyAccountAvatar(p.username, p.avatarUrl, 28.dp) { QinblyTagNav.profile = p.username }; Spacer(Modifier.width(6.dp)) }
                                         Column(
-                                            Modifier.widthIn(max = 280.dp)
-                                                .clip(RoundedCornerShape(topStart = if (mine) 14.dp else 4.dp, topEnd = if (mine) 4.dp else 14.dp, bottomStart = 14.dp, bottomEnd = 14.dp))
-                                                .background(if (p.stickerUrl.isNotBlank() || QinblyStickers.idOf(p.body) != null) Color.Transparent else if (mine) QinblyBrand.Accent.copy(alpha = if (QiblyTheme.dark) 0.35f else 0.22f) else QiblyTheme.card)
+                                            Modifier.widthIn(max = 300.dp)
+                                                .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp))
+                                                .background(bubbleCol)
                                                 .onGloballyPositioned { bubbleBounds = it.boundsInWindow() }
                                                 .combinedClickable(onClick = {}, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
-                                                .padding(horizontal = 13.dp, vertical = 9.dp)
+                                                .padding(horizontal = if (isMedia) 3.dp else 12.dp, vertical = if (isMedia) 3.dp else 6.dp)
                                         ) {
                                             if (!mine) Text(p.displayName.ifBlank { p.username } + if (p.username == c.ownerUsername) " · dono" else "", color = qinblyNameColor(p.username), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                             val stickerId = QinblyStickers.idOf(p.body)
-                                            if (p.poll != null) QinblyChatPollBubble(p.poll, QinblyBrand.Accent, QiblyTheme.text) { index -> voteC(p.poll, index) }
+                                            if (p.poll != null) QinblyChatPollBubble(p.poll, QinblyBrand.Accent, bubbleTxt) { index -> voteC(p.poll, index) }
                                             else if (p.stickerUrl.isNotBlank()) AsyncImage(model = p.stickerUrl, contentDescription = "Figurinha", modifier = Modifier.size(120.dp))
-                                            else if (p.fileUrl.isNotBlank()) QinblyFileBubble(p.fileUrl, p.fileName, QinblyBrand.Accent, QiblyTheme.text)
-                                            else if (p.audioUrl.isNotBlank()) QinblyAudioBubble(p.audioUrl, p.audioSeconds, QinblyBrand.Accent, mine, QiblyTheme.text)
-                                            else if (p.imageUrl.isNotBlank()) AsyncImage(model = p.imageUrl, contentDescription = "Foto enviada", modifier = Modifier.width(220.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(12.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                                            else if (stickerId != null) QinblyStickerView(stickerId) else QinblyRichText(p.body, QiblyTheme.text, fontSize = 16.sp, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
+                                            else if (p.fileUrl.isNotBlank()) QinblyFileBubble(p.fileUrl, p.fileName, QinblyBrand.Accent, bubbleTxt)
+                                            else if (p.audioUrl.isNotBlank()) QinblyAudioBubble(p.audioUrl, p.audioSeconds, QinblyBrand.Accent, mine, bubbleTxt)
+                                            else if (p.imageUrl.isNotBlank()) AsyncImage(model = p.imageUrl, contentDescription = "Foto enviada", modifier = Modifier.width(294.dp).heightIn(min = 160.dp, max = 400.dp).clip(RoundedCornerShape(15.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                                            else if (stickerId != null) QinblyStickerView(stickerId) else QinblyRichText(p.body, bubbleTxt, fontSize = 16.sp, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
                                         }
                                     }
                                 }
