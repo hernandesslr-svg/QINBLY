@@ -10053,8 +10053,8 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     IconButton(onClick = { showConversationMenu = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = "Opções da conversa", tint = chatText)
                     }
-                    DropdownMenu(expanded = showConversationMenu, onDismissRequest = { showConversationMenu = false }, modifier = Modifier.background(RemoteAppearance.screenBackgroundColor)) {
-                        DropdownMenuItem(
+                    DropdownMenu(expanded = showConversationMenu, onDismissRequest = { showConversationMenu = false }, modifier = Modifier.background(if (chatBg == null) RemoteAppearance.screenBackgroundColor else QinblyChatBackgrounds.barColor(chatBg))) {
+                        DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text(if (isMuted) "Ativar notificações" else "Silenciar notificações") },
                             leadingIcon = { Icon(Icons.Default.NotificationsOff, null, tint = Pink) },
                             onClick = {
@@ -10064,7 +10064,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                 onNotice(if (isMuted) "Notificações silenciadas neste dispositivo." else "Notificações reativadas.")
                             }
                         )
-                        DropdownMenuItem(
+                        DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text(if (isPinned) "Desafixar conversa" else "Fixar conversa") },
                             leadingIcon = { Icon(Icons.Default.PushPin, null, tint = Pink) },
                             onClick = {
@@ -10074,24 +10074,24 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                 onNotice(if (isPinned) "Conversa marcada como fixada neste dispositivo." else "Conversa desafixada.")
                             }
                         )
-                        DropdownMenuItem(
+                        DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Limpar conversa") },
                             leadingIcon = { Icon(Icons.Default.DeleteForever, null, tint = Pink) },                            onClick = { showConversationMenu = false; showClearConfirm = true }
                         )
-                        DropdownMenuItem(                            text = { Text("Bloquear usuário") },
+                        DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText),                             text = { Text("Bloquear usuário") },
                             leadingIcon = { Icon(Icons.Default.Block, null, tint = Pink) },
                             onClick = { showConversationMenu = false; showBlockConfirm = true }                        )
-                        DropdownMenuItem(
+                        DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Denunciar usuário") },
                             leadingIcon = { Icon(Icons.Default.Warning, null, tint = Pink) },
                             onClick = { showConversationMenu = false; showReportConfirm = true }
                         )
-                        DropdownMenuItem(
+                        DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Meu balão") },
                             leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, null, tint = Pink) },
                             onClick = { showConversationMenu = false; showBubblePicker = true }
                         )
-                        DropdownMenuItem(
+                        DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Informações da conversa") },
                             leadingIcon = { Icon(Icons.Default.Settings, null, tint = Pink) },
                             onClick = { showConversationMenu = false; showChatInfo = true }

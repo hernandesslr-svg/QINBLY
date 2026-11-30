@@ -123,7 +123,7 @@ internal fun QinblyMessageSheet(
     }
     val raw = rawBodyOf(message)
     @Composable
-    fun Option(icon: ImageVector, label: String, tint: Color, labelColor: Color = textColor, flip: Boolean = false, onClick: () -> Unit) {
+    fun Option(icon: ImageVector, label: String, tint: Color, labelColor: Color = QinblyChatChrome.color?.let { if (QinblyChatChrome.light == true) Color(0xFF15161F) else Color(0xFFF2F4F8) } ?: textColor, flip: Boolean = false, onClick: () -> Unit) {
         Row(
             Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 24.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -153,6 +153,12 @@ internal fun QinblyMessageSheet(
             } catch (e: Exception) { main.post { onNotice(e.message ?: "Não foi possível salvar a figurinha.") } }
         }.start()
     }
+    // O menu da mensagem acompanha a cor do fundo escolhido na conversa (sem fundo, mantém o escuro de sempre).
+    val chatCol = QinblyChatChrome.color
+    val chatLight = QinblyChatChrome.light == true
+    val menuBg = if (chatCol == null) Color(0xFF171719) else if (chatLight) chatCol else androidx.compose.ui.graphics.lerp(chatCol, Color.White, 0.08f)
+    val menuText = if (chatCol == null) textColor else if (chatLight) Color(0xFF15161F) else Color(0xFFF2F4F8)
+    val menuAccent = if (chatLight) QinblyBrand.Accent else accent
     QinblyDialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { onDismiss() }) {
             val density = androidx.compose.ui.platform.LocalDensity.current
@@ -188,7 +194,7 @@ internal fun QinblyMessageSheet(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
             Row(
-                Modifier.width(barW).clip(RoundedCornerShape(30.dp)).background(Color(0xFF171719)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
+                Modifier.width(barW).clip(RoundedCornerShape(30.dp)).background(menuBg).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 reactionOrder(prefs).forEach { e ->
@@ -197,19 +203,18 @@ internal fun QinblyMessageSheet(
                         .clickable { if (myReaction != e) countReaction(prefs, e); onReact(if (myReaction == e) "" else e); onDismiss() }.padding(horizontal = 6.dp, vertical = 3.dp))
                 }
             }
-        Column(Modifier.width(cardW).clip(RoundedCornerShape(18.dp)).background(Color(0xFF171719)).verticalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalAlignment = Alignment.Start) {
-                Option(Icons.Default.Reply, "Responder", accent) { onReply(message); onDismiss() }
-                if (raw != null) Option(Icons.Default.Reply, "Encaminhar", accent, flip = true) { showForward = true }
+        Column(Modifier.width(cardW).clip(RoundedCornerShape(18.dp)).background(menuBg).verticalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalAlignment = Alignment.Start) {
+                Option(Icons.Default.Reply, "Responder", menuAccent) { onReply(message); onDismiss() }
+                if (raw != null) Option(Icons.Default.Reply, "Encaminhar", menuAccent, flip = true) { showForward = true }
                 if (kind == MsgKind.STICKER && message.stickerUrl.isNotBlank()) {
                     Option(Icons.Default.Star, "Favoritar", Color(0xFFFFD60A)) { onDismiss(); ensureSticker(true) }
                 }
-                Option(Icons.Default.VisibilityOff, "Apagar para mim", textColor) { onHide(message.id); onDismiss(); onNotice("Mensagem apagada só para você.") }
+                Option(Icons.Default.VisibilityOff, "Apagar para mim", menuText) { onHide(message.id); onDismiss(); onNotice("Mensagem apagada só para você.") }
                 if (isOwn) Option(Icons.Default.Delete, "Cancelar envio", Color(0xFFE5484D), Color(0xFFE5484D)) { confirmCancel = true }
-                Option(Icons.Default.Info, "Sobre a mensagem", accent) { showInfo = true }
-                Option(Icons.Default.PushPin, if (pinned) "Desafixar" else "Fixar no topo", accent) { onTogglePin(message.id); onDismiss() }
-                Option(if (showMore) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, "Mais", textColor) { showMore = !showMore }
-                if (showMore) {
-                    if (kind == MsgKind.TEXT) Option(Icons.Outlined.ContentCopy, "Copiar texto", accent) {
+                Option(Icons.Default.Info, "Sobre a mensagem", menuAccent) { showInfo = true }
+                Option(Icons.Default.PushPin, if (pinned) "Desafixar" else "Fixar no topo", menuAccent) { onTogglePin(message.id); onDismiss() }
+                run {
+                    if (kind == MsgKind.TEXT) Option(Icons.Outlined.ContentCopy, "Copiar texto", menuAccent) {
                         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("mensagem", message.body))
                         onNotice("Texto copiado."); onDismiss()
                     }
@@ -218,12 +223,12 @@ internal fun QinblyMessageSheet(
                         MsgKind.IMAGE -> message.imageUrl; MsgKind.FILE -> message.fileUrl; MsgKind.POLL -> ""
                     }
                     val openUrl = when (kind) { MsgKind.AUDIO -> message.audioUrl; MsgKind.IMAGE -> message.imageUrl; MsgKind.FILE -> message.fileUrl; else -> "" }
-                    if (openUrl.isNotBlank()) Option(Icons.Default.OpenInNew, when (kind) { MsgKind.AUDIO -> "Abrir áudio"; MsgKind.IMAGE -> "Abrir foto"; else -> "Abrir documento" }, accent) {
+                    if (openUrl.isNotBlank()) Option(Icons.Default.OpenInNew, when (kind) { MsgKind.AUDIO -> "Abrir áudio"; MsgKind.IMAGE -> "Abrir foto"; else -> "Abrir documento" }, menuAccent) {
                         onDismiss()
                         try { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(openUrl)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         catch (_: Exception) { onNotice("Não foi possível abrir.") }
                     }
-                    if (shareText.isNotBlank()) Option(Icons.Default.Share, "Compartilhar", accent) {
+                    if (shareText.isNotBlank()) Option(Icons.Default.Share, "Compartilhar", menuAccent) {
                         onDismiss()
                         val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, shareText)
                         context.startActivity(android.content.Intent.createChooser(send, "Compartilhar").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
