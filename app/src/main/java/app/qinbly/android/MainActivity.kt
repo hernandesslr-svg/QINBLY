@@ -8461,7 +8461,7 @@ private fun CommunitiesPage(onNotice: (String) -> Unit) {
         loading = list.isEmpty()
         val token = prefs.getString("token", null)
         if (!token.isNullOrBlank()) Thread {
-            val inv = runCatching { QinblyApi.getCommunities("invites", token) }.getOrNull()
+            val inv = runCatching { QinblyApi.getCommunities("invites", token).filter { it.invited && !it.isOwner && !it.joined } }.getOrNull()
             if (inv != null) mainHandler.post { invites = inv }
         }.start()
         Thread {
