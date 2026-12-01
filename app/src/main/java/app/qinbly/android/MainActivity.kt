@@ -10866,6 +10866,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
     }
     var ownUserId by remember { mutableStateOf(prefs.getString("user_id", "") ?: "") }
     var recipientAvatarUrl by remember(recipientUsername) { mutableStateOf("") }
+    var recipientDisplayName by remember(recipientUsername) { mutableStateOf("") }
     val visibleMessages = messages.filter { it.id !in hiddenMsgIds }.let { base -> if (messageSearch.isBlank()) base else base.filter { it.body.contains(messageSearch, ignoreCase = true) } }
     val filteredInbox = inbox.filter { inboxSearch.isBlank() || it.displayName.contains(inboxSearch, ignoreCase = true) || it.username.contains(inboxSearch, ignoreCase = true) || it.body.contains(inboxSearch, ignoreCase = true) }
     val visibleInbox = when (selectedFilter) {
@@ -11086,6 +11087,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                 val publicProfile = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getPublicProfile(recipientUsername) }
                 val profileUser = publicProfile.optJSONObject("user") ?: publicProfile.optJSONObject("profile") ?: publicProfile
                 recipientAvatarUrl = profileUser.optString("avatarUrl").ifBlank { profileUser.optString("avatar_url") }
+                recipientDisplayName = profileUser.optString("displayName").ifBlank { profileUser.optString("display_name") }.takeIf { it != "null" }.orEmpty()
             } catch (_: Exception) { }
         }
         messages = emptyList()
@@ -11282,7 +11284,9 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                 if (peerOnline) Box(Modifier.align(Alignment.BottomEnd).padding(end = 3.dp, bottom = 3.dp).size(14.dp).clip(CircleShape).background(Color.White).padding(2.dp).clip(CircleShape).background(Color(0xFF34C759)))
                 }
                 Column(Modifier.weight(1f).clickable { showChatInfo = true }, verticalArrangement = Arrangement.Center) {
-                    Text(recipientUsername.removePrefix("@"), color = chatText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    // Nome do perfil como a pessoa escreveu (com maiúsculas); sem nome, cai no @usuário.
+                    val headerName = recipientDisplayName.ifBlank { inbox.firstOrNull { it.username.equals(recipientUsername, true) }?.displayName.orEmpty() }.trim().ifBlank { recipientUsername.removePrefix("@") }
+                    Text(headerName, color = chatText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     if (peerOnline) Text("online", color = Color(0xFF2FA84F), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
                 IconButton(onClick = { conversationSearch = !conversationSearch; if (!conversationSearch) messageSearch = "" }) {
