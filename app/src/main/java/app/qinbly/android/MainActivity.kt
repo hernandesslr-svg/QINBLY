@@ -8979,18 +8979,44 @@ private fun QinblyMusicExplore(posts: List<QinblyApi.PostSummary>, onOpenPost: (
     var allClips by remember { mutableStateOf(false) }
     var savedRaw by rememberKept("music.saved", "")
     val saved = savedRaw.split("|").filter { it.isNotBlank() }.toSet()
+    // Só o áudio: toca o som do vídeo sem abrir o vídeo. Um som por vez.
+    var playingKey by remember { mutableStateOf<String?>(null) }
+    var loadingKey by remember { mutableStateOf<String?>(null) }
+    val player = remember { arrayOfNulls<android.media.MediaPlayer>(1) }
+    fun stopSound() {
+        try { player[0]?.release() } catch (_: Exception) { }
+        player[0] = null; playingKey = null; loadingKey = null
+    }
+    DisposableEffect(Unit) { onDispose { try { player[0]?.release() } catch (_: Exception) { }; player[0] = null } }
+    fun toggleSound(snd: QinblySound) {
+        if (playingKey == snd.key || loadingKey == snd.key) { stopSound(); return }
+        stopSound()
+        loadingKey = snd.key
+        try {
+            val first = snd.posts.first()
+            val mp = android.media.MediaPlayer()
+            mp.setAudioAttributes(android.media.AudioAttributes.Builder().setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).setUsage(android.media.AudioAttributes.USAGE_MEDIA).build())
+            mp.setDataSource(first.musicUrl.ifBlank { first.mediaUrl })
+            mp.isLooping = true
+            mp.setOnPreparedListener { it.start(); loadingKey = null; playingKey = snd.key }
+            mp.setOnErrorListener { _, _, _ -> stopSound(); true }
+            player[0] = mp
+            mp.prepareAsync()
+        } catch (_: Exception) { stopSound() }
+    }
     Column(Modifier.fillMaxWidth().padding(top = 0.dp, bottom = 18.dp)) {
         QinblySectionTitle("Sons em alta", text, topPad = 6.dp, label = if (allSounds) "Ver menos" else "Ver tudo", onAll = if (sounds.size > 3) ({ allSounds = !allSounds }) else null)
         if (sounds.isEmpty()) Text("Ainda não há vídeos com som para mostrar.", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
         sounds.take(if (allSounds) 12 else 3).forEachIndexed { i, snd ->
             val isSaved = snd.key in saved
-            Row(Modifier.fillMaxWidth().clickable { onOpenPost(snd.posts.first()) }.padding(start = 20.dp, end = 12.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().clickable { toggleSound(snd) }.padding(start = 20.dp, end = 12.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${i + 1}", color = sub, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.width(18.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 val (c1, c2) = QinblyTileColors[i % QinblyTileColors.size]
                 Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(c1, c2))), contentAlignment = Alignment.Center) {
                     QinblyPostThumb(snd.posts.first(), Modifier.fillMaxSize())
                     Box(Modifier.size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        if (loadingKey == snd.key) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                        else Icon(if (playingKey == snd.key) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (playingKey == snd.key) "Pausar som" else "Tocar som", tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                 }
                 Column(Modifier.weight(1f)) {
