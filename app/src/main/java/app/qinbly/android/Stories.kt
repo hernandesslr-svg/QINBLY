@@ -80,6 +80,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -428,8 +435,16 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
             } catch (_: Exception) { Handler(Looper.getMainLooper()).post { liked = !now; onNotice("Não foi possível curtir agora.") } }
         }.start()
     }
+    // Segurar o dedo na tela pausa o story; dois dedos (pinça) dão zoom, e ao soltar a imagem volta ao tamanho normal.
+    var pressing by remember { mutableStateOf(false) }
+    var zoom by remember(current.id) { mutableFloatStateOf(1f) }
+    var panX by remember(current.id) { mutableFloatStateOf(0f) }
+    var panY by remember(current.id) { mutableFloatStateOf(0f) }
+    var heartTick by remember { mutableIntStateOf(0) }
+    var heartShown by remember { mutableStateOf(false) }
+    LaunchedEffect(heartTick) { if (heartTick > 0) { heartShown = true; kotlinx.coroutines.delay(750); heartShown = false } }
     // O story pausa enquanto o menu, a lista de visualizações ou qualquer janela está aberta.
-    val holding = showViewers || showComments || replying || contribTarget.isNotBlank() || menuOpen || confirmDelete || highlightAsk || confirmBlock || reportOpen
+    val holding = pressing || zoom > 1.01f || showViewers || showComments || replying || contribTarget.isNotBlank() || menuOpen || confirmDelete || highlightAsk || confirmBlock || reportOpen
     LaunchedEffect(current.id, holding) {
         if (holding) return@LaunchedEffect
         // Vídeo: a própria reprodução dirige a barra (veja StoryVideo). Foto/texto: 6 s.
@@ -490,19 +505,54 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
             }
         ) {
             val textStory = if (current.mediaType == "text") qinblyParseTextStory(current.caption) else null
-            if (textStory != null) QinblyTextStoryContent(textStory, Modifier.fillMaxSize())
-            else if (current.mediaType == "video") StoryVideo(current.mediaUrl, paused = holding, onProgress = { progress.snapTo(it) }) { next() }
-            else AsyncImage(model = current.mediaUrl, contentDescription = "Story", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = panX; translationY = panY }) {
+                if (textStory != null) QinblyTextStoryContent(textStory, Modifier.fillMaxSize())
+                else if (current.mediaType == "video") StoryVideo(current.mediaUrl, paused = holding, onProgress = { progress.snapTo(it) }) { next() }
+                else AsyncImage(model = current.mediaUrl, contentDescription = "Story", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            }
 
             // Toque (não arrastar): terço da ESQUERDA volta o story, o resto da tela pula para o próximo. Duas áreas transparentes por cima da mídia
             // e por baixo dos botões, então botões e campos continuam tendo prioridade.
-            Row(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
-                    if (replying) focusManager.clearFocus() else if (!tooSoon()) previous()
-                })
-                Box(Modifier.weight(2f).fillMaxHeight().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
-                    if (replying) focusManager.clearFocus() else if (!tooSoon()) next()
-                })
+            Box(
+                Modifier.fillMaxSize()
+                    .pointerInput(current.id) {
+                        // Pinça: só age com 2 dedos (com 1 dedo não atrapalha o toque nem o arrastar). Soltou, volta ao normal.
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            do {
+                                val event = awaitPointerEvent()
+                                if (event.changes.count { it.pressed } >= 2) {
+                                    zoom = (zoom * event.calculateZoom()).coerceIn(1f, 4f)
+                                    val pan = event.calculatePan()
+                                    panX += pan.x; panY += pan.y
+                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                }
+                            } while (event.changes.any { it.pressed })
+                            zoom = 1f; panX = 0f; panY = 0f
+                        }
+                    }
+                    .pointerInput(current.id, entry.mine, replying) {
+                        var pressStart = 0L
+                        detectTapGestures(
+                            onPress = { pressStart = android.os.SystemClock.elapsedRealtime(); pressing = true; tryAwaitRelease(); pressing = false },
+                            onDoubleTap = {
+                                if (!entry.mine && current.page == "story") {
+                                    if (!liked) toggleLike()
+                                    heartTick++
+                                }
+                            },
+                            onTap = { pos ->
+                                // Segurou o dedo (pausou): ao soltar NÃO pula, só continua.
+                                if (android.os.SystemClock.elapsedRealtime() - pressStart > 350L) return@detectTapGestures
+                                if (replying) focusManager.clearFocus()
+                                else if (!tooSoon()) { if (pos.x < size.width / 3f) previous() else next() }
+                            }
+                        )
+                    }
+            )
+            // Coração grande no meio da tela quando curte com dois toques.
+            if (heartShown) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                QinblyIconOf(QinblyIcon.Favorite, Color(0xFFE5484D), 104.dp)
             }
 
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
