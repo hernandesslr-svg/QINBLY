@@ -12106,8 +12106,20 @@ private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String
     val ms = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.fillMaxSize().clip(CircleShape).border(2.dp, if (ring == QinblyBrand.Accent) QinblyBrand.RingBrush else androidx.compose.ui.graphics.SolidColor(ring), CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
-            QiblyAccountAvatar(username, avatarUrl, 80.dp) { onClick() }
+            // Bolinhas do Início (esboço A, Lavanda suave): novo = degradê roxo/rosa mais grosso; visto = lavanda clarinha; sem story/silenciado = aro cinza bem claro.
+            val unseen = ring == QinblyBrand.Accent
+            val favorite = ring == QinblyBrand.FavoriteRing
+            val seen = ring == Color(0xFF4A4066)
+            val dark = QiblyTheme.dark
+            val ringW = if (unseen || favorite) 3.dp else 2.dp
+            val ringBrush: Brush = when {
+                unseen -> Brush.linearGradient(listOf(Color(0xFF5B5CE6), Color(0xFF9A64F5), Color(0xFFE040A0)))
+                favorite -> androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing)
+                seen -> androidx.compose.ui.graphics.SolidColor(if (dark) Color(0xFF3B3566) else Color(0xFFD8D3F4))
+                else -> androidx.compose.ui.graphics.SolidColor(if (dark) Color(0xFF34343A) else Color(0xFFE6E4EE))
+            }
+            Box(Modifier.fillMaxSize().clip(CircleShape).border(ringW, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
+            QiblyAccountAvatar(username, avatarUrl, if (unseen || favorite) 78.dp else 80.dp) { onClick() }
             if (plus) Box(
                 Modifier.align(Alignment.BottomCenter).offset(y = 9.dp).size(28.dp).clip(CircleShape).background(Color.White).border(2.dp, QiblyTheme.background, CircleShape).clickable { onPlus() },
                 contentAlignment = Alignment.Center
