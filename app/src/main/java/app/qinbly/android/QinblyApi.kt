@@ -1282,7 +1282,8 @@ object QinblyApi {
         val body: String,
         val createdAt: String,
         val unreadCount: Int,
-        val isRequest: Boolean = false
+        val isRequest: Boolean = false,
+        val online: Boolean = false, val lastMine: Boolean = false, val seen: Boolean = false
     )
 
     fun getInbox(token: String): List<InboxSummary> {
@@ -1297,7 +1298,8 @@ object QinblyApi {
                 body = item.optString("body"),
                 createdAt = item.optString("createdAt"),
                 unreadCount = item.optInt("unreadCount"),
-                isRequest = item.optBoolean("request")
+                isRequest = item.optBoolean("request"),
+                online = item.optBoolean("online"), lastMine = item.optBoolean("lastMine"), seen = item.optBoolean("seen")
             )
         }
     }

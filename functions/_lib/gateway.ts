@@ -797,7 +797,9 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       const profiles = await profilesByIds([...latest.keys()]);
       const unreadCounts = new Map<string, number>();
       for (const m of unread || []) unreadCounts.set(m.sender_id, (unreadCounts.get(m.sender_id) || 0) + 1);
-      return reply({ conversations: [...latest.entries()].map(([pid, m]) => { const p = profiles.get(pid) || {}; return { username: p.username || "", displayName: p.display_name || "", avatarUrl: pub(p.avatar_path), body: previewOf(m.body), createdAt: m.created_at, unreadCount: unreadCounts.get(pid) || 0, request: !connected.has(pid) && !iSentTo.has(pid) }; }) });
+      const onlineRows: any = await rest(`user_presence?last_seen=gte.${encodeURIComponent(new Date(Date.now() - 5 * 60_000).toISOString())}&select=user_id&limit=1000`).catch(() => []);
+      const onlineSet = new Set<string>((onlineRows || []).map((r: any) => r.user_id));
+      return reply({ conversations: [...latest.entries()].map(([pid, m]) => { const p = profiles.get(pid) || {}; return { username: p.username || "", displayName: p.display_name || "", avatarUrl: pub(p.avatar_path), body: previewOf(m.body), createdAt: m.created_at, unreadCount: unreadCounts.get(pid) || 0, request: !connected.has(pid) && !iSentTo.has(pid), online: onlineSet.has(pid), lastMine: m.sender_id === id, seen: m.sender_id === id && !!m.read_at }; }) });
     }
     const playedM = path.match(/^\/api\/message-played\/([0-9a-f-]{36})$/i);
     if (playedM && method === "POST") {
