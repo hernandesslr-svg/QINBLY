@@ -95,6 +95,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -505,7 +506,10 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
             }
         ) {
             val textStory = if (current.mediaType == "text") qinblyParseTextStory(current.caption) else null
-            Box(Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = panX; translationY = panY }) {
+            // Story normal: a mídia termina onde começa a faixa preta de baixo (mensagem ou visualizações), sem passar por baixo dela.
+            val storyZone = current.page == "story" && !QinblyApi.isCollabCaption(current.caption)
+            val mediaBottom = if (!storyZone) 0.dp else if (entry.mine) 84.dp else 62.dp
+            Box(Modifier.fillMaxSize().padding(bottom = mediaBottom).clipToBounds().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = panX; translationY = panY }) {
                 if (textStory != null) QinblyTextStoryContent(textStory, Modifier.fillMaxSize())
                 else if (current.mediaType == "video") StoryVideo(current.mediaUrl, paused = holding, onProgress = { progress.snapTo(it) }) { next() }
                 else AsyncImage(model = current.mediaUrl, contentDescription = "Story", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
@@ -616,39 +620,57 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                 }
             }
 
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = qinblyInputBottomPadding(16.dp)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = qinblyInputBottomPadding(if (storyZone) (if (entry.mine) 12.dp else 8.dp) else 16.dp)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (qinblyDisplayCaption(current.caption).isNotBlank() && current.mediaType != "text") {
                     Text(qinblyDisplayCaption(current.caption), color = Color.White, fontSize = 16.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x88000000)).padding(horizontal = 12.dp, vertical = 8.dp))
                 }
                 val isCollab = QinblyApi.isCollabCaption(current.caption)
                 if (current.page == "story" && !isCollab) {
                     // Sem comentários no story: quem vê só envia mensagem (texto) no privado da pessoa.
-                    if (!entry.mine) QinblyStoryMessageBar(entry.username, Color(0x66000000), Color(0xCCFFFFFF), onNotice,
+                    if (!entry.mine) QinblyStoryMessageBar(entry.username, Color(0xFF1B1B1E), Color(0xCCFFFFFF), onNotice,
                         onSent = { focusManager.clearFocus() }, onFocus = { replying = it }, liked = liked, onLike = { toggleLike() })
                 }
                 // Visualizações: só a dona do story vê. Avatares de quem viu por último; tocar ou arrastar pra cima abre a lista completa.
                 if (entry.mine && current.page == "story") {
                     val recent = (viewers ?: emptyList()).take(3)
-                    Column(
-                        Modifier.align(Alignment.Start).clip(RoundedCornerShape(16.dp)).clickable { showViewers = true }.padding(horizontal = 4.dp, vertical = 6.dp)
-                            .pointerInput(Unit) { detectVerticalDragGestures { _, dy -> if (dy < -8f) showViewers = true } },
-                        horizontalAlignment = Alignment.Start
-                    ) {
-                        if (recent.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
-                            recent.forEach { v ->
-                                Box(
-                                    Modifier.size(34.dp).clip(CircleShape).border(1.5.dp, Color.White, CircleShape).background(qinblyAvatarColor(v.username)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(qinblyAvatarLetter(v.displayName.ifBlank { v.username }), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    if (v.avatarUrl.isNotBlank()) AsyncImage(model = v.avatarUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(
+                            Modifier.clip(RoundedCornerShape(16.dp)).clickable { showViewers = true }.padding(horizontal = 4.dp, vertical = 6.dp)
+                                .pointerInput(Unit) { detectVerticalDragGestures { _, dy -> if (dy < -8f) showViewers = true } },
+                            horizontalAlignment = Alignment.Start
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Visualizações", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            }
+                            if (recent.isNotEmpty()) Row(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+                                recent.forEach { v ->
+                                    Box(
+                                        Modifier.size(34.dp).clip(CircleShape).border(1.5.dp, Color.White, CircleShape).background(qinblyAvatarColor(v.username)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(qinblyAvatarLetter(v.displayName.ifBlank { v.username }), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                        if (v.avatarUrl.isNotBlank()) AsyncImage(model = v.avatarUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                    }
                                 }
                             }
                         }
-                        Row(Modifier.padding(top = if (recent.isNotEmpty()) 4.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Visualizações", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.width(4.dp))
-                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        // Compartilhar: no cantinho de baixo, abre a escolha de aplicativos do celular.
+                        Column(
+                            Modifier.clip(RoundedCornerShape(16.dp)).clickable {
+                                val cap = qinblyDisplayCaption(current.caption)
+                                val link = if (current.mediaType != "text") current.mediaUrl else ""
+                                val text = listOf("Veja meu story no QINBLY", cap, link).filter { it.isNotBlank() }.joinToString("\n")
+                                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+                                try { context.startActivity(android.content.Intent.createChooser(send, "Compartilhar").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { onNotice("Não foi possível compartilhar agora.") }
+                            }.padding(horizontal = 2.dp, vertical = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0xFF1B1B1E)).border(1.dp, Color(0x59FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
+                                QinblyIconOf(QinblyIcon.Share, Color.White, 24.dp)
+                            }
+                            Text("Compartilhar", color = Color.White, fontSize = 11.5.sp, modifier = Modifier.padding(top = 5.dp))
                         }
                     }
                 }
@@ -803,11 +825,12 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
                 modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) }
             )
         }
-        Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0x61000000)).border(1.dp, Color(0x59FFFFFF), CircleShape).clickable { onLike() }, contentAlignment = Alignment.Center) {
-            QinblyIconOf(if (liked) QinblyIcon.Favorite else QinblyIcon.FavoriteBorder, if (liked) Color(0xFFE5484D) else Color.White, 24.dp)
+        // Coração vermelho cheio e avião branco, sem círculo em volta (esboço aprovado).
+        Box(Modifier.size(48.dp).clip(CircleShape).clickable { onLike() }, contentAlignment = Alignment.Center) {
+            QinblyIconOf(QinblyIcon.Favorite, Color(0xFFE5484D), 38.dp)
         }
         val ready = draft.isNotBlank() && !sending
-        Box(Modifier.size(48.dp).alpha(if (ready) 1f else 0.6f).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(QinblyBrand.Accent, Color(0xFF9A64F5)))).clickable(enabled = ready) { send() }, contentAlignment = Alignment.Center) { QinblySendIcon(Color.White, 22.dp) }
+        Box(Modifier.size(width = 44.dp, height = 48.dp).alpha(if (ready) 1f else 0.6f).clip(CircleShape).clickable(enabled = ready) { send() }, contentAlignment = Alignment.Center) { QinblySendIcon(Color.White, 30.dp) }
     }
 }
 
