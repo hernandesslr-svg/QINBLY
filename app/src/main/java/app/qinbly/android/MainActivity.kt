@@ -8241,6 +8241,12 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
     // Aba Explorar: filtros (Em alta, Jogos). A aba Ao vivo saiu do Início; se ficou salva, volta para o começo.
     var exploreChip by rememberKept("feed.explore", "Em alta")
     var peopleQuery by remember { mutableStateOf("") }
+    var gamesQuery by remember { mutableStateOf("") }
+    var musicQuery by remember { mutableStateOf("") }
+    var nearQuery by remember { mutableStateOf("") }
+    var altaQuery by remember { mutableStateOf("") }
+    val exploreQuery = when (exploreChip) { "Pessoas" -> peopleQuery; "Jogos" -> gamesQuery; "Música" -> musicQuery; "Perto" -> nearQuery; else -> altaQuery }
+    fun setExploreQuery(v: String) { when (exploreChip) { "Pessoas" -> peopleQuery = v; "Jogos" -> gamesQuery = v; "Música" -> musicQuery = v; "Perto" -> nearQuery = v; else -> altaQuery = v } }
     LaunchedEffect(selectedFeedTab) { if (selectedFeedTab == "Lives") selectedFeedTab = "Descobrir" }
     // Explorar › Perto: cidade que a pessoa quer ver (a dela, se ainda não escolheu), publicações de lá e lista de cidades.
     var nearCity by rememberKept("feed.nearcity", "")
@@ -8596,25 +8602,23 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                         Row(
                             Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp))
                                 .background(RemoteAppearance.feedTextColor.copy(alpha = 0.06f))
-                                .border(if (exploreChip == "Pessoas" && peopleQuery.isNotEmpty()) 1.5.dp else 1.dp, if (exploreChip == "Pessoas" && peopleQuery.isNotEmpty()) QinblyBrand.Accent else RemoteAppearance.feedTextColor.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
-                                .then(if (exploreChip == "Pessoas") Modifier else Modifier.clickable { onSearch() }).padding(start = 14.dp, end = 6.dp),
+                                .border(if (exploreQuery.isNotEmpty()) 1.5.dp else 1.dp, if (exploreQuery.isNotEmpty()) QinblyBrand.Accent else RemoteAppearance.feedTextColor.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
+                                .padding(start = 14.dp, end = 6.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(Icons.Default.Search, contentDescription = null, tint = RemoteAppearance.feedSecondaryTextColor, modifier = Modifier.size(20.dp))
-                            if (exploreChip == "Pessoas") {
-                                Box(Modifier.weight(1f)) {
-                                    if (peopleQuery.isEmpty()) Text("Buscar pessoas", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 15.sp, maxLines = 1)
-                                    androidx.compose.foundation.text.BasicTextField(
-                                        value = peopleQuery, onValueChange = { peopleQuery = it.take(40) }, singleLine = true,
-                                        textStyle = androidx.compose.ui.text.TextStyle(color = RemoteAppearance.feedTextColor, fontSize = 15.sp),
-                                        cursorBrush = androidx.compose.ui.graphics.SolidColor(QinblyBrand.Accent), modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                                if (peopleQuery.isNotEmpty()) Box(Modifier.size(28.dp).clip(CircleShape).background(RemoteAppearance.feedTextColor.copy(alpha = 0.12f)).clickable { peopleQuery = "" }, contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.Close, contentDescription = "Limpar busca", tint = RemoteAppearance.feedSecondaryTextColor, modifier = Modifier.size(14.dp))
-                                }
-                            } else Text(when (exploreChip) { "Jogos" -> "Buscar jogos"; "Música" -> "Buscar músicas e artistas"; "Perto" -> "Buscar publicações"; else -> "Buscar em alta" },
-                                color = RemoteAppearance.feedSecondaryTextColor, fontSize = 15.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                            Box(Modifier.weight(1f)) {
+                                if (exploreQuery.isEmpty()) Text(when (exploreChip) { "Pessoas" -> "Buscar pessoas"; "Jogos" -> "Buscar jogos"; "Música" -> "Buscar músicas e artistas"; "Perto" -> "Buscar publicações"; else -> "Buscar em alta" },
+                                    color = RemoteAppearance.feedSecondaryTextColor, fontSize = 15.sp, maxLines = 1)
+                                androidx.compose.foundation.text.BasicTextField(
+                                    value = exploreQuery, onValueChange = { setExploreQuery(it.take(40)) }, singleLine = true,
+                                    textStyle = androidx.compose.ui.text.TextStyle(color = RemoteAppearance.feedTextColor, fontSize = 15.sp),
+                                    cursorBrush = androidx.compose.ui.graphics.SolidColor(QinblyBrand.Accent), modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            if (exploreQuery.isNotEmpty()) Box(Modifier.size(28.dp).clip(CircleShape).background(RemoteAppearance.feedTextColor.copy(alpha = 0.12f)).clickable { setExploreQuery("") }, contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Close, contentDescription = "Limpar busca", tint = RemoteAppearance.feedSecondaryTextColor, modifier = Modifier.size(14.dp))
+                            }
                             if (exploreChip == "Perto") Row(
                                 Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(RemoteAppearance.feedTextColor.copy(alpha = 0.10f))
                                     .then(if (nearMenu) Modifier.border(1.dp, QinblyBrand.Accent, RoundedCornerShape(16.dp)) else Modifier)
@@ -8658,10 +8662,10 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                     }
                 }
                 if (selectedFeedTab == "Em alta" && exploreChip == "Jogos") item(key = "explore-games") {
-                    QinblyGamesExplore(allFeedPosts, prefs, onNotice) { openPostMedia(it) }
+                    QinblyGamesExplore(allFeedPosts, prefs, onNotice, gamesQuery) { openPostMedia(it) }
                 }
                 if (selectedFeedTab == "Em alta" && exploreChip == "Música") item(key = "explore-music") {
-                    QinblyMusicExplore(allFeedPosts, { openPostMedia(it) }, onOpenProfile) { onCreateWith("camera", "") }
+                    QinblyMusicExplore(allFeedPosts, musicQuery, { openPostMedia(it) }, onOpenProfile) { onCreateWith("camera", "") }
                 }
                 if (selectedFeedTab == "Em alta" && exploreChip == "Pessoas") item(key = "explore-people") {
                     QinblyPeopleExplore(allFeedPosts, prefs, onOpenProfile, onNotice, peopleQuery)
@@ -8672,7 +8676,11 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                     } else if (!nearLoading && nearPosts.isEmpty()) item(key = "near-empty") {
                         Text("Ainda não há publicações de pessoas em $nearLabel.", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp))
                     }
-                    items(nearPosts, key = { "near-" + it.id }) { post ->
+                    val shownNear = if (nearQuery.isBlank()) nearPosts else nearPosts.filter { qinblyMatch(nearQuery, it.caption, it.username, it.displayName) }
+                    if (nearQuery.isNotBlank() && nearPosts.isNotEmpty() && shownNear.isEmpty()) item(key = "near-nomatch") {
+                        Text("Nenhuma publicação encontrada para \"${nearQuery.trim()}\".", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp))
+                    }
+                    items(shownNear, key = { "near-" + it.id }) { post ->
                         QinblyPostCard(
                             post = post, prefs = prefs, nameFontStyle = nameFontStyle, onNotice = onNotice, onOpenProfile = onOpenProfile,
                             onOpenViewer = { openPostMedia(it) }, onComment = { openFeedComments(it) }, onShare = { sharePost = it },
@@ -8680,7 +8688,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                         )
                     }
                 }
-                if (selectedFeedTab == "Em alta" && exploreChip == "Em alta") item(key = "alta-header") {
+                if (selectedFeedTab == "Em alta" && exploreChip == "Em alta" && altaQuery.isBlank()) item(key = "alta-header") {
                     val periodPosts = allFeedPosts.filter { qinblyEmAltaMedia(it) && qinblyInPeriod(it, emAltaPeriod) }
                     val creators = periodPosts.groupBy { it.username.lowercase() }
                         .map { (_, ps) -> ps.first() to ps.sumOf { QinblyEngagement.likeCount(it) } }
@@ -8715,8 +8723,12 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 if (exploreOther) {
                     // Jogos, Pessoas e Perto têm os seus próprios itens, logo acima.
                 } else if (selectedFeedTab == "Em alta") {
-                    val altaVideos = displayedPosts.filter { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() }.take(3)
-                    val altaOthers = displayedPosts.filter { p -> altaVideos.none { it.id == p.id } }.take(10)
+                    val altaBase = if (altaQuery.isBlank()) displayedPosts else displayedPosts.filter { qinblyMatch(altaQuery, it.caption, it.username, it.displayName) }
+                    val altaVideos = altaBase.filter { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() }.take(3)
+                    val altaOthers = altaBase.filter { p -> altaVideos.none { it.id == p.id } }.take(if (altaQuery.isBlank()) 10 else 30)
+                    if (altaQuery.isNotBlank() && altaBase.isEmpty()) item(key = "alta-nomatch") {
+                        Text("Nada encontrado em alta para \"${altaQuery.trim()}\".", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp))
+                    }
                     items(altaVideos.size, key = { "rank-" + altaVideos[it].id }) { index ->
                         QinblyRankRow(index + 1, altaVideos[index]) { openPostMedia(altaVideos[index]) }
                     }
@@ -8931,6 +8943,13 @@ private val QinblyTileColors = listOf(
 )
 
 /** Um som que aparece nos vídeos: música escolhida, áudio do app ou o som original de quem postou. */
+/** Busca dentro das abas do Explorar: ignora maiúsculas e acentos. */
+private fun qinblyMatch(query: String, vararg parts: String): Boolean {
+    fun norm(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+    val q = norm(query.trim().removePrefix("#").removePrefix("@"))
+    return q.isEmpty() || parts.any { norm(it).contains(q) }
+}
+
 private data class QinblySound(val key: String, val title: String, val artist: String, val posts: List<QinblyApi.PostSummary>)
 
 private fun qinblySounds(posts: List<QinblyApi.PostSummary>): List<QinblySound> =
@@ -8968,10 +8987,11 @@ private fun QinblySoundRow(rank: Int, sound: QinblySound, textColor: Color = Qib
 
 /** Explorar › Música: sons mais usados, quem os criou e vídeos com eles (tudo do feed carregado). */
 @Composable
-private fun QinblyMusicExplore(posts: List<QinblyApi.PostSummary>, onOpenPost: (QinblyApi.PostSummary) -> Unit, onOpenProfile: (String) -> Unit, onUseSound: () -> Unit) {
+private fun QinblyMusicExplore(posts: List<QinblyApi.PostSummary>, query: String, onOpenPost: (QinblyApi.PostSummary) -> Unit, onOpenProfile: (String) -> Unit, onUseSound: () -> Unit) {
     val text = RemoteAppearance.feedTextColor
     val sub = RemoteAppearance.feedSecondaryTextColor
-    val sounds = remember(posts) { qinblySounds(posts) }
+    val allSoundsList = remember(posts) { qinblySounds(posts) }
+    val sounds = remember(allSoundsList, query) { if (query.isBlank()) allSoundsList else allSoundsList.filter { s -> qinblyMatch(query, s.title, s.artist) || s.posts.any { qinblyMatch(query, it.username, it.displayName) } } }
     val creators = remember(sounds) { sounds.take(12).map { it.posts.first() }.distinctBy { it.username.lowercase() }.take(12) }
     val clips = remember(sounds) { sounds.take(12).flatMap { it.posts.take(2) }.distinctBy { it.id }.take(30) }
     var allSounds by remember { mutableStateOf(false) }
@@ -9006,7 +9026,7 @@ private fun QinblyMusicExplore(posts: List<QinblyApi.PostSummary>, onOpenPost: (
     }
     Column(Modifier.fillMaxWidth().padding(top = 0.dp, bottom = 18.dp)) {
         QinblySectionTitle("Sons em alta", text, topPad = 6.dp, label = if (allSounds) "Ver menos" else "Ver tudo", onAll = if (sounds.size > 3) ({ allSounds = !allSounds }) else null)
-        if (sounds.isEmpty()) Text("Ainda não há vídeos com som para mostrar.", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+        if (sounds.isEmpty()) Text(if (query.isBlank()) "Ainda não há vídeos com som para mostrar." else "Nenhum som ou artista encontrado para \"${query.trim()}\".", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
         sounds.take(if (allSounds) 12 else 3).forEachIndexed { i, snd ->
             val isSaved = snd.key in saved
             Row(Modifier.fillMaxWidth().clickable { toggleSound(snd) }.padding(start = 20.dp, end = 12.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -9080,7 +9100,7 @@ private fun QinblyCreatorBubble(c: QinblyApi.PostSummary, text: Color, onOpenPro
 @Composable
 private fun QinblyGamesExplore(
     posts: List<QinblyApi.PostSummary>, prefs: android.content.SharedPreferences,
-    onNotice: (String) -> Unit, onOpenPost: (QinblyApi.PostSummary) -> Unit
+    onNotice: (String) -> Unit, query: String, onOpenPost: (QinblyApi.PostSummary) -> Unit
 ) {
     val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     var comms by remember { mutableStateOf<List<QinblyApi.CommunitySummary>>(emptyList()) }
@@ -9092,8 +9112,8 @@ private fun QinblyGamesExplore(
             mainHandler.post { if (r != null) comms = r.filter { qinblyIsGameText(it.name + " " + it.description) }.take(12); loaded = true }
         }.start()
     }
-    val clips = remember(posts) {
-        posts.filter { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() && qinblyIsGameText(it.caption) }
+    val clips = remember(posts, query) {
+        posts.filter { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() && qinblyIsGameText(it.caption) && qinblyMatch(query, it.caption, it.username, it.displayName) }
             .sortedByDescending { QinblyEngagement.likeCount(it) }.take(30)
     }
     var allComms by remember { mutableStateOf(false) }
@@ -9101,11 +9121,12 @@ private fun QinblyGamesExplore(
     val text = RemoteAppearance.feedTextColor
     val sub = RemoteAppearance.feedSecondaryTextColor
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        QinblySectionTitle("Comunidades de jogos", text, topPad = 0.dp, label = if (allComms) "Ver menos" else "Ver tudo", onAll = if (comms.size > 3) ({ allComms = !allComms }) else null)
-        if (loaded && comms.isEmpty()) {
-            Text("Ainda não há comunidades de jogos.", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+        val shownComms = if (query.isBlank()) comms else comms.filter { qinblyMatch(query, it.name, it.description) }
+        QinblySectionTitle("Comunidades de jogos", text, topPad = 0.dp, label = if (allComms) "Ver menos" else "Ver tudo", onAll = if (shownComms.size > 3) ({ allComms = !allComms }) else null)
+        if (loaded && shownComms.isEmpty()) {
+            Text(if (query.isBlank()) "Ainda não há comunidades de jogos." else "Nenhuma comunidade de jogos encontrada para \"${query.trim()}\".", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
         }
-        comms.take(if (allComms) 12 else 3).forEachIndexed { i, c ->
+        shownComms.take(if (allComms) 12 else 3).forEachIndexed { i, c ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(QinblyTileColors[(i + 2) % QinblyTileColors.size].toList())), contentAlignment = Alignment.Center) {
                     Icon(androidx.compose.material.icons.Icons.Outlined.SportsEsports, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
@@ -9138,7 +9159,7 @@ private fun QinblyGamesExplore(
         }
         QinblySectionTitle("Clipes em alta", text, topPad = 20.dp, label = if (allClips) "Ver menos" else "Ver tudo", onAll = if (clips.size > 6) ({ allClips = !allClips }) else null)
         if (clips.isEmpty()) {
-            Text("Ainda não há clipes de jogos.", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            Text(if (query.isBlank()) "Ainda não há clipes de jogos." else "Nenhum clipe encontrado para \"${query.trim()}\".", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         } else {
             clips.take(if (allClips) 30 else 6).chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
