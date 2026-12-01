@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -70,7 +71,7 @@ internal fun QinblyForwardPicker(rawBody: String?, preview: String, onDismiss: (
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.74f)
                     .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(QiblyTheme.background)
                     .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { }
-                    .padding(bottom = qinblyNavBarPadding(16.dp))
+                    .navigationBarsPadding().padding(bottom = 16.dp)
             ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(width = 40.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(sub.copy(alpha = 0.35f)))
                 Text("Encaminhar para", color = text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp))
