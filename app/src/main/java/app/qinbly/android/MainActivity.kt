@@ -324,20 +324,6 @@ private fun qinblyFeedRatio(raw: Float): Float {
     return r
 }
 
-/** Botões na lateral do vídeo grande (9:16) do Início, por cima da mídia. */
-@Composable
-private fun QinblyTallPostRail(post: QinblyApi.PostSummary, prefs: android.content.SharedPreferences, onNotice: (String) -> Unit, onComment: (QinblyApi.PostSummary) -> Unit, onShare: (QinblyApi.PostSummary) -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp, LocalQinblyActionTextSize provides 12.sp, LocalQinblyActionHPad provides 4.dp) {
-        Column(modifier.padding(end = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, QinblyTone.Overlay, true)
-            QinblyCommentButton(post.comments, { onComment(post) }, QinblyTone.Overlay, true)
-            QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, QinblyTone.Overlay, true)
-            QinblyShareButton({ onShare(post) }, QinblyTone.Overlay, true)
-            QinblySaveButton(QinblyEngagement.isSaved(post), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }, QinblyTone.Overlay, true)
-        }
-    }
-}
-
 internal object QinblyBrand {
     /** Nome do app mostrado nas telas. Para renomear a rede, troque só este valor (e app_name em res/values/strings.xml). */
     const val Name = "QINBLY"
@@ -6300,10 +6286,6 @@ private fun QinblyPostCard(
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
                     QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
-                    if (tallCard) {
-                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(180.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
-                        QinblyTallPostRail(post, prefs, onNotice, onComment, onShare, Modifier.align(Alignment.BottomEnd))
-                    }
                     // Foto com música: toca sozinha (sem som) quando está em foco; o botão liga o som, igual ao vídeo.
                     if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPhotoMusicSound(post.musicUrl, Modifier.matchParentSize())
                     if (demoGallery.size > 1) {
@@ -6345,10 +6327,6 @@ private fun QinblyPostCard(
                     }) {
                         QiblyPublicationVideo(url = post.mediaUrl, modifier = Modifier.fillMaxSize(), fitPoster = smallVideo, square = true)
                         QinblyHeartBurst(videoBurst, Modifier.align(Alignment.Center))
-                    }
-                    if (tallCard) {
-                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(180.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
-                        QinblyTallPostRail(post, prefs, onNotice, onComment, onShare, Modifier.align(Alignment.BottomEnd))
                     }
                 }
             }
@@ -6452,7 +6430,7 @@ private fun QinblyPostCard(
                 }
             }
             if (!(post.mediaUrl.isNotBlank() && (post.mediaType == "image" || post.mediaType == "video")) && !(post.mediaType == "text" && post.caption.isNotBlank() && qinblyTextBgBrush(post.textBg) != null)) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
-            if (isMediaCard && !tallCard) {
+            if (isMediaCard) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalQinblyActionIconSize provides 28.dp,
                     LocalQinblyActionTextSize provides 15.sp,
