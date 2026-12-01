@@ -9312,7 +9312,7 @@ private fun QinblyMessagesSwitch(selected: Int, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         listOf(1 to "Conversas", 3 to "Comunidades").forEach { (code, label) ->
             val on = selected == code
-            Column(Modifier.clickable { if (!on) onSelect(code) }, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).clickable { if (!on) onSelect(code) }, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(label, color = if (on) QiblyTheme.text else QiblyTheme.text.copy(alpha = 0.62f), fontSize = 17.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (on) QiblyTheme.text else Color.Transparent))
             }
