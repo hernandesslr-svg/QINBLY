@@ -136,6 +136,10 @@ import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Movie
@@ -2491,7 +2495,7 @@ private fun QinblyApp() {
                         unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
                     )
                     NavigationBarItem(selected = tab == 0 && !showNotifications, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Home, null); if (RemoteAppearance.navigationUnderlineVisible && tab == 0 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = { Text(RemoteAppearance.navigationLabels[0], fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
-                    NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; showSearchDialog = true }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Search, contentDescription = "Buscar") } }, label = { Text("Buscar", fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
+                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; showSearchDialog = true }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Search, contentDescription = "Buscar") } }, label = { Text("Buscar", fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
                     NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; createEntryMode = "camera"; tab = 2 }, icon = {
                         Box(
                             Modifier.size(36.dp).clip(CircleShape).background(Color.White).border(1.dp, Color.Black, CircleShape),
@@ -2543,6 +2547,7 @@ private fun QinblyApp() {
             }
             }
         }) { pad ->
+            Box(Modifier.fillMaxSize()) {
             Column(
                 Modifier.fillMaxSize()
                     // Com o teclado aberto, só o teclado empurra o conteúdo (sem somar a margem da barra do sistema, que deixava um vão).
@@ -2553,22 +2558,40 @@ private fun QinblyApp() {
                 } else if (!showSettings && !showEditProfile && !showEditProfilePhoto && !showNotifications && !showAuth) when (tab) {
                     0 -> Unit
                     1 -> if (messageRecipient.isBlank()) Column {
-                        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).heightIn(min = 44.dp)) {
-                            Text("Mensagens", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-                            IconButton(onClick = { showSearchDialog = true }, modifier = Modifier.align(Alignment.CenterEnd)) {
-                                Icon(Icons.Default.Search, contentDescription = "Pesquisar pessoas", tint = QiblyTheme.text)
-                            }
-                        }
+                        Text("Mensagens", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp, modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp))
                         QinblyMessagesSwitch(selected = 1, onSelect = { QinblyResume.clear(); navTopRequest++; tab = it })
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp).height(46.dp).clip(RoundedCornerShape(23.dp))
+                                .background(QiblyTheme.text.copy(alpha = 0.08f)).clickable { showSearchDialog = true }.padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null, tint = QiblyTheme.text.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
+                            Text("Buscar contato ou conversa", color = QiblyTheme.text.copy(alpha = 0.6f), fontSize = 16.sp, maxLines = 1)
+                        }
                     }
                     3 -> Column {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Mensagens", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { showSearchDialog = true }) { Icon(Icons.Default.Search, contentDescription = "Pesquisar pessoas", tint = QiblyTheme.text) }
+                            Text("Mensagens", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp, modifier = Modifier.weight(1f))
                             if (QinblyCommunitiesUi.hasMine) IconButton(onClick = { QinblyCommunitiesUi.createRequest++ }) { Icon(Icons.Default.Add, contentDescription = "Criar comunidade", tint = QiblyTheme.text) }
                             IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Menu, contentDescription = "Abrir menu e configurações", tint = QiblyTheme.text) }
                         }
                         QinblyMessagesSwitch(selected = 3, onSelect = { QinblyResume.clear(); navTopRequest++; tab = it })
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp).height(46.dp).clip(RoundedCornerShape(23.dp))
+                                .background(QiblyTheme.text.copy(alpha = 0.08f)).padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null, tint = QiblyTheme.text.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
+                            Box(Modifier.weight(1f)) {
+                                if (QinblyCommunitiesUi.query.isEmpty()) Text("Buscar comunidade", color = QiblyTheme.text.copy(alpha = 0.6f), fontSize = 16.sp, maxLines = 1)
+                                androidx.compose.foundation.text.BasicTextField(
+                                    value = QinblyCommunitiesUi.query, onValueChange = { QinblyCommunitiesUi.query = it.take(40) }, singleLine = true,
+                                    textStyle = androidx.compose.ui.text.TextStyle(color = QiblyTheme.text, fontSize = 16.sp),
+                                    cursorBrush = androidx.compose.ui.graphics.SolidColor(QinblyBrand.Accent), modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            if (QinblyCommunitiesUi.query.isNotEmpty()) Icon(Icons.Default.Close, contentDescription = "Limpar busca", tint = QiblyTheme.text.copy(alpha = 0.6f), modifier = Modifier.size(18.dp).clickable { QinblyCommunitiesUi.query = "" })
+                        }
                     }
                      else -> Unit
                 }
@@ -2745,6 +2768,25 @@ private fun QinblyApp() {
                     })
                 } } }
             }
+            if (showSearchDialog) Box(
+                Modifier.fillMaxSize().then(if (keyboardOpen) Modifier.padding(top = pad.calculateTopPadding()).imePadding() else Modifier.padding(pad))
+            ) {
+            SearchUsersDialog(
+                searchContext = when (tab) { 0 -> "home"; 1 -> "messages"; 3 -> "lives"; else -> "people" },
+                onDismiss = { showSearchDialog = false; QinblyKeep.clearPrefix("search.") },
+                onOpenProfile = { username ->
+                    QinblyResume.push { showSearchDialog = true }
+                    showSearchDialog = false
+                    if (tab == 1) {
+                        messageRecipient = username
+                    } else {
+                        publicProfileUsername = username
+                    }
+                },
+                onError = { notice = it }
+            )
+            }
+            }
         }
         }
         if (showAccountSwitcher) {
@@ -2817,22 +2859,6 @@ private fun QinblyApp() {
                     }
                 }
             }
-        }
-        if (showSearchDialog) {
-            SearchUsersDialog(
-                searchContext = when (tab) { 0 -> "home"; 1 -> "messages"; 3 -> "lives"; else -> "people" },
-                onDismiss = { showSearchDialog = false; QinblyKeep.clearPrefix("search.") },
-                onOpenProfile = { username ->
-                    QinblyResume.push { showSearchDialog = true }
-                    showSearchDialog = false
-                    if (tab == 1) {
-                        messageRecipient = username
-                    } else {
-                        publicProfileUsername = username
-                    }
-                },
-                onError = { notice = it }
-            )
         }
         if (profileStat.isNotBlank()) {
             QinblyDialog(
@@ -3367,6 +3393,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
     var query by rememberKept("search.query", "")
     var results by rememberKept<List<QinblyApi.UserSummary>>("search.results", emptyList())
     var postResults by remember { mutableStateOf<List<QinblyApi.PostSummary>>(emptyList()) }
+    var tagResults by remember { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
     var postOpen by remember { mutableStateOf<QinblyApi.PostSummary?>(null) }
     var loading by remember { mutableStateOf(false) }
     var searched by rememberKept("search.searched", false)
@@ -3476,9 +3503,10 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
         kotlinx.coroutines.delay(250)
         val normalized = query.trim().removePrefix("@").trim()
         searchError = ""
-        if (normalized.length < 2 || query.trim().startsWith("#") || filter != "Tudo" && filter != "Pessoas" && filter != "Publicações") {
+        if (normalized.length < 2 || query.trim().startsWith("#")) {
             results = emptyList()
             postResults = emptyList()
+            tagResults = emptyList()
             loading = false
             searched = false
         } else {
@@ -3492,6 +3520,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                     val cn = contactNames
                     results = if (searchContext == "messages") all.users.filter { cn == null || it.username.lowercase() in cn || it.isFollowing } else all.users
                     postResults = if (searchContext == "messages") emptyList() else all.posts
+                    tagResults = if (searchContext == "messages") emptyList() else all.tags
                     searched = true
                 }
             } catch (e: Exception) {
@@ -3507,221 +3536,307 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
         }
     }
 
-    QinblyDialog(
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Night, shape = RoundedCornerShape(0.dp)) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 10.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text)
-                    }
-                    Text(
-                        when (searchContext) {
-                            "messages" -> "Buscar nos contatos"
-                            "lives" -> "Buscar usuários e lives"
-                            "home" -> "Buscar pessoas e publicações"
-                            else -> "Buscar pessoas"
-                        },
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f)
-                    )
+    val searching = query.trim().removePrefix("@").trim().length >= 2 || query.trim().startsWith("#")
+    val activeTab = when {
+        searchContext == "messages" -> "Usuários"
+        query.trim().startsWith("#") -> "Hashtags"
+        filter == "Tudo" -> "Todos"
+        else -> filter
+    }
+    val photoMatches = remember(postResults, videoPosts, query) {
+        val q = query.trim().removePrefix("@").removePrefix("#").lowercase()
+        (postResults + QinblyCache.feed).distinctBy { it.id }
+            .filter { it.mediaType.equals("image", true) && it.mediaUrl.isNotBlank() }
+            .filter { q.isBlank() || it.caption.lowercase().contains(q) || it.username.lowercase().contains(q) || it.displayName.lowercase().contains(q) }
+    }
+    val videoAll = remember(videoMatches, postResults, query) {
+        val q = query.trim().removePrefix("@").removePrefix("#").lowercase()
+        (postResults.filter { it.mediaType.equals("video", true) && it.mediaUrl.isNotBlank() } + videoMatches).distinctBy { it.id }
+            .filter { q.isBlank() || it.caption.lowercase().contains(q) || it.username.lowercase().contains(q) || it.displayName.lowercase().contains(q) }
+    }
+    // Perfis parecidos com o nome: as publicações de cada um ficam numa lista que rola para o lado.
+    var userPosts by remember { mutableStateOf<Map<String, List<QinblyApi.PostSummary>>>(emptyMap()) }
+    LaunchedEffect(results) {
+        val top = results.take(5)
+        if (top.isEmpty()) { userPosts = emptyMap(); return@LaunchedEffect }
+        val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            top.associate { u ->
+                u.username.lowercase() to (try { QinblyApi.topPosts(u.username, "likes").map { it.first }.filter { it.mediaUrl.isNotBlank() }.take(8) } catch (_: Exception) { emptyList() })
+            }
+        }
+        userPosts = loaded
+    }
+    var soundPostId by remember { mutableStateOf<String?>(null) }
+    // Lugares: cidades que combinam com o texto, com uma foto de publicação de lá.
+    var places by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
+    var placesLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(activeTab, query) {
+        if (activeTab != "Lugares" || !searching) return@LaunchedEffect
+        placesLoading = true
+        try {
+            val q = query.trim().removePrefix("@").lowercase()
+            places = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val token = prefs.getString("token", null)
+                val cities = try { QinblyApi.getCities(token) } catch (_: Exception) { emptyList() }
+                cities.filter { it.lowercase().contains(q) }.take(8).map { c ->
+                    val posts = try { QinblyApi.getNearbyPosts(token, c, false) } catch (_: Exception) { emptyList() }
+                    Triple(c, posts.firstOrNull { it.mediaUrl.isNotBlank() && !it.mediaType.equals("video", true) }?.mediaUrl.orEmpty(), posts.size)
                 }
-                // O campo guarda o cursor por conta própria (TextFieldValue): ao escolher uma sugestão do teclado, o cursor fica no fim do texto.
+            }
+        } finally { placesLoading = false }
+    }
+    val tabNames = listOf("Todos", "Usuários", "Vídeos", "Fotos", "Hashtags", "Sons", "Lugares")
+    val subjects = listOf("Música" to Icons.Default.MusicNote, "Comida" to Icons.Default.Restaurant, "Viagem" to Icons.Default.Flight, "Esportes" to Icons.Default.SportsSoccer, "Humor" to Icons.Default.EmojiEmotions, "Moda" to Icons.Default.Checkroom)
+
+    Box(Modifier.fillMaxSize()) {
+        Surface(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }, color = Night, shape = RoundedCornerShape(0.dp)) {
+            Column(Modifier.fillMaxSize()) {
                 var queryField by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))) }
                 LaunchedEffect(query) {
                     if (query != queryField.text) queryField = androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))
                 }
-                OutlinedTextField(
-                    value = queryField,
-                    onValueChange = { v ->
-                        val cut = v.text.take(40)
-                        queryField = if (cut.length != v.text.length) androidx.compose.ui.text.input.TextFieldValue(cut, androidx.compose.ui.text.TextRange(cut.length)) else v
-                        query = cut
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
-                    singleLine = true,
-                    placeholder = { Text("Pessoas, #hashtags, publicações") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Muted) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Limpar busca", tint = Muted)
-                        } else IconButton(onClick = startVoice) {
-                            Icon(QinblyCameraIcons.mic, contentDescription = "Pesquisar por voz", tint = Muted)
+                Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
+                    Row(
+                        Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(20.dp)).background(QiblyTheme.text.copy(alpha = 0.08f))
+                            .border(1.5.dp, QinblyBrand.Accent, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Default.Search, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp))
+                        Box(Modifier.weight(1f)) {
+                            if (queryField.text.isEmpty()) Text(if (searchContext == "messages") "Buscar nos contatos" else "Pessoas e publicações", color = Muted.copy(alpha = 0.7f), fontSize = 14.sp, maxLines = 1)
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = queryField,
+                                onValueChange = { v ->
+                                    val cut = v.text.take(40)
+                                    queryField = if (cut.length != v.text.length) androidx.compose.ui.text.input.TextFieldValue(cut, androidx.compose.ui.text.TextRange(cut.length)) else v
+                                    query = cut
+                                },
+                                singleLine = true,
+                                textStyle = androidx.compose.ui.text.TextStyle(color = QiblyTheme.text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(QinblyBrand.Accent),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { saveHistory(query) }),
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
-                    },
-                    shape = RoundedCornerShape(28.dp),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { saveHistory(query) })
-                )
-                LazyRow(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("Tudo", "Pessoas", "Publicações", "Hashtags", "Vídeos")) { name ->
-                        val chosen = name == filter
-                        Text(name, fontSize = 14.sp, color = if (chosen) QiblyTheme.background else QiblyTheme.text,
-                            modifier = Modifier.clip(RoundedCornerShape(18.dp))
-                                .background(if (chosen) QiblyTheme.text else Color.Transparent)
-                                .border(0.5.dp, Muted, RoundedCornerShape(18.dp))
-                                .clickable { filter = name }.padding(horizontal = 14.dp, vertical = 6.dp))
+                        if (query.isNotEmpty()) Box(
+                            Modifier.size(22.dp).clip(CircleShape).background(QiblyTheme.text.copy(alpha = 0.12f)).clickable { query = "" },
+                            contentAlignment = Alignment.Center
+                        ) { Icon(Icons.Default.Close, contentDescription = "Limpar busca", tint = Muted, modifier = Modifier.size(14.dp)) }
+                        else Icon(QinblyCameraIcons.mic, contentDescription = "Pesquisar por voz", tint = Muted, modifier = Modifier.size(20.dp).clickable { startVoice() })
                     }
                 }
-                if (query.isNotBlank() && filter != "Vídeos") Text(
-                    "Resultados da busca",
-                    color = Muted,
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(vertical = 6.dp)
-                )
+                if (!searching) {
+                    if (searchContext != "messages") LazyRow(Modifier.padding(top = 14.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(listOf("Tudo" to "Todos", "Pessoas" to "Usuários", "Publicações" to "Fotos", "Vídeos" to "Vídeos", "Hashtags" to "Hashtags")) { (label, target) ->
+                            val on = activeTab == target
+                            Box(
+                                Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) QinblyBrand.Accent else QiblyTheme.text.copy(alpha = 0.08f))
+                                    .clickable { filter = target }.padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) { Text(label, color = if (on) Color.White else QiblyTheme.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+                        }
+                    }
+                } else if (searchContext != "messages") {
+                    Column(Modifier.padding(top = 6.dp)) {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                            tabNames.forEach { name ->
+                                val on = name == activeTab
+                                Column(Modifier.clickable { filter = name; if (query.trim().startsWith("#") && name != "Hashtags") query = query.trim().removePrefix("#") }.padding(top = 12.dp)) {
+                                    Text(name, color = if (on) QiblyTheme.text else Muted.copy(alpha = 0.75f), fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.padding(bottom = 10.dp))
+                                    Box(Modifier.height(2.5.dp).fillMaxWidth().background(if (on) QiblyTheme.text else Color.Transparent))
+                                }
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(QiblyTheme.text.copy(alpha = 0.10f)))
+                    }
+                }
+                val bottomPad = 20.dp + qinblyNavBarPadding()
                 when {
-                    filter == "Vídeos" -> when {
-                        videosLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }
-                        videoMatches.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                            Text(if (query.isBlank()) "Ainda não há vídeos publicados." else "Nenhum vídeo encontrado para essa busca.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        }
-                        else -> androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3), modifier = Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            items(videoMatches.size, key = { videoMatches[it].id }) { i ->
-                                val v = videoMatches[i]
-                                Box(Modifier.aspectRatio(0.75f).background(Color(0xFF111111)).clickable { saveHistory(query); videoViewerId = v.id }) {
-                                    QinblyVideoPoster(v.mediaUrl, Modifier.fillMaxSize(), ContentScale.Crop)
-                                    Text("@" + v.username, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                        modifier = Modifier.align(Alignment.BottomStart).padding(5.dp))
-                                }
-                            }
-                        }
-                    }
-                    query.trim().startsWith("#") || (filter == "Hashtags" && query.isNotBlank()) -> {
-                        val typedTag = query.trim().removePrefix("#").filter { it.isLetterOrDigit() || it == '_' }
-                        if (typedTag.length < 2) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Digite o nome da hashtag.", color = Muted) }
-                        } else {
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { openTag(typedTag.lowercase()) }.padding(horizontal = 4.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Box(Modifier.size(48.dp).clip(CircleShape).background(QinblyBrand.AccentSoft), contentAlignment = Alignment.Center) {
-                                    QinblyAccentText("#", fontWeight = FontWeight.SemiBold, fontSize = 20.sp)
-                                }
-                                Text("Ver publicações de #${typedTag.lowercase()}", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-                    loading && results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Pink)
-                    }
-                    searchError.isNotBlank() && results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(searchError, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            Button(onClick = { query = query + " " }) { Text("Tentar novamente") }
-                        }
-                    }
-                    query.trim().removePrefix("@").trim().length < 2 -> LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 20.dp + qinblyNavBarPadding())
-                    ) {
-                        if (history.isNotEmpty() && (filter == "Tudo" || filter == "Pessoas" || filter == "Publicações")) {
+                    !searching -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad)) {
+                        if (history.isNotEmpty()) {
                             item {
-                                Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Recentes", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                                    Text("Limpar tudo", color = QiblyTheme.text, fontSize = 14.sp,
+                                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Recentes", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                                    QinblyAccentText("Limpar tudo", fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
                                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { history = emptyList(); prefs.edit().remove(historyKey).apply() }.padding(6.dp))
                                 }
                             }
                             items(history.size, key = { "h-" + history[it] }) { i ->
                                 val term = history[i]
                                 Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { query = term }.padding(horizontal = 4.dp, vertical = 8.dp),
+                                    Modifier.fillMaxWidth().clickable { query = term }.padding(horizontal = 20.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Icon(QinblyCameraIcons.clock, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp))
-                                    Text(term, color = QiblyTheme.text, modifier = Modifier.weight(1f), maxLines = 1)
-                                    IconButton(onClick = { removeHistory(term) }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Default.Close, contentDescription = "Remover", tint = Muted, modifier = Modifier.size(16.dp))
-                                    }
+                                    if (term.startsWith("@")) Box(Modifier.size(30.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
+                                        Text(term.removePrefix("@").take(1).uppercase(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    } else Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { Icon(QinblyCameraIcons.clock, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp)) }
+                                    Text(term, color = QiblyTheme.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1)
+                                    Icon(Icons.Default.Close, contentDescription = "Remover", tint = Muted, modifier = Modifier.size(16.dp).clickable { removeHistory(term) })
                                 }
                             }
                         }
-                        if (filter == "Tudo") {
-                            item { QinblyTopLives(topLives, liveSort, { liveSort = it }, prefs) }
+                        if (searchContext != "messages") {
                             if (hotTerms.isNotEmpty()) {
-                                item { Text("Pesquisas em alta", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)) }
+                                item { Text("Pesquisas em alta", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 6.dp)) }
                                 items(hotTerms.size) { i ->
                                     val term = hotTerms[i]
                                     Row(
-                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { query = term; saveHistory(term) }.padding(horizontal = 4.dp, vertical = 9.dp),
-                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        Modifier.fillMaxWidth().clickable { query = term; saveHistory(term) }.padding(horizontal = 20.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
                                     ) {
+                                        QinblyAccentText("${i + 1}", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.width(22.dp))
+                                        Text(term, color = QiblyTheme.text, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1)
                                         QinblyAccentIcon(QinblyCameraIcons.trend, contentDescription = null, modifier = Modifier.size(20.dp))
-                                        Text(term, color = QiblyTheme.text, modifier = Modifier.weight(1f), maxLines = 1)
                                     }
                                 }
                             }
-                            item {
-                                Text("Explorar por assunto", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
-                                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf("Música", "Comida", "Viagem", "Esportes", "Humor", "Moda").forEach { topic ->
-                                        Text(topic, color = QiblyTheme.text, fontSize = 14.sp,
-                                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).border(0.5.dp, Muted, RoundedCornerShape(18.dp))
-                                                .clickable { query = topic; saveHistory(topic) }.padding(horizontal = 14.dp, vertical = 7.dp))
+                            item { Text("Explorar por assunto", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 6.dp)) }
+                            items(subjects.size) { i ->
+                                val (topic, icon) = subjects[i]
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { query = topic; saveHistory(topic) }.padding(horizontal = 20.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    Icon(icon, contentDescription = null, tint = Muted, modifier = Modifier.size(22.dp))
+                                    Text(topic, color = QiblyTheme.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                    activeTab == "Hashtags" -> {
+                        val typedTag = query.trim().removePrefix("#").filter { it.isLetterOrDigit() || it == '_' }.lowercase()
+                        val shown = (tagResults + (if (typedTag.length >= 2 && tagResults.none { it.first.equals(typedTag, true) }) listOf(typedTag to 0) else emptyList())).distinctBy { it.first.lowercase() }
+                        if (shown.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text(if (loading) "Procurando…" else "Nenhuma hashtag encontrada.", color = Muted) }
+                        else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad)) {
+                            items(shown.size, key = { "tg-" + shown[it].first }) { i ->
+                                val (tag, count) = shown[i]
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { openTag(tag.lowercase()) }.padding(horizontal = 20.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    QinblyAccentText("#", fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.width(22.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(tag, color = QiblyTheme.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                        if (count > 0) Text(qinblyPostsLabel(count), color = Muted, fontSize = 13.sp)
+                                    }
+                                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                    activeTab == "Sons" -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                        Text("Os sons chegam em breve.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                    activeTab == "Lugares" -> when {
+                        placesLoading && places.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }
+                        places.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text("Nenhum lugar encontrado para essa busca.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad)) {
+                            items(places.size, key = { "pl-" + places[it].first }) { i ->
+                                val (name, photo, count) = places[i]
+                                Row(
+                                    Modifier.fillMaxWidth().clickable {
+                                        QinblyKeep.state("feed.nearcity", "").value = name
+                                        QinblyKeep.state("feed.explore", "Em alta").value = "Perto"
+                                        QinblyKeep.state("feed.tab", "Descobrir").value = "Em alta"
+                                        onDismiss()
+                                    }.padding(horizontal = 20.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    Box(Modifier.size(60.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
+                                        if (photo.isNotBlank()) AsyncImage(model = photo, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                        else Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(name.substringBefore(","), color = QiblyTheme.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        if (name.contains(",")) Text(name.substringAfter(",").trim(), color = Muted, fontSize = 13.sp, maxLines = 1)
+                                        Text(qinblyPostsLabel(count), color = Muted, fontSize = 12.sp)
+                                    }
+                                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                    activeTab == "Vídeos" || activeTab == "Fotos" -> {
+                        val isVideos = activeTab == "Vídeos"
+                        val list = if (isVideos) videoAll else photoMatches
+                        when {
+                            (if (isVideos) videosLoading else loading) && list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }
+                            list.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                                Text(if (isVideos) "Nenhum vídeo encontrado para essa busca." else "Nenhuma foto encontrada para essa busca.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                            else -> {
+                                val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                                // O vídeo que está mais perto do meio da tela toca sozinho; ao rolar, ele pausa e o próximo começa.
+                                val playingId by remember(list) {
+                                    derivedStateOf {
+                                        val info = gridState.layoutInfo
+                                        val mid = (info.viewportStartOffset + info.viewportEndOffset) / 2
+                                        info.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset.y + it.size.height / 2 - mid) }?.let { list.getOrNull(it.index)?.id }
+                                    }
+                                }
+                                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                                    columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2), state = gridState, modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = bottomPad),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    items(list.size, key = { list[it].id }) { i ->
+                                        val p = list[i]
+                                        QinblySearchMediaTile(
+                                            post = p, playing = isVideos && p.id == playingId, soundOn = soundPostId == p.id,
+                                            onSound = { soundPostId = if (soundPostId == p.id) null else p.id },
+                                            modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
+                                            corner = 6.dp
+                                        ) { saveHistory(query); if (isVideos) videoViewerId = p.id else postOpen = p }
                                     }
                                 }
                             }
                         }
-                        if ((filter == "Tudo" || filter == "Hashtags") && hotTags.isNotEmpty()) {
-                            item { QinblySplit {
-                                Text("Hashtags mais usadas", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                                hotTags.take(5).forEachIndexed { i, (tag, count) ->
-                                    Row(
-                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { openTag(tag) }.padding(vertical = 9.dp),
-                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Text("${i + 1}", modifier = Modifier.width(22.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
-                                            color = when (i) { 0 -> Color(0xFFF5B800); 1 -> Color(0xFFA8B0BC); 2 -> Color(0xFFC98A4B); else -> Muted })
-                                        QinblyAccentText("#$tag", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                                        Text(qinblyPostsLabel(count), color = Muted, fontSize = 14.sp)
-                                    }
-                                }
-                            } }
-                        }
-                        if ((filter == "Tudo" || filter == "Hashtags") && myTags.isNotEmpty()) {
-                            item { QinblySplit {
-                                Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Suas hashtags", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                                    Text("Limpar", color = QiblyTheme.text, fontSize = 14.sp, modifier = Modifier.clickable { QinblyHashtagStore.clear(context); myTags = emptyList() }.padding(4.dp))
-                                }
-                                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    val shown = myTags.take(10)
-                                    shown.forEachIndexed { i, (tag, _) ->
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            QinblyAccentText("#$tag", fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                                                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { openTag(tag) }.padding(vertical = 4.dp))
-                                            if (i < shown.lastIndex) Box(Modifier.padding(horizontal = 7.dp).width(1.dp).height(14.dp).background(QiblyTheme.secondary.copy(alpha = 0.5f)))
-                                        }
-                                    }
-                                }
-                            } }
-                        }
-                        if (history.isEmpty() && hotTags.isEmpty() && hotTerms.isEmpty() && filter != "Tudo") {
-                            item { Text("Digite pelo menos 2 letras para encontrar pessoas e publicações, ou use # para buscar hashtags.", color = Muted, modifier = Modifier.padding(vertical = 24.dp)) }
+                    }
+                    loading && results.isEmpty() && postResults.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }
+                    searchError.isNotBlank() && results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(searchError, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Button(onClick = { query = query + " " }) { Text("Tentar novamente") }
                         }
                     }
-                    searched && (if (filter == "Publicações") postResults.isEmpty() else if (filter == "Pessoas") results.isEmpty() else results.isEmpty() && postResults.isEmpty()) -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(if (filter == "Publicações") "Nenhuma publicação encontrada para essa pesquisa." else if (filter == "Pessoas") "Nenhum usuário encontrado para essa pesquisa." else "Nada encontrado para essa pesquisa.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                    else -> LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        contentPadding = PaddingValues(bottom = 20.dp + qinblyNavBarPadding())
-                    ) {
-                        if (filter != "Publicações") items(results, key = { "u-" + it.id }) { user ->
-                            QinblyUserRow(user, prefs, openUser, onError)
+                    activeTab == "Usuários" -> {
+                        if (searched && results.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text("Nenhum usuário encontrado para essa pesquisa.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = bottomPad)) {
+                            items(results, key = { "u-" + it.id }) { user -> QinblyUserRow(user, prefs, openUser, onError) }
                         }
-                        if (filter != "Pessoas" && postResults.isNotEmpty()) {
-                            if (filter == "Tudo") item { Text("Publicações", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
-                            items(postResults, key = { "p-" + it.id }) { post ->
-                                QinblySearchPostRow(post) { saveHistory(query); postOpen = post }
+                    }
+                    else -> {
+                        // Todos: cada perfil com o nome parecido (foto, seguir e as publicações numa lista lateral), depois as publicações sobre o nome.
+                        if (searched && results.isEmpty() && postResults.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text("Nada encontrado para essa pesquisa.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        else {
+                            val todosState = androidx.compose.foundation.lazy.rememberLazyListState()
+                            val blockUsers = results.take(5)
+                            // Só um perfil por vez toca: o que aparece mais na tela.
+                            val activeBlock by remember(blockUsers) {
+                                derivedStateOf {
+                                    val info = todosState.layoutInfo
+                                    val start = info.viewportStartOffset; val end = info.viewportEndOffset
+                                    info.visibleItemsInfo.filter { (it.key as? String)?.startsWith("blk-") == true }
+                                        .maxByOrNull { minOf(it.offset + it.size, end) - maxOf(it.offset, start) }?.key as? String
+                                }
+                            }
+                            LazyColumn(Modifier.fillMaxSize(), state = todosState, contentPadding = PaddingValues(bottom = bottomPad)) {
+                                items(blockUsers, key = { "blk-" + it.id }) { user ->
+                                    QinblyPersonBlock(user, userPosts[user.username.lowercase()].orEmpty(), prefs, active = activeBlock == "blk-" + user.id,
+                                        soundPostId = soundPostId, onSound = { soundPostId = if (soundPostId == it) null else it },
+                                        onProfile = openUser, onOpenPost = { p -> saveHistory(query); if (p.mediaType.equals("video", true)) videoViewerId = p.id else postOpen = p }, onError = onError)
+                                }
+                                if (postResults.isNotEmpty()) {
+                                    item(key = "about-title") {
+                                        Box(Modifier.fillMaxWidth().padding(top = 16.dp).height(10.dp).background(QiblyTheme.text.copy(alpha = 0.06f)))
+                                        Text("Publicações sobre " + query.trim().removePrefix("@"), color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
+                                    }
+                                    item(key = "about-grid") { QinblySearchPostMasonry(postResults.take(12)) { p -> saveHistory(query); if (p.mediaType.equals("video", true)) videoViewerId = p.id else postOpen = p } }
+                                }
                             }
                         }
                     }
@@ -3752,6 +3867,168 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                 onDismiss = { postOpen = null },
                 onCountChanged = { postId, count -> postResults = postResults.map { if (it.id == postId) it.copy(comments = count) else it } }
             )
+        }
+    }
+}
+
+/** Quadro de foto ou vídeo da busca: o vídeo em foco toca sozinho (mudo) e o ícone de som liga o áudio. */
+@Composable
+private fun QinblySearchMediaTile(
+    post: QinblyApi.PostSummary, playing: Boolean, soundOn: Boolean, onSound: () -> Unit,
+    modifier: Modifier, corner: androidx.compose.ui.unit.Dp = 10.dp, onClick: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val isVideo = post.mediaType.equals("video", ignoreCase = true) && post.mediaUrl.isNotBlank()
+    var firstFrame by remember(post.id) { mutableStateOf(false) }
+    var progress by remember(post.id) { mutableFloatStateOf(0f) }
+    Box(modifier.clip(RoundedCornerShape(corner)).background(Color(0xFF1B1B22)).clickable(onClick = onClick)) {
+        QinblyPostThumb(post, Modifier.fillMaxSize())
+        if (isVideo && playing) {
+            val player = remember(post.mediaUrl) {
+                ExoPlayer.Builder(context).build().apply {
+                    setMediaItem(MediaItem.fromUri(post.mediaUrl))
+                    volume = 0f
+                    repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+                    playWhenReady = true
+                    addListener(object : androidx.media3.common.Player.Listener {
+                        override fun onRenderedFirstFrame() { firstFrame = true }
+                    })
+                    prepare()
+                }
+            }
+            LaunchedEffect(soundOn, player) { player.volume = if (soundOn) 1f else 0f }
+            DisposableEffect(player) { onDispose { player.release(); firstFrame = false; progress = 0f } }
+            LaunchedEffect(player) {
+                while (true) {
+                    val d = player.duration
+                    progress = if (d > 0) (player.currentPosition.toFloat() / d).coerceIn(0f, 1f) else 0f
+                    kotlinx.coroutines.delay(200)
+                }
+            }
+            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner, player) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) player.pause()
+                    else if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) player.play()
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
+            AndroidView(
+                modifier = Modifier.fillMaxSize().alpha(if (firstFrame) 1f else 0f),
+                factory = { viewContext ->
+                    (android.view.LayoutInflater.from(viewContext).inflate(R.layout.qinbly_inline_player, null) as PlayerView).apply {
+                        this.player = player
+                        useController = false
+                        resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    }
+                }
+            )
+        }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(48.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
+        Row(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(Icons.Default.Favorite, contentDescription = null, tint = Color(0xFFFF4D6D), modifier = Modifier.size(14.dp))
+            Text(qinblyCount(QinblyEngagement.likeCount(post)), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        if (isVideo && !playing) Box(
+            Modifier.align(Alignment.Center).size(34.dp).clip(CircleShape).background(Color(0x66000000)),
+            contentAlignment = Alignment.Center
+        ) { Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+        if (isVideo && playing) {
+            Icon(
+                if (soundOn) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                contentDescription = if (soundOn) "Desligar o som" else "Ligar o som", tint = Color.White,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 8.dp).size(22.dp).clickable(onClick = onSound)
+            )
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0x4DFFFFFF))) {
+                Box(Modifier.fillMaxWidth(progress).height(3.dp).background(Color.White))
+            }
+        }
+    }
+}
+
+/** Um perfil do resultado da busca: foto, nome, seguir e, embaixo, as publicações dele numa lista que rola para o lado (o vídeo da frente toca sozinho). */
+@Composable
+private fun QinblyPersonBlock(
+    user: QinblyApi.UserSummary, posts: List<QinblyApi.PostSummary>, prefs: android.content.SharedPreferences, active: Boolean,
+    soundPostId: String?, onSound: (String) -> Unit, onProfile: (String) -> Unit, onOpenPost: (QinblyApi.PostSummary) -> Unit, onError: (String) -> Unit
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clickable { onProfile(user.username) }.padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
+                if (user.avatarUrl.isNotBlank()) AsyncImage(model = user.avatarUrl, contentDescription = "Foto de perfil", modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                else Text(user.displayName.ifBlank { user.username }.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 20.sp)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("@" + user.username, color = Muted, fontSize = 13.sp, maxLines = 1)
+                val shownBio = remember(user.bio) { qinblyBioParts(user.bio).description }
+                if (shownBio.isNotBlank()) Text(shownBio, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            if (!user.username.equals(prefs.getString("username", "").orEmpty().removePrefix("@"), ignoreCase = true)) {
+                QinblyFollowButton(
+                    following = QinblyEngagement.isFollowing(prefs, user.username, user.isFollowing),
+                    busy = QinblyEngagement.isFollowBusy(user.username),
+                    onClick = { QinblyEngagement.toggleFollow(prefs, user.username, user.id, user.displayName, onError, notifySuccess = false) },
+                    slim = true
+                )
+            }
+        }
+        if (posts.isNotEmpty()) {
+            val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val playingId by remember(posts) {
+                derivedStateOf {
+                    val info = rowState.layoutInfo
+                    val start = info.viewportStartOffset; val end = info.viewportEndOffset
+                    info.visibleItemsInfo
+                        .filter { (minOf(it.offset + it.size, end) - maxOf(it.offset, start)).toFloat() >= it.size * 0.6f }
+                        .firstOrNull { posts.getOrNull(it.index)?.mediaType.equals("video", true) }
+                        ?.let { posts.getOrNull(it.index)?.id }
+                }
+            }
+            LazyRow(
+                state = rowState, modifier = Modifier.padding(top = 12.dp), contentPadding = PaddingValues(start = 20.dp, end = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(posts, key = { "sp-" + it.id }) { p ->
+                    QinblySearchMediaTile(
+                        post = p, playing = active && p.id == playingId, soundOn = soundPostId == p.id, onSound = { onSound(p.id) },
+                        modifier = Modifier.width(124.dp).height(176.dp)
+                    ) { onOpenPost(p) }
+                }
+            }
+        }
+    }
+}
+
+/** "Publicações sobre o nome": duas colunas, cada publicação com foto ou vídeo, legenda, quem postou, data e curtidas (sem cartão em volta). */
+@Composable
+private fun QinblySearchPostMasonry(posts: List<QinblyApi.PostSummary>, onOpen: (QinblyApi.PostSummary) -> Unit) {
+    val now = remember { System.currentTimeMillis() }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(posts.filterIndexed { i, _ -> i % 2 == 0 }, posts.filterIndexed { i, _ -> i % 2 == 1 }).forEachIndexed { col, list ->
+            Column(Modifier.weight(1f)) {
+                list.forEachIndexed { j, p ->
+                    val h = if ((j + col) % 2 == 0) 230.dp else 190.dp
+                    Column(Modifier.padding(bottom = 14.dp).clickable { onOpen(p) }) {
+                        Box(Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B22))) {
+                            QinblyPostThumb(p, Modifier.fillMaxSize())
+                            if (p.mediaType.equals("video", true)) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopStart).padding(8.dp).size(18.dp))
+                        }
+                        val cap = p.caption.lineSequence().firstOrNull().orEmpty().trim()
+                        if (cap.isNotBlank()) Text(cap, color = QiblyTheme.text, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            QiblyAccountAvatar(p.username, p.avatarUrl, 22.dp) { }
+                            Text(p.displayName.ifBlank { p.username } + " · " + postRelativeTime(p.createdAt, now).removePrefix("Há "), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Icon(Icons.Default.FavoriteBorder, contentDescription = null, tint = Muted, modifier = Modifier.size(14.dp))
+                            Text(qinblyCount(QinblyEngagement.likeCount(p)), color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -4341,6 +4618,7 @@ private data class OwnProfileSnapshot(
 internal object QinblyCommunitiesUi {
     var hasMine by androidx.compose.runtime.mutableStateOf(false)
     var createRequest by androidx.compose.runtime.mutableIntStateOf(0)
+    var query by androidx.compose.runtime.mutableStateOf("")
 }
 
 private object QinblyCache {
@@ -7629,6 +7907,16 @@ private fun QinblyPostThumb(post: QinblyApi.PostSummary, modifier: Modifier) {
     }
 }
 
+/** Nome da cidade abreviado para caber na barra de busca ("Presidente Figueiredo" vira "Pres. Figueiredo"). */
+private fun qinblyShortCity(name: String): String {
+    var n = name.substringBefore(",").trim()
+    if (n.length <= 12) return n
+    n = n.replace(Regex("^Presidente\\s+"), "Pres. ").replace(Regex("^Governador\\s+"), "Gov. ").replace(Regex("^Santa\\s+"), "Sta. ").replace(Regex("^Santo\\s+"), "Sto. ")
+    if (n.length <= 14) return n
+    val words = n.split(" ").filter { it.isNotBlank() }
+    return if (words.size >= 3) words.first() + " " + words.drop(1).joinToString(" ") { if (it.length <= 3) it else it.first() + "." } else n
+}
+
 /** Um cartão do carrossel do Em alta: o mais curtido, o mais comentado ou uma live em alta. */
 private data class EmAltaCard(val kind: String, val post: QinblyApi.PostSummary? = null, val live: QinblyLive? = null)
 
@@ -8253,9 +8541,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 if (selectedFeedTab == "Descobrir") item(key = "home-header") {
                     QinblyHomeHeader(allFeedPosts, prefs, onCreateWith)
                 }
-                if (selectedFeedTab == "Descobrir") item(key = "people-to-follow") {
-                    QinblyPeopleToFollowStrip(allFeedPosts, prefs, onOpenProfile, onNotice)
-                }
                 if (selectedFeedTab == "Em alta") item(key = "explore-chips") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Em alta", "Jogos", "Pessoas", "Perto").forEach { chip ->
@@ -8265,29 +8550,32 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                                     .background(if (on) QinblyBrand.Accent else RemoteAppearance.feedTextColor.copy(alpha = 0.08f))
                                     .clickable { exploreChip = chip }.padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center
-                            ) { Text(if (chip == "Perto" && nearLabel.isNotBlank()) nearLabel else chip, color = if (on) Color.White else RemoteAppearance.feedTextColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+                            ) { Text(chip, color = if (on) Color.White else RemoteAppearance.feedTextColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                         }
                     }
-                }
-                if (selectedFeedTab == "Em alta" && exploreChip == "Jogos") item(key = "explore-games") {
-                    QinblyGamesExplore(allFeedPosts, prefs, onNotice) { openPostMedia(it) }
-                }
-                if (selectedFeedTab == "Em alta" && exploreChip == "Pessoas") item(key = "explore-people") {
-                    QinblyPeopleExplore(allFeedPosts, prefs, onOpenProfile, onNotice)
-                }
-                if (selectedFeedTab == "Em alta" && exploreChip == "Perto") {
-                    item(key = "near-city") {
-                        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp))
-                                    .background(RemoteAppearance.feedTextColor.copy(alpha = 0.08f))
-                                    .clickable { nearMenu = true }.padding(horizontal = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    // Barra de busca logo abaixo dos chips; no Perto a cidade fica dentro da barra, no cantinho.
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 4.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp))
+                                .background(RemoteAppearance.feedTextColor.copy(alpha = 0.08f))
+                                .clickable { onSearch() }.padding(start = 12.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null, tint = RemoteAppearance.feedSecondaryTextColor, modifier = Modifier.size(20.dp))
+                            Text(when (exploreChip) { "Jogos" -> "Buscar jogos"; "Pessoas" -> "Buscar pessoas"; "Perto" -> "Buscar publicações"; else -> "Buscar em alta" },
+                                color = RemoteAppearance.feedSecondaryTextColor, fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                            if (exploreChip == "Perto") Row(
+                                Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(RemoteAppearance.feedTextColor.copy(alpha = 0.10f))
+                                    .clickable { nearMenu = true }.padding(start = 8.dp, end = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Icon(Icons.Default.LocationOn, contentDescription = null, tint = QinblyBrand.TextAccent, modifier = Modifier.size(22.dp))
-                                Text(nearLabel.ifBlank { "Escolher cidade" }, color = RemoteAppearance.feedTextColor, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Trocar cidade", tint = RemoteAppearance.feedSecondaryTextColor, modifier = Modifier.size(24.dp))
+                                Icon(Icons.Default.LocationOn, contentDescription = null, tint = QinblyBrand.TextAccent, modifier = Modifier.size(16.dp))
+                                Text(qinblyShortCity(nearLabel).ifBlank { "Cidade" }, color = RemoteAppearance.feedTextColor, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp))
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Trocar cidade", tint = RemoteAppearance.feedSecondaryTextColor, modifier = Modifier.size(18.dp))
                             }
+                        }
+                        if (exploreChip == "Perto") Box(Modifier.align(Alignment.TopEnd)) {
                             DropdownMenu(expanded = nearMenu, onDismissRequest = { nearMenu = false }) {
                                 DropdownMenuItem(
                                     text = { Text("Usar minha localização", fontWeight = FontWeight.SemiBold) },
@@ -8309,6 +8597,14 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                             }
                         }
                     }
+                }
+                if (selectedFeedTab == "Em alta" && exploreChip == "Jogos") item(key = "explore-games") {
+                    QinblyGamesExplore(allFeedPosts, prefs, onNotice) { openPostMedia(it) }
+                }
+                if (selectedFeedTab == "Em alta" && exploreChip == "Pessoas") item(key = "explore-people") {
+                    QinblyPeopleExplore(allFeedPosts, prefs, onOpenProfile, onNotice)
+                }
+                if (selectedFeedTab == "Em alta" && exploreChip == "Perto") {
                     if (nearPlace.isBlank()) item(key = "near-empty-city") {
                         Text("Escolha uma cidade, ou use a sua localização, para ver as publicações de gente de lá.", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp))
                     } else if (!nearLoading && nearPosts.isEmpty()) item(key = "near-empty") {
@@ -8330,7 +8626,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                     val cards = buildList {
                         periodPosts.maxByOrNull { QinblyEngagement.likeCount(it) }?.let { add(EmAltaCard("likes", post = it)) }
                         periodPosts.filter { it.comments > 0 }.maxByOrNull { it.comments }?.let { add(EmAltaCard("comments", post = it)) }
-                        emAltaLives.maxByOrNull { it.viewers }?.let { add(EmAltaCard("live", live = it)) }
                     }
                     QinblyEmAltaHeader(
                         period = emAltaPeriod, onPeriod = { emAltaPeriod = it },
@@ -8385,7 +8680,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                         onRefresh = { refreshKey++ },
                         smallVideo = selectedFeedTab == "Descobrir"
                     )
-                    if (selectedFeedTab == "Descobrir" && index == 2 && suggestedVideos.size >= 3) QinblySuggestedVideos(suggestedVideos) { openPostMedia(it) }
                     }
                 }
             }
@@ -8871,7 +9165,7 @@ private fun CommunitiesPage(onNotice: (String) -> Unit) {
                 modifier = Modifier.clickable { if (selected == "Minhas") selected = "Descobrir" else if (requireLogin() != null) showCreate = true })
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
-                items(list, key = { it.id }) { c ->
+                items(list.filter { QinblyCommunitiesUi.query.isBlank() || it.name.contains(QinblyCommunitiesUi.query.trim(), ignoreCase = true) }, key = { it.id }) { c ->
                     Row(Modifier.fillMaxWidth().clickable { openId = c.id }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         QinblyCommunityAvatar(c.name, 48.dp, c.avatarUrl)
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
