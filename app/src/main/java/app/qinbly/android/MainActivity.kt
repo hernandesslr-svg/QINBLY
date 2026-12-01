@@ -293,9 +293,7 @@ internal fun postRelativeTime(createdAt: String, nowMillis: Long): String {
         seconds < 60 -> "Agora"
         seconds < 3600 -> "Há ${seconds / 60} min"
         seconds < 86400 -> "Há ${seconds / 3600} h"
-        seconds < 604800 -> "Há ${seconds / 86400} d"
-        else -> java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy", java.util.Locale("pt", "BR"))
-            .withZone(java.time.ZoneId.systemDefault()).format(java.time.Instant.ofEpochMilli(timestamp))
+        else -> "Há ${seconds / 86400} d"
     }
 }
 
