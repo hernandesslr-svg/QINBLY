@@ -2513,7 +2513,7 @@ private fun QinblyApp() {
                         }
                     }, label = { Text(RemoteAppearance.navigationLabels[2], fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
                     NavigationBarItem(
-                        selected = (tab == 1 || tab == 3) && !showNotifications,
+                        selected = (tab == 1 || tab == 3) && !showNotifications && !showSearchDialog,
                         onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
                         icon = {
                             Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
@@ -2543,7 +2543,7 @@ private fun QinblyApp() {
                         label = { Text(RemoteAppearance.navigationLabels[3], fontSize = RemoteAppearance.navigationLabelSize.sp) },
                         colors = navColors
                     )
-                    NavigationBarItem(selected = tab == 4 && !showNotifications, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, contentDescription = "Perfil"); if (RemoteAppearance.navigationUnderlineVisible && tab == 4 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = { Text(RemoteAppearance.navigationLabels[4], fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
+                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, contentDescription = "Perfil"); if (RemoteAppearance.navigationUnderlineVisible && tab == 4 && !showNotifications) Box(Modifier.align(Alignment.BottomCenter).offset(y = RemoteAppearance.navigationUnderlineOffset.dp).width(RemoteAppearance.navigationUnderlineWidth.dp).height(RemoteAppearance.navigationUnderlineHeight.dp).clip(RoundedCornerShape(2.dp)).background(QinblyBrand.SelectedIcon)) } }, label = { Text(RemoteAppearance.navigationLabels[4], fontSize = RemoteAppearance.navigationLabelSize.sp) }, colors = navColors)
                 }
             }
             }
@@ -11311,6 +11311,11 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             onClick = { showConversationMenu = false; showReportConfirm = true }
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
+                            text = { Text("Plano de fundo") },
+                            leadingIcon = { Icon(Icons.Outlined.Image, null, tint = QinblyBrand.Accent) },
+                            onClick = { showConversationMenu = false; showBgPicker = true }
+                        )
+                        DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Meu balão") },
                             leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, null, tint = QinblyBrand.Accent) },
                             onClick = { showConversationMenu = false; showBubblePicker = true }
@@ -11349,7 +11354,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             val chatListState = androidx.compose.foundation.lazy.rememberLazyListState()
             LaunchedEffect(visibleMessages.size) { if (visibleMessages.isNotEmpty()) chatListState.scrollToItem(visibleMessages.lastIndex) }
             QinblyKeepChatAtBottom(chatListState, visibleMessages.lastIndex)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = chatListState, verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 14.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures(onLongPress = { showConversationMenu = true }) }, state = chatListState, verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 14.dp)) {
                 items(visibleMessages.size, key = { visibleMessages[it].id }) { index ->
                     val message = visibleMessages[index]
                     if (message.body.startsWith(QinblyChatBackgrounds.PREFIX)) {
