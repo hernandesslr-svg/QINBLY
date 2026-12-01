@@ -533,8 +533,9 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                     }
                     .pointerInput(current.id, entry.mine, replying) {
                         var pressStart = 0L
+                        var heldMs = 0L
                         detectTapGestures(
-                            onPress = { pressStart = android.os.SystemClock.elapsedRealtime(); pressing = true; tryAwaitRelease(); pressing = false },
+                            onPress = { pressStart = android.os.SystemClock.elapsedRealtime(); heldMs = 0L; pressing = true; tryAwaitRelease(); heldMs = android.os.SystemClock.elapsedRealtime() - pressStart; pressing = false },
                             onDoubleTap = {
                                 if (!entry.mine && current.page == "story") {
                                     if (!liked) toggleLike()
@@ -542,8 +543,8 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                                 }
                             },
                             onTap = { pos ->
-                                // Segurou o dedo (pausou): ao soltar NÃO pula, só continua.
-                                if (android.os.SystemClock.elapsedRealtime() - pressStart > 350L) return@detectTapGestures
+                                // Segurou o dedo (pausou): ao soltar NÃO pula, só continua. (Mede o tempo que o dedo ficou apertado, não o tempo até o onTap, que espera o toque duplo.)
+                                if (heldMs > 350L) return@detectTapGestures
                                 if (replying) focusManager.clearFocus()
                                 else if (!tooSoon()) { if (pos.x < size.width / 3f) previous() else next() }
                             }
