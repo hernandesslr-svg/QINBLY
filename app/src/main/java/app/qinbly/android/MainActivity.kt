@@ -7259,7 +7259,7 @@ private fun QinblyHomeHeader(
 ) {
     val today = java.time.LocalDate.now()
     val challenge = qinblyWeeklyChallenges[(today.dayOfYear / 7) % qinblyWeeklyChallenges.size]
-    val participants = posts.filter { it.caption.contains("#" + challenge.first, ignoreCase = true) }.map { it.username.lowercase() }.distinct().size
+    val participants = remember(posts, challenge.first) { posts.filter { it.caption.contains("#" + challenge.first, ignoreCase = true) }.map { it.username.lowercase() }.distinct().size }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp).padding(horizontal = 14.dp)) {
         Row(
             Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, RemoteAppearance.feedDividerColor, RoundedCornerShape(16.dp))
@@ -11952,11 +11952,14 @@ internal object QinblyStoryRings {
     /** Pedido para abrir o story de alguém (toque na foto de uma publicação); quem mostra o visualizador atende. */
     var openRequest by mutableStateOf<QinblyApi.TrayEntry?>(null)
     var version by mutableIntStateOf(0)
+    /** Última faixa de stories vinda do servidor: ao rolar e voltar, a faixa aparece na hora e só atualiza por trás. */
+    var trayCache: List<QinblyApi.TrayEntry> = emptyList()
+    var trayAt = 0L
     private fun key(username: String) = username.removePrefix("@").trim().lowercase()
     private fun seenIds(prefs: android.content.SharedPreferences): Set<String> = prefs.getStringSet("seen_story_ids:" + qinblyAccountKey(prefs), emptySet()).orEmpty()
     fun hasUnseen(username: String): Boolean = unseen[key(username)] == true
     /** Trocou ou saiu da conta: o que era da conta anterior não pode aparecer na nova. */
-    fun clear() { unseen.clear(); entries.clear(); openRequest = null; version++ }
+    fun clear() { unseen.clear(); entries.clear(); openRequest = null; trayCache = emptyList(); trayAt = 0L; version++ }
     /** Tem story que você ainda não viu? Vale o que o servidor diz e também o que você já abriu neste aparelho. */
     fun entryUnseen(prefs: android.content.SharedPreferences, e: QinblyApi.TrayEntry): Boolean {
         version
@@ -12017,7 +12020,8 @@ private object QinblyResume {
 private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String) -> Unit, onOpenConversation: (String) -> Unit, onAddStory: () -> Unit, hostOnly: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
-    var storyTray by remember { mutableStateOf<List<QinblyApi.TrayEntry>>(emptyList()) }
+    // Começa com a última faixa guardada (não vazia): ao voltar de rolar a tela os stories não somem nem esperam a internet.
+    var storyTray by remember { mutableStateOf(QinblyStoryRings.trayCache) }
     var storyRefresh by remember { mutableIntStateOf(0) }
     var showStoryMenu by remember { mutableStateOf(false) }
     var viewingStory by remember { mutableStateOf<QinblyApi.TrayEntry?>(null) }
@@ -12025,10 +12029,25 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
     LaunchedEffect(storyRefresh) {
         val token = prefs.getString("token", null)
         if (!token.isNullOrBlank()) {
-            storyTray = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            // Faixa recente (menos de 30 s) e nenhum pedido de atualização: só reaproveita, sem ir à internet de novo.
+            val fresh = QinblyStoryRings.trayCache.isNotEmpty() && storyRefresh == 0 && System.currentTimeMillis() - QinblyStoryRings.trayAt < 30_000L
+            if (fresh) { QinblyStoryRings.update(prefs, storyTray); return@LaunchedEffect }
+            val loaded = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 try { QinblyApi.syncMyCity(prefs, token) } catch (_: Exception) { }
                 QinblyApi.getStoryTray(token)
-            } } catch (_: Exception) { storyTray }
+            } } catch (_: Exception) { null }
+            if (loaded != null) {
+                storyTray = loaded
+                QinblyStoryRings.trayCache = loaded; QinblyStoryRings.trayAt = System.currentTimeMillis()
+                // Esquenta as fotos dos primeiros stories no cache: o visualizador abre sem tela preta.
+                val loader = coil.Coil.imageLoader(context)
+                loaded.take(14).forEach { e ->
+                    e.stories.firstOrNull { it.mediaType != "video" && it.mediaType != "text" && it.mediaUrl.isNotBlank() }?.let { st ->
+                        loader.enqueue(coil.request.ImageRequest.Builder(context).data(st.mediaUrl).build())
+                    }
+                    if (e.avatarUrl.isNotBlank()) loader.enqueue(coil.request.ImageRequest.Builder(context).data(e.avatarUrl).build())
+                }
+            }
             QinblyStoryRings.update(prefs, storyTray)
         }
     }

@@ -377,6 +377,12 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
     }
     if (items.isEmpty()) { LaunchedEffect(Unit) { onDismiss() }; return }
     val current = items[index.coerceIn(0, items.lastIndex)]
+    // Esquenta a foto do próximo story enquanto você vê este: ao tocar para pular, ela já está pronta (sem tela preta).
+    LaunchedEffect(current.id) {
+        val next = items.getOrNull(index + 1)
+        if (next != null && next.mediaType != "video" && next.mediaType != "text" && next.mediaUrl.isNotBlank())
+            coil.Coil.imageLoader(context).enqueue(coil.request.ImageRequest.Builder(context).data(next.mediaUrl).build())
+    }
     val progress = remember(current.id) { Animatable(0f) }
 
     // Ignora toques logo após abrir: o toque que abriu o story não pode fechá-lo de novo.

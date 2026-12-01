@@ -517,6 +517,7 @@ object QinblyApi {
     private fun cacheable(status: Int) = status == 402 || status == 429 || status >= 500
 
     private fun restCall(token: String, method: String, pathAndQuery: String, body: String? = null, prefer: String? = null, allowRefresh: Boolean = true): String {
+        if (method != "GET" && (pathAndQuery.startsWith("stories") || pathAndQuery.startsWith("story_"))) QinblyStoryRings.trayAt = 0L
         val c = (URL("https://qinbly.pages.dev/rest/v1/" + pathAndQuery).openConnection() as HttpURLConnection).apply {
             requestMethod = method; connectTimeout = 20000; readTimeout = 30000
             setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
@@ -1635,6 +1636,8 @@ object QinblyApi {
      * visitante e dava "permission denied" (comentar, curtir, ver comentários, feed só de perfis públicos).
      */
     private fun request(method: String, path: String, body: JSONObject? = null, token: String? = null, allowRefresh: Boolean = true): JSONObject {
+        // Postou, apagou, viu ou mudou um story: a faixa guardada em memória fica velha e é buscada de novo na próxima vez.
+        if (method != "GET" && path.startsWith("/api/stories")) QinblyStoryRings.trayAt = 0L
         var sendToken = token
         if (allowRefresh && !token.isNullOrBlank() && !path.startsWith("/api/auth") && !path.startsWith("/signin/") && tokenExpired(token)) {
             sendToken = try { renewExpiredSession(token) } catch (_: Exception) { token }
