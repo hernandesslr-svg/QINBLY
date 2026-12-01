@@ -63,6 +63,7 @@ internal class QinblyBubbleStyle(
 
 internal object QinblyChatBubbles {
     val all: List<QinblyBubbleStyle> = listOf(
+        QinblyBubbleStyle("roxo", "Roxo", bg = Color(0xFF565BF0), bg2 = Color(0xFF9A64F5), text = Color.White),
         QinblyBubbleStyle("violeta", "Violeta", bg = Color(0xFF7C5CFF), text = Color.White),
         QinblyBubbleStyle("degrade", "Degradê", bg = Color(0xFF6F4CFF), bg2 = Color(0xFFB83FC4), text = Color.White),
         QinblyBubbleStyle("vidro", "Vidro", bg = Color(0xB31B1E3A), border = Color(0x40FFFFFF), borderWidth = 1.dp, text = Color.White),
@@ -79,7 +80,7 @@ internal object QinblyChatBubbles {
 /** Balão colorido: cantos arredondados e o cantinho de baixo mais fechado do lado de quem fala. */
 @Composable
 internal fun QinblyStyledBubble(style: QinblyBubbleStyle, modifier: Modifier = Modifier, isOwn: Boolean = true, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = if (isOwn) 5.dp else 16.dp, bottomStart = if (isOwn) 16.dp else 5.dp)
+    val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = if (isOwn) 6.dp else 20.dp, bottomStart = if (isOwn) 20.dp else 6.dp)
     Box(
         modifier
             .background(style.brush, shape)

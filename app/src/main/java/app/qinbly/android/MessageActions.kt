@@ -78,7 +78,7 @@ private fun countReaction(prefs: android.content.SharedPreferences, e: String) {
 private fun pathOf(url: String) = url.substringAfter("/post-media/")
 
 /** Texto "bruto" da mensagem (com a marca interna) para encaminhar. Enquete não encaminha. */
-private fun rawBodyOf(m: QinblyApi.MessageSummary): String? = when {
+internal fun rawBodyOf(m: QinblyApi.MessageSummary): String? = when {
     m.poll != null -> null
     m.stickerUrl.isNotBlank() -> "qinbly:sticker:" + pathOf(m.stickerUrl)
     m.imageUrl.isNotBlank() -> "qinbly:img:" + pathOf(m.imageUrl)
@@ -237,7 +237,7 @@ internal fun QinblyMessageSheet(
                         context.startActivity(android.content.Intent.createChooser(send, "Compartilhar").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                     if (kind == MsgKind.STICKER && message.stickerUrl.isNotBlank() && !isOwn) Option(Icons.Default.Star, "Salvar nas minhas figurinhas", Color(0xFFFFD60A)) { onDismiss(); ensureSticker(false) }
-                    if (!isOwn && !community) Option(Icons.Default.Flag, "Denunciar mensagem", Color(0xFFE5484D), Color(0xFFE5484D)) { onReport(message.id) }
+                    if (!isOwn && !community) Option(Icons.Default.Flag, "Denunciar mensagem", Color(0xFFF5B301)) { onReport(message.id) }
                 }
             }
         }
@@ -249,27 +249,7 @@ internal fun QinblyMessageSheet(
         }
     }
     if (showForward) {
-        AlertDialog(
-            onDismissRequest = { showForward = false },
-            title = { Text("Encaminhar para") },
-            text = { QinblyClearFocusWhenKeyboardCloses();
-                OutlinedTextField(value = forwardTo, onValueChange = { forwardTo = it.take(40) }, singleLine = true, placeholder = { Text("@usuário") })
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val token = prefs.getString("token", null)
-                    val to = forwardTo.trim().removePrefix("@")
-                    val body = raw
-                    showForward = false; onDismiss()
-                    if (token != null && to.isNotBlank() && body != null) Thread {
-                        val main = Handler(Looper.getMainLooper())
-                        try { QinblyApi.sendMessage(token, to, body); main.post { onNotice("Mensagem encaminhada para @$to.") } }
-                        catch (e: Exception) { main.post { onNotice(e.message ?: "Não foi possível encaminhar.") } }
-                    }.start()
-                }) { Text("Encaminhar", color = accent) }
-            },
-            dismissButton = { TextButton(onClick = { showForward = false }) { Text("Cancelar") } }
-        )
+        QinblyForwardPicker(rawBody = raw, preview = qinblyMessageSnippet(message), onDismiss = { showForward = false; onDismiss() }, onNotice = onNotice)
     }
     if (showInfo) {
         fun fmt(iso: String): String = try { java.time.Instant.parse(iso).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm")) } catch (_: Exception) { iso }

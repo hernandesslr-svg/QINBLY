@@ -162,6 +162,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Reply
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
@@ -10696,6 +10697,9 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
     var chatPhotoUrl by remember { mutableStateOf<String?>(null) }
     var reactions by remember { mutableStateOf<Map<String, List<Pair<String, String>>>>(emptyMap()) }
     var reactionsNonce by remember { mutableStateOf(0) }
+    var burstId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(burstId) { if (burstId != null) { kotlinx.coroutines.delay(800); burstId = null } }
+    var forwardMsg by remember { mutableStateOf<QinblyApi.MessageSummary?>(null) }
     LaunchedEffect(messages.size, reactionsNonce) {
         val token = prefs.getString("token", null)
         if (!token.isNullOrBlank() && messages.isNotEmpty()) {
@@ -11111,7 +11115,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
         }
     }
 
-    val chatBg = if (recipientUsername.isNotBlank()) QinblyChatBackgrounds.byKey(savedBg) else null
+    val chatBg = if (recipientUsername.isNotBlank()) (QinblyChatBackgrounds.byKey(savedBg) ?: if (!QiblyTheme.dark) QinblyChatBackgrounds.byKey("c_branco") else null) else null
     val chatBgRes = chatBg?.res
     androidx.compose.runtime.DisposableEffect(chatBg?.key) {
         QinblyChatChrome.light = chatBg?.light
@@ -11122,7 +11126,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
     val chatText = when { chatBg == null -> RemoteAppearance.screenTextColor; chatBg.light -> Color(0xFF15161F); else -> Color(0xFFF2F4F8) }
     val chatSecondary = when { chatBg == null -> RemoteAppearance.screenSecondaryTextColor; chatBg.light -> Color(0xFF4A4F66); else -> Color(0xFFC4C9E6) }
     // Barra de escrever na cor do fundo do chat: cinza clarinho no fundo claro, vidro claro no fundo escuro.
-    val inputPill = when { chatBg == null -> QiblyTheme.soft; chatBg.light -> Color.Black.copy(alpha = 0.09f); else -> Color.White.copy(alpha = 0.14f) }
+    val inputPill = when { chatBg == null -> QiblyTheme.soft; chatBg.light -> Color.White; else -> Color.White.copy(alpha = 0.14f) }
     val inputIcon = if (chatBg == null) Muted else chatText.copy(alpha = 0.75f)
     Column(Modifier.fillMaxSize()
         .then(when { chatBg == null -> Modifier; chatBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(chatBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(chatBg.color)) })
@@ -11222,10 +11226,12 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                 }
             }
         } else {
+            val peerOnline = inbox.firstOrNull { it.username.equals(recipientUsername, true) }?.online == true
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 IconButton(onClick = { onOpenConversation("") }, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = chatText)
                 }
+                Box(Modifier.size(48.dp)) {
                 IconButton(onClick = { onOpenProfile(recipientUsername) }, modifier = Modifier.size(48.dp)) {
                     Box(
                         Modifier.size(42.dp).clip(CircleShape),
@@ -11245,20 +11251,23 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         }
                     }
                 }
+                if (peerOnline) Box(Modifier.align(Alignment.BottomEnd).padding(end = 3.dp, bottom = 3.dp).size(14.dp).clip(CircleShape).background(Color.White).padding(2.dp).clip(CircleShape).background(Color(0xFF34C759)))
+                }
                 Column(Modifier.weight(1f).clickable { showChatInfo = true }, verticalArrangement = Arrangement.Center) {
                     Text(recipientUsername.removePrefix("@"), color = chatText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (peerOnline) Text("online", color = Color(0xFF2FA84F), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
                 IconButton(onClick = { conversationSearch = !conversationSearch; if (!conversationSearch) messageSearch = "" }) {
                     Icon(Icons.Default.Search, contentDescription = "Pesquisar nesta conversa", tint = chatSecondary)
                 }
                 Box {
                     IconButton(onClick = { showConversationMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Opções da conversa", tint = chatText)
+                        QinblyTwoDashIcon(chatText)
                     }
                     DropdownMenu(expanded = showConversationMenu, onDismissRequest = { showConversationMenu = false }, modifier = Modifier.background(if (chatBg == null) RemoteAppearance.screenBackgroundColor else QinblyChatBackgrounds.barColor(chatBg))) {
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text(if (isMuted) "Ativar notificações" else "Silenciar notificações") },
-                            leadingIcon = { Icon(Icons.Default.NotificationsOff, null, tint = Pink) },
+                            leadingIcon = { Icon(Icons.Default.NotificationsOff, null, tint = QinblyBrand.Accent) },
                             onClick = {
                                 isMuted = !isMuted
                                 prefs.edit().putBoolean("muted_$recipientUsername", isMuted).apply()
@@ -11268,7 +11277,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text(if (isPinned) "Desafixar conversa" else "Fixar conversa") },
-                            leadingIcon = { Icon(Icons.Default.PushPin, null, tint = Pink) },
+                            leadingIcon = { Icon(Icons.Default.PushPin, null, tint = QinblyBrand.Accent) },
                             onClick = {
                                 isPinned = !isPinned
                                 prefs.edit().putBoolean("pinned_$recipientUsername", isPinned).apply()
@@ -11278,24 +11287,24 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Limpar conversa") },
-                            leadingIcon = { Icon(Icons.Default.DeleteForever, null, tint = Pink) },                            onClick = { showConversationMenu = false; showClearConfirm = true }
+                            leadingIcon = { Icon(Icons.Default.DeleteForever, null, tint = Color(0xFFE5484D)) },                            onClick = { showConversationMenu = false; showClearConfirm = true }
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText),                             text = { Text("Bloquear usuário") },
-                            leadingIcon = { Icon(Icons.Default.Block, null, tint = Pink) },
+                            leadingIcon = { Icon(Icons.Default.Block, null, tint = Color(0xFFE5484D)) },
                             onClick = { showConversationMenu = false; showBlockConfirm = true }                        )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Denunciar usuário") },
-                            leadingIcon = { Icon(Icons.Default.Warning, null, tint = Pink) },
+                            leadingIcon = { Icon(Icons.Outlined.Flag, null, tint = Color(0xFFF5B301)) },
                             onClick = { showConversationMenu = false; showReportConfirm = true }
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Meu balão") },
-                            leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, null, tint = Pink) },
+                            leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, null, tint = QinblyBrand.Accent) },
                             onClick = { showConversationMenu = false; showBubblePicker = true }
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Informações da conversa") },
-                            leadingIcon = { Icon(Icons.Default.Settings, null, tint = Pink) },
+                            leadingIcon = { Icon(Icons.Default.Settings, null, tint = QinblyBrand.Accent) },
                             onClick = { showConversationMenu = false; showChatInfo = true }
                         )
                     }
@@ -11327,7 +11336,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             val chatListState = androidx.compose.foundation.lazy.rememberLazyListState()
             LaunchedEffect(visibleMessages.size) { if (visibleMessages.isNotEmpty()) chatListState.scrollToItem(visibleMessages.lastIndex) }
             QinblyKeepChatAtBottom(chatListState, visibleMessages.lastIndex)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = chatListState, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 14.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = chatListState, verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 14.dp)) {
                 items(visibleMessages.size, key = { visibleMessages[it].id }) { index ->
                     val message = visibleMessages[index]
                     if (message.body.startsWith(QinblyChatBackgrounds.PREFIX)) {
@@ -11347,26 +11356,76 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     val thisAt = instOf(message)
                     val prevAt = if (index > 0) instOf(visibleMessages[index - 1]) else null
                     // Novo grupo: primeira mensagem, mudou o dia ou passou mais de 1 hora desde a anterior. O rótulo mostra dia + hora da 1ª mensagem do grupo.
-                    val newGroup = day != null && thisAt != null && (index == 0 || prevAt == null || dayOf(visibleMessages[index - 1]) != day || java.time.Duration.between(prevAt, thisAt).toMinutes() >= 60)
+                    val newGroup = day != null && thisAt != null && (index == 0 || prevAt == null || dayOf(visibleMessages[index - 1]) != day)
                     if (newGroup && thisAt != null && day != null) {
                         val today = java.time.LocalDate.now(zone)
                         val months = listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
                         val hour = thisAt.atZone(zone).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
                         val label = when (day) {
-                            today -> "Hoje $hour"
-                            today.minusDays(1) -> "Ontem $hour"
-                            else -> "${day.dayOfMonth} de ${months[day.monthValue - 1]}" + (if (day.year != today.year) " de ${day.year}" else "") + " $hour"
+                            today -> "Hoje"
+                            today.minusDays(1) -> "Ontem"
+                            else -> "${day.dayOfMonth} de ${months[day.monthValue - 1]}" + (if (day.year != today.year) " de ${day.year}" else "")
                         }
-                        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(label, color = chatSecondary, style = MaterialTheme.typography.labelMedium)
+                        Box(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
+                            Text(label, color = chatSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clip(RoundedCornerShape(13.dp)).background(if (chatBg?.light == true) Color.Black.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 5.dp))
                         }
                     }
                     val isOwn = (ownUserId.isNotBlank() && message.senderId == ownUserId) ||
                         message.senderId.equals(prefs.getString("username", "") ?: "", ignoreCase = true)
                     val sameSenderAsPrev = index > 0 && visibleMessages[index - 1].senderId == message.senderId && (day == null || dayOf(visibleMessages[index - 1]) == day)
-                    Row(Modifier.fillMaxWidth().padding(top = if (sameSenderAsPrev) 0.dp else 6.dp), horizontalArrangement = if (isOwn) Arrangement.End else Arrangement.Start) {
+                    val nextMessage = visibleMessages.getOrNull(index + 1)
+                    val lastOfSequence = nextMessage == null || nextMessage.senderId != message.senderId || dayOf(nextMessage) != day
+                    val msgTime = qinblyMsgTime(message.createdAt)
+                    val msgSeen = message.readAt.isNotBlank()
+                    fun doubleLike() {
+                        val token = prefs.getString("token", null)
+                        if (token.isNullOrBlank()) { onNotice("Entre na sua conta para curtir."); return }
+                        val mine = reactions[message.id]?.firstOrNull { it.first == ownUserId }?.second ?: ""
+                        val msgId = message.id
+                        burstId = if (mine == "❤️") null else msgId
+                        Thread {
+                            try { QinblyApi.setReaction(token, msgId, if (mine == "❤️") "" else "❤️"); android.os.Handler(android.os.Looper.getMainLooper()).post { reactionsNonce++ } }
+                            catch (e: Exception) { android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice(e.message ?: "Não foi possível curtir.") } }
+                        }.start()
+                    }
+                    // Arrastar a mensagem: para a esquerda responde, para a direita encaminha.
+                    val swipeX = remember(message.id) { androidx.compose.animation.core.Animatable(0f) }
+                    val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
+                    val swipeLimit = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.toPx() }
+                    Box(Modifier.fillMaxWidth()) {
+                    if (swipeX.value != 0f) Box(
+                        Modifier.align(if (swipeX.value < 0f) Alignment.CenterEnd else Alignment.CenterStart).padding(horizontal = 8.dp).size(40.dp)
+                            .graphicsLayer(alpha = (kotlin.math.abs(swipeX.value) / swipeLimit).coerceIn(0f, 1f)).clip(CircleShape)
+                            .background(if (chatBg?.light == true) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Default.Reply, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(22.dp).graphicsLayer(scaleX = if (swipeX.value < 0f) 1f else -1f)) }
+                    Row(Modifier.fillMaxWidth().padding(top = if (sameSenderAsPrev) 0.dp else 10.dp)
+                        .offset { androidx.compose.ui.unit.IntOffset(swipeX.value.toInt(), 0) }
+                        .pointerInput(message.id) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    val x = swipeX.value
+                                    if (x <= -swipeLimit * 0.8f) replyingTo = message
+                                    else if (x >= swipeLimit * 0.8f) { if (rawBodyOf(message) == null) onNotice("Essa mensagem não pode ser encaminhada.") else forwardMsg = message }
+                                    swipeScope.launch { swipeX.animateTo(0f) }
+                                },
+                                onDragCancel = { swipeScope.launch { swipeX.animateTo(0f) } }
+                            ) { change, dx ->
+                                change.consume()
+                                swipeScope.launch { swipeX.snapTo((swipeX.value + dx * 0.6f).coerceIn(-swipeLimit * 1.3f, swipeLimit * 1.3f)) }
+                            }
+                        }, horizontalArrangement = if (isOwn) Arrangement.End else Arrangement.Start) {
                         val bubbleRect = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
-                        val bubbleShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (isOwn) 18.dp else 4.dp, bottomEnd = if (isOwn) 4.dp else 18.dp)
+                        // Cantos como no esboço: mensagens seguidas do mesmo lado ficam coladas, com o cantinho de dentro mais fechado.
+                        val bubbleShape = run {
+                            val big = 20.dp; val small = 6.dp
+                            val alone = !sameSenderAsPrev && lastOfSequence
+                            val inner = sameSenderAsPrev
+                            val tailed = !lastOfSequence || alone
+                            if (isOwn) RoundedCornerShape(topStart = big, bottomStart = big, topEnd = if (inner) small else big, bottomEnd = if (tailed) small else big)
+                            else RoundedCornerShape(topEnd = big, bottomEnd = big, topStart = if (inner) small else big, bottomStart = if (tailed) small else big)
+                        }
                         val sharedPostForPad = remember(message.body) { Regex("post/([0-9a-fA-F-]{36})").find(message.body)?.groupValues?.get(1) }
                         // Publicação compartilhada (só mídia/texto): sem balão em volta; hora e check ficam do lado de fora.
                         val sharedBare = sharedPostForPad != null && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank() && message.imageUrl.isBlank() && message.audioUrl.isBlank() && QinblyStickers.idOf(message.body) == null
@@ -11376,9 +11435,10 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         val styledText = styledStyle != null && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank() && message.imageUrl.isBlank() && message.audioUrl.isBlank() && QinblyStickers.idOf(message.body) == null && sharedPostForPad == null
                         if (styledStyle != null && styledText) {
                             Box(Modifier.widthIn(max = 300.dp).onGloballyPositioned { bubbleRect[0] = it.boundsInWindow() }.pointerInput(message.id) {
-                                detectTapGestures(onLongPress = { menuAnchor = bubbleRect[0]; menuMessage = message })
+                                detectTapGestures(onLongPress = { menuAnchor = bubbleRect[0]; menuMessage = message }, onDoubleTap = { doubleLike() })
                             }) {
                                 QinblyStyledBubble(styledStyle, Modifier.widthIn(max = 280.dp), isOwn = isOwn) {
+                                  Column {
                                     val bubbleTextColor = styledStyle.textColor(chatText)
                                     if (message.body.startsWith("> ") && message.body.contains("\n")) {
                                         Column(horizontalAlignment = Alignment.Start) {
@@ -11386,10 +11446,12 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                             QinblyStyledBubbleText(message.body.substringAfter("\n"), bubbleTextColor)
                                         }
                                     } else QinblyStyledBubbleText(message.body, bubbleTextColor)
+                                    QinblyBubbleMeta(msgTime, isOwn, msgSeen, bubbleTextColor.copy(alpha = if (isOwn) 0.82f else 0.6f))
+                                  }
                                 }
                             }
                         } else
-                        Surface(color = if (sharedBare || message.stickerUrl.isNotBlank() || QinblyStickers.idOf(message.body) != null) Color.Transparent else bubbleColor, shape = bubbleShape, modifier = Modifier.widthIn(max = 300.dp).onGloballyPositioned { bubbleRect[0] = it.boundsInWindow() }.clip(bubbleShape).combinedClickable(onClick = { if (message.stickerUrl.isNotBlank() || QinblyStickers.idOf(message.body) != null) { menuAnchor = bubbleRect[0]; menuMessage = message } else if (message.poll == null && message.fileUrl.isBlank() && message.imageUrl.isNotBlank()) { if (pendingRequest && message.id !in revealedMedia) revealedMedia = revealedMedia + message.id else chatPhotoUrl = message.imageUrl } }, onLongClick = { menuAnchor = bubbleRect[0]; menuMessage = message })) {
+                        Surface(color = if (sharedBare || message.stickerUrl.isNotBlank() || QinblyStickers.idOf(message.body) != null) Color.Transparent else bubbleColor, shape = bubbleShape, modifier = Modifier.widthIn(max = 300.dp).onGloballyPositioned { bubbleRect[0] = it.boundsInWindow() }.clip(bubbleShape).combinedClickable(onClick = { if (message.stickerUrl.isNotBlank() || QinblyStickers.idOf(message.body) != null) { menuAnchor = bubbleRect[0]; menuMessage = message } else if (message.poll == null && message.fileUrl.isBlank() && message.imageUrl.isNotBlank()) { if (pendingRequest && message.id !in revealedMedia) revealedMedia = revealedMedia + message.id else chatPhotoUrl = message.imageUrl } }, onLongClick = { menuAnchor = bubbleRect[0]; menuMessage = message }, onDoubleClick = { doubleLike() })) {
                             Column(Modifier.padding(horizontal = if (sharedBare) 0.dp else if (message.imageUrl.isNotBlank() && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank()) 3.dp else 12.dp, vertical = if (sharedBare) 0.dp else if (message.imageUrl.isNotBlank() && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank()) 3.dp else 6.dp)) {
                                 val sharedPostId = remember(message.body) { Regex("post/([0-9a-fA-F-]{36})").find(message.body)?.groupValues?.get(1) }
                                 val stickerId = remember(message.body) { QinblyStickers.idOf(message.body) }
@@ -11467,16 +11529,15 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                     if (isOwn) reactChip()
                                     if (!isOwn) reactChip()
                                 }
+                                if (!sharedBare && message.stickerUrl.isBlank() && stickerId == null) QinblyBubbleMeta(msgTime, isOwn, msgSeen, textColor.copy(alpha = if (isOwn) 0.82f else 0.6f))
                             }
                         }
                     }
-                    val nextMessage = visibleMessages.getOrNull(index + 1)
-                    val lastOfSequence = nextMessage == null || nextMessage.senderId != message.senderId || dayOf(nextMessage) != day
-                    if (lastOfSequence) {
-                        // A hora de cada mensagem saiu: ficou só o ✓ nas enviadas (a hora vai no rótulo do grupo).
-                        if (isOwn) Row(Modifier.fillMaxWidth().padding(top = 2.dp, start = 6.dp, end = 6.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "Enviada", tint = chatSecondary, modifier = Modifier.size(12.dp))
-                        }
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = burstId == message.id, modifier = Modifier.align(Alignment.Center),
+                        enter = androidx.compose.animation.scaleIn(initialScale = 0.3f) + androidx.compose.animation.fadeIn(),
+                        exit = androidx.compose.animation.fadeOut()
+                    ) { Icon(Icons.Default.Favorite, contentDescription = null, tint = Color(0xFFFF3B5C), modifier = Modifier.size(64.dp)) }
                     }
                     }
                 }
@@ -11507,8 +11568,13 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                 }
             }
             replyingTo?.let { rt ->
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(QiblyTheme.soft).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Respondendo: " + qinblyMessageSnippet(rt), color = QiblyTheme.text, fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                val replyOwn = (ownUserId.isNotBlank() && rt.senderId == ownUserId) || rt.senderId.equals(prefs.getString("username", "") ?: "", ignoreCase = true)
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(14.dp)).background(if (chatBg?.light == true) Color.White else QiblyTheme.soft).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(3.dp).height(44.dp).background(QinblyBrand.Accent))
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text("Respondendo a " + (if (replyOwn) "você" else recipientUsername.removePrefix("@")), color = QinblyBrand.Accent, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(qinblyMessageSnippet(rt), color = QiblyTheme.secondary, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
                     QinblyCloseIcon(QiblyTheme.secondary, 16.dp, modifier = Modifier.clickable { replyingTo = null }.padding(start = 10.dp))
                 }
             }
@@ -11563,7 +11629,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                 androidx.compose.material3.TextField(
                     value = draft,
                     onValueChange = { draft = it.take(2000) },
-                    modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) showEmojiPicker = false },
+                    modifier = Modifier.weight(1f).then(if (chatBg?.light == true) Modifier.shadow(2.dp, RoundedCornerShape(26.dp)).border(1.dp, Color(0x14000000), RoundedCornerShape(26.dp)) else Modifier).onFocusChanged { if (it.isFocused) showEmojiPicker = false },
                     placeholder = { Text("Mensagem…", maxLines = 1) },
                     shape = RoundedCornerShape(26.dp),
                     colors = androidx.compose.material3.TextFieldDefaults.colors(
@@ -11649,6 +11715,9 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         sendWith { token -> QinblyApi.sendStickerMessage(token, recipientUsername, sticker) }
                     }, onNotice = onNotice,
                     modifier = Modifier.fillMaxWidth().height(300.dp).background(QiblyTheme.background).padding(10.dp), bleed = 16.dp)
+            }
+            forwardMsg?.let { fm ->
+                QinblyForwardPicker(rawBodyOf(fm), qinblyMessageSnippet(fm), onDismiss = { forwardMsg = null }, onNotice = onNotice)
             }
             menuMessage?.let { mm ->
                 val own = (ownUserId.isNotBlank() && mm.senderId == ownUserId) || mm.senderId.equals(prefs.getString("username", "") ?: "", ignoreCase = true)
@@ -18352,9 +18421,9 @@ private fun QinblyChatInfoScreen(
                             Text(label, color = tint, fontSize = 13.sp, modifier = Modifier.padding(top = 9.dp, bottom = 4.dp))
                         }
                     }
-                    action(Icons.Outlined.PersonOutline, "Perfil", QiblyTheme.text, onProfile)
-                    action(Icons.Outlined.Search, "Pesquisar", QiblyTheme.text, onSearch)
-                    action(Icons.Outlined.PushPin, if (pinned) "Desafixar" else "Fixar", if (pinned) QinblyBrand.Accent else QiblyTheme.text) { onPinned(!pinned) }
+                    action(Icons.Outlined.PersonOutline, "Perfil", QinblyBrand.Accent, onProfile)
+                    action(Icons.Outlined.Search, "Pesquisar", QinblyBrand.Accent, onSearch)
+                    action(Icons.Outlined.PushPin, if (pinned) "Desafixar" else "Fixar", QinblyBrand.Accent) { onPinned(!pinned) }
                 }
             }
             Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 24.dp)) {
@@ -18370,11 +18439,11 @@ private fun QinblyChatInfoScreen(
                 optRow("Balão do chat", onClick = onBubble, trailing = {
                     Text(bubbleLabel, color = QiblyTheme.secondary, fontSize = 14.sp)
                     chevron()
-                }) { QinblyInfoIcon("bubble", QiblyTheme.text, 24.dp) }
-                optRow("Plano de fundo", onClick = onBackground, trailing = chevron) { QinblyInfoIcon("wall", QiblyTheme.text, 24.dp) }
+                }) { QinblyInfoIcon("bubble", QinblyBrand.Accent, 24.dp) }
+                optRow("Plano de fundo", onClick = onBackground, trailing = chevron) { QinblyInfoIcon("wall", QinblyBrand.Accent, 24.dp) }
                 optRow("Silenciar mensagens", onClick = { onMuted(!muted) }, trailing = {
                     androidx.compose.material3.Switch(checked = muted, onCheckedChange = { onMuted(it) }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = QinblyBrand.Accent))
-                }) { Icon(Icons.Outlined.NotificationsOff, contentDescription = null, tint = QiblyTheme.text, modifier = Modifier.size(22.dp)) }
+                }) { Icon(Icons.Outlined.NotificationsOff, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(22.dp)) }
                 optRow("Silenciar stories", onClick = {
                     storiesMuted = !storiesMuted
                     if (storiesMuted) QinblyStoryMute.mute(prefs, username) else QinblyStoryMute.unmute(prefs, username)
@@ -18383,10 +18452,10 @@ private fun QinblyChatInfoScreen(
                         storiesMuted = it
                         if (it) QinblyStoryMute.mute(prefs, username) else QinblyStoryMute.unmute(prefs, username)
                     }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = QinblyBrand.Accent))
-                }) { QinblyInfoIcon("stories", QiblyTheme.text, 24.dp) }
-                optRow("Limpar conversa", onClick = onClear) { QinblyInfoIcon("clean", QiblyTheme.text, 24.dp) }
-                optRow("Bloquear", tint = red, chip = red.copy(alpha = 0.14f), onClick = onBlock) { Icon(Icons.Outlined.Block, contentDescription = null, tint = red, modifier = Modifier.size(22.dp)) }
-                optRow("Denunciar", tint = red, chip = red.copy(alpha = 0.14f), onClick = onReport) { Icon(Icons.Outlined.Flag, contentDescription = null, tint = red, modifier = Modifier.size(22.dp)) }
+                }) { QinblyInfoIcon("stories", QinblyBrand.Accent, 24.dp) }
+                optRow("Limpar conversa", chip = Color(0xFFE5484D).copy(alpha = 0.14f), onClick = onClear) { QinblyInfoIcon("clean", Color(0xFFE5484D), 24.dp) }
+                optRow("Bloquear", chip = Color(0xFFE5484D).copy(alpha = 0.14f), onClick = onBlock) { Icon(Icons.Outlined.Block, contentDescription = null, tint = Color(0xFFE5484D), modifier = Modifier.size(22.dp)) }
+                optRow("Denunciar", chip = Color(0xFFF5B301).copy(alpha = 0.16f), onClick = onReport) { Icon(Icons.Outlined.Flag, contentDescription = null, tint = Color(0xFFF5B301), modifier = Modifier.size(22.dp)) }
             }
             Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
                 listOf(0, 1).forEach { i ->
