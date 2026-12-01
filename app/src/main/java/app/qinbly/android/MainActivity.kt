@@ -7009,159 +7009,151 @@ private fun QiblyShareDialog(
         }
     }
     val recipients = (if (query.isBlank()) inbox.map { it.username to it.displayName } else users.map { it.username to it.displayName }).distinctBy { it.first }
+    fun shareToStory() {
+            val storyToken = prefs.getString("token", null)
+            val url = (post.mediaUrls.firstOrNull()?.takeIf { it.isNotBlank() } ?: post.mediaUrl)
+            if (storyToken.isNullOrBlank()) onNotice("Entre na sua conta para compartilhar no story.")
+            else if (!url.startsWith("http") || (post.mediaType != "video" && post.mediaType != "image")) onNotice("Esta publicação não tem foto ou vídeo para o story.")
+            else {
+                val isVideo = post.mediaType == "video"
+                val path = url.substringBefore('?').lowercase()
+                val mime = when {
+                    isVideo && path.endsWith(".mov") -> "video/quicktime"
+                    isVideo && path.endsWith(".webm") -> "video/webm"
+                    isVideo -> "video/mp4"
+                    path.endsWith(".png") -> "image/png"
+                    path.endsWith(".webp") -> "image/webp"
+                    else -> "image/jpeg"
+                }
+                onNotice("Abrindo o story...")
+                val appContext = context.applicationContext
+                val marker = qinblyEncodeOrigin(post.id, post.username, isVideo)
+                Thread {
+                    val main = android.os.Handler(android.os.Looper.getMainLooper())
+                    val file = qinblyDownloadToCache(appContext, url, if (isVideo) ".mp4" else ".jpg")
+                    main.post {
+                        if (file == null) onNotice("Não foi possível baixar a mídia agora.")
+                        else {
+                            // Abre a tela de criar story com a mídia carregada; só publica quando a pessoa tocar em compartilhar.
+                            QinblyComposeSeed.pickedUri = Uri.fromFile(file)
+                            QinblyComposeSeed.pickedVideo = isVideo
+                            QinblyComposeSeed.origin = marker
+                            QinblyComposeSeed.story = true
+                            QinblyStoryRequest.pending = true
+                        }
+                    }
+                }.start()
+                onDismiss()
+            }
+    }
+    fun shareToApp(pkg: String?) {
+        try {
+            val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, message); if (pkg != null) setPackage(pkg) }
+            context.startActivity(if (pkg != null) intent else Intent.createChooser(intent, "Compartilhar em outro aplicativo"))
+        } catch (_: Exception) {
+            try {
+                val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, message) }
+                context.startActivity(Intent.createChooser(intent, "Compartilhar em outro aplicativo"))
+            } catch (_: Exception) { onNotice("Não foi possível abrir o compartilhamento.") }
+        }
+    }
     QinblyDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        Column(
-            Modifier.fillMaxSize()
-                .background(QiblyTheme.card)
-                .statusBarsPadding()
-                .padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp + qinblyNavBarPadding())
-        ) {
-            Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                Text("Enviar para", modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = QiblyTheme.text)
-            }
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = query, onValueChange = { query = it.take(50) },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                shape = RoundedCornerShape(26.dp),
-                placeholder = { Text("Buscar pessoas") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(if (query.isBlank()) "Conversas recentes" else "Pessoas encontradas", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
-                else if (recipients.isEmpty()) Text(if (query.isBlank()) "Nenhuma conversa recente. Busque uma pessoa para enviar." else "Nenhuma pessoa encontrada.", modifier = Modifier.padding(top = 14.dp), color = QiblyTheme.secondary)
-                else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
-                    items(recipients, key = { it.first }) { (username, name) ->
-                        val picked = username in chosen
-                        val toggle = { if (picked) chosen.remove(username) else chosen.add(username); Unit }
-                        Row(
-                            Modifier.fillMaxWidth().clickable { toggle() }.padding(vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QiblyAccountAvatar(username, "", 46.dp) { toggle() }
-                            Column(Modifier.weight(1f)) {
-                                Text(name.ifBlank { username }, color = QiblyTheme.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            }
-                            Box(
-                                Modifier.size(24.dp).clip(CircleShape).then(if (picked) Modifier.background(qinblyAccentBrush()) else Modifier.border(1.5.dp, QiblyTheme.border, CircleShape)),
-                                contentAlignment = Alignment.Center
-                            ) { if (picked) QinblyCheckIcon(Color.White, 16.dp) }
-                        }
-                    }
+        // Folha por baixo da publicação (esboço aprovado): pessoas em cima, "Compartilhar em" embaixo.
+        Box(Modifier.fillMaxSize().background(Color(0x73000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { onDismiss() }, contentAlignment = Alignment.BottomCenter) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                    .background(QiblyTheme.card)
+                    .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { }
+                    .imePadding()
+                    .padding(bottom = 14.dp + qinblyNavBarPadding())
+            ) {
+                Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.width(42.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(QiblyTheme.border))
                 }
-            }
-            if (chosen.isNotEmpty()) {
+                Text("Enviar", modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp), fontWeight = FontWeight.Bold, fontSize = 19.sp, color = QiblyTheme.text)
                 OutlinedTextField(
-                    value = note, onValueChange = { note = it.take(300) },
-                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), singleLine = true,
-                    placeholder = { Text("Escreva uma mensagem (opcional)") }
-                )
-                Spacer(Modifier.height(8.dp))
-                QinblyGradientButton(
-                    onClick = { sendToChosen() },
-                    enabled = sendingTo.isBlank(),
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    value = query, onValueChange = { query = it.take(50) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), singleLine = true,
                     shape = RoundedCornerShape(26.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
-                ) {
-                    Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (sendingTo.isNotBlank()) "Enviando..." else "Enviar (${chosen.size})", fontWeight = FontWeight.SemiBold)
-                }
-            } else {
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    Column(
-                        Modifier.clip(RoundedCornerShape(12.dp)).clickable {
-                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Publicação ${QinblyBrand.Name}", shareLink))
-                            onNotice("Link copiado.")
-                        }.padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    placeholder = { Text("Buscar pessoas") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
+                )
+                Box(Modifier.fillMaxWidth().heightIn(min = 60.dp, max = 212.dp)) {
+                    if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    else if (recipients.isEmpty()) Text(if (query.isBlank()) "Nenhuma conversa recente. Busque uma pessoa para enviar." else "Nenhuma pessoa encontrada.", modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp), color = QiblyTheme.secondary)
+                    else LazyVerticalGrid(
+                        columns = GridCells.Fixed(4), modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Box(Modifier.size(52.dp).background(qinblyAccentBrush(0.12f), CircleShape), contentAlignment = Alignment.Center) {
-                            QinblyIconOf(QinblyIcon.Link, QinblyBrand.Accent, 26.dp)
-                        }
-                        Text("Copiar link", color = QiblyTheme.text, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                    }
-                    Column(
-                        Modifier.clip(RoundedCornerShape(12.dp)).clickable {
-                            try {
-                                val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, message) }
-                                context.startActivity(Intent.createChooser(intent, "Compartilhar em outro aplicativo"))
-                            } catch (_: Exception) { onNotice("Não foi possível abrir o compartilhamento.") }
-                        }.padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(Modifier.size(52.dp).background(qinblyAccentBrush(0.12f), CircleShape), contentAlignment = Alignment.Center) {
-                            QinblyAccentIcon(Icons.Default.Share, contentDescription = null)
-                        }
-                        Text("Outros apps", color = QiblyTheme.text, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                    }
-                    Column(
-                        Modifier.clip(RoundedCornerShape(12.dp)).clickable {
-                            val token = prefs.getString("token", null)
-                            val url = (post.mediaUrls.firstOrNull()?.takeIf { it.isNotBlank() } ?: post.mediaUrl)
-                            if (token.isNullOrBlank()) onNotice("Entre na sua conta para compartilhar no story.")
-                            else if (!url.startsWith("http") || (post.mediaType != "video" && post.mediaType != "image")) onNotice("Esta publicação não tem foto ou vídeo para o story.")
-                            else {
-                                val isVideo = post.mediaType == "video"
-                                val path = url.substringBefore('?').lowercase()
-                                val mime = when {
-                                    isVideo && path.endsWith(".mov") -> "video/quicktime"
-                                    isVideo && path.endsWith(".webm") -> "video/webm"
-                                    isVideo -> "video/mp4"
-                                    path.endsWith(".png") -> "image/png"
-                                    path.endsWith(".webp") -> "image/webp"
-                                    else -> "image/jpeg"
-                                }
-                                onNotice("Abrindo o story...")
-                                val appContext = context.applicationContext
-                                val marker = qinblyEncodeOrigin(post.id, post.username, isVideo)
-                                Thread {
-                                    val main = android.os.Handler(android.os.Looper.getMainLooper())
-                                    val file = qinblyDownloadToCache(appContext, url, if (isVideo) ".mp4" else ".jpg")
-                                    main.post {
-                                        if (file == null) onNotice("Não foi possível baixar a mídia agora.")
-                                        else {
-                                            // Abre a tela de criar story com a mídia carregada; só publica quando a pessoa tocar em compartilhar.
-                                            QinblyComposeSeed.pickedUri = Uri.fromFile(file)
-                                            QinblyComposeSeed.pickedVideo = isVideo
-                                            QinblyComposeSeed.origin = marker
-                                            QinblyComposeSeed.story = true
-                                            QinblyStoryRequest.pending = true
-                                        }
+                        items(recipients, key = { it.first }) { (username, name) ->
+                            val picked = username in chosen
+                            val toggle = { if (picked) chosen.remove(username) else chosen.add(username); Unit }
+                            Column(Modifier.fillMaxWidth().clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { toggle() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(60.dp).then(if (picked) Modifier.border(3.dp, QinblyBrand.Accent, CircleShape).padding(3.dp) else Modifier)) {
+                                        QiblyAccountAvatar(username, "", if (picked) 54.dp else 60.dp) { toggle() }
                                     }
-                                }.start()
-                                onDismiss()
+                                    if (picked) Box(Modifier.align(Alignment.BottomEnd).size(22.dp).background(qinblyAccentBrush(), CircleShape).border(2.dp, QiblyTheme.card, CircleShape), contentAlignment = Alignment.Center) { QinblyCheckIcon(Color.White, 13.dp) }
+                                }
+                                Text(name.ifBlank { username }.substringBefore(' '), color = QiblyTheme.text, fontSize = 13.sp, fontWeight = if (picked) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
-                        }.padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(Modifier.size(52.dp).background(qinblyAccentBrush(0.12f), CircleShape), contentAlignment = Alignment.Center) {
-                            QinblyAccentIcon(Icons.Default.Add, contentDescription = null)
                         }
-                        Text("Seu story", color = QiblyTheme.text, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     }
-                    Column(
-                        Modifier.clip(RoundedCornerShape(12.dp)).clickable { showCommunities = true }.padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(Modifier.size(52.dp).background(qinblyAccentBrush(0.12f), CircleShape), contentAlignment = Alignment.Center) {
-                            QinblyAccentIcon(Icons.Default.Groups, contentDescription = null)
+                }
+                if (chosen.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = note, onValueChange = { note = it.take(300) },
+                            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), singleLine = true,
+                            placeholder = { Text("Escreva uma mensagem (opcional)") }
+                        )
+                        QinblyGradientButton(
+                            onClick = { sendToChosen() },
+                            enabled = sendingTo.isBlank(),
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(26.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                        ) {
+                            Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(if (sendingTo.isNotBlank()) "Enviando..." else if (chosen.size == 1) "Enviar para 1 pessoa" else "Enviar para ${chosen.size} pessoas", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         }
-                        Text("Comunidade", color = QiblyTheme.text, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     }
+                }
+                Box(Modifier.padding(top = 10.dp, bottom = 12.dp).fillMaxWidth().height(1.dp).background(QiblyTheme.border))
+                Text("Compartilhar em", modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = QiblyTheme.secondary)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    QinblyShareApp("Adicionar ao story", qinblyAccentBrush(), { shareToStory() }) { Icon(Icons.Default.Add, null, tint = Color.White, modifier = Modifier.size(28.dp)) }
+                    QinblyShareApp("WhatsApp", androidx.compose.ui.graphics.SolidColor(Color(0xFF25D366)), { shareToApp("com.whatsapp") }) { Icon(Icons.Default.ChatBubbleOutline, null, tint = Color.White, modifier = Modifier.size(27.dp)) }
+                    QinblyShareApp("Instagram", Brush.linearGradient(listOf(Color(0xFFF5B301), Color(0xFFE5484D), Color(0xFF9A64F5))), { shareToApp("com.instagram.android") }) { Icon(Icons.Default.PhotoCamera, null, tint = Color.White, modifier = Modifier.size(27.dp)) }
+                    QinblyShareApp("Copiar link", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), {
+                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Publicação ${QinblyBrand.Name}", shareLink))
+                        onNotice("Link copiado.")
+                    }) { QinblyIconOf(QinblyIcon.Link, QiblyTheme.text, 26.dp) }
+                    QinblyShareApp("Comunidade", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), { showCommunities = true }) { Icon(Icons.Default.Groups, null, tint = QiblyTheme.text, modifier = Modifier.size(27.dp)) }
+                    QinblyShareApp("Mais", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), { shareToApp(null) }) { Icon(Icons.Default.MoreHoriz, null, tint = QiblyTheme.text, modifier = Modifier.size(27.dp)) }
                 }
             }
         }
     }
     if (showCommunities) QiblyShareCommunityDialog(message, prefs, onDismiss = { showCommunities = false }, onNotice = onNotice, onDone = { showCommunities = false; onDismiss() })
+}
+
+/** Botão redondo da linha "Compartilhar em" (esboço aprovado): círculo de 56dp com o nome embaixo. */
+@Composable
+private fun QinblyShareApp(label: String, fill: Brush, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    Column(
+        Modifier.width(78.dp).clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(Modifier.size(56.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) { icon() }
+        Text(label, color = QiblyTheme.text, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 15.sp, maxLines = 2)
+    }
 }
 
 /** Tela "Comunidades" do compartilhamento: marca uma ou mais comunidades em que a pessoa participa e envia a publicação para elas. */

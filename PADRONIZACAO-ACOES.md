@@ -1281,3 +1281,6 @@ Fonte: Roboto (padrão do Android). Só estes tamanhos podem ser usados em `font
 - FAVORITOS (nunca "Destaques"): bolinhas sem contorno, "Novo" primeiro (só no seu perfil). Cada favorito é um grupo de fotos com o mesmo nome (tabela `story_highlights`, agrupada pelo nome, nome até 12 letras). A capa é sempre a última foto adicionada.
 - Novo favorito: uma tela só (X, título, "Adicionar"; capa redonda; nome com lápis; galeria com a câmera no primeiro quadrado). Dentro do favorito, menu de 3 pontinhas: Adicionar fotos / Mudar nome / Remover esta foto / Excluir favorito.
 - Servidor: `POST /api/highlights` aceita `mediaFileIds` (fotos já enviadas); `POST /api/highlights/rename` e `POST /api/highlights/remove-group`.
+
+## Enviar/compartilhar uma publicação (padrão)
+Folha por baixo da publicação (`QiblyShareDialog`): em cima, busca e grade de pessoas (4 por linha, toque marca com aro e visto; com alguém marcado aparecem a mensagem opcional e o botão "Enviar para N pessoas"). Embaixo, "Compartilhar em": Adicionar ao story, WhatsApp, Instagram, Copiar link, Comunidade e Mais (lista de apps do celular).
