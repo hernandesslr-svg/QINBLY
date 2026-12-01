@@ -245,6 +245,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.core.animateFloat
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -3567,7 +3568,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
         val loaded: Map<String, Pair<List<QinblyApi.PostSummary>, Pair<Int, Int>>> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             kotlinx.coroutines.coroutineScope {
                 top.map { u ->
-                    kotlinx.coroutines.async {
+                    async {
                         val all = try { QinblyApi.topPosts(u.username, "likes").map { it.first } } catch (_: Exception) { emptyList() }
                         val followers = try { QinblyApi.getPublicProfile(u.username, null).let { r -> (r.optJSONObject("user") ?: r).optInt("followers") } } catch (_: Exception) { 0 }
                         u.username.lowercase() to ((all.filter { it.mediaUrl.isNotBlank() }.take(8)) to (followers to all.sumOf { it.likes }))
