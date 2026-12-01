@@ -1824,6 +1824,16 @@ private fun savedQinblyAccounts(prefs: android.content.SharedPreferences): List<
  val a=JSONArray(prefs.getString("qinbly_accounts","[]") ?: "[]")
  (0 until a.length()).mapNotNull { i -> val o=a.optJSONObject(i) ?: return@mapNotNull null; val u=o.optString("username"); val t=o.optString("token"); if(u.isBlank()||t.isBlank()) null else SavedQinblyAccount(u,t,o.optString("displayName"),o.optString("bio"),o.optString("refreshToken")) }.distinctBy { it.username.lowercase() }
 } catch (_:Exception) { emptyList() }
+/** Tira a conta da lista "Trocar de conta" deste aparelho (usado quando a conta é excluída de vez). */
+private fun forgetQinblyAccount(prefs: android.content.SharedPreferences, username: String) {
+ val u = username.removePrefix("@").trim()
+ if (u.isBlank()) return
+ val a = JSONArray()
+ savedQinblyAccounts(prefs).filterNot { it.username.removePrefix("@").trim().equals(u, true) }.forEach {
+  a.put(JSONObject().put("username",it.username).put("token",it.token).put("displayName",it.displayName).put("bio",it.bio).put("refreshToken",it.refreshToken))
+ }
+ prefs.edit().putString("qinbly_accounts", a.toString()).apply()
+}
 private fun rememberQinblyAccount(prefs: android.content.SharedPreferences, username:String, token:String, displayName:String="", bio:String="", refreshToken:String=(prefs.getString("refresh_token","") ?: "")) {
  if(username.isBlank()||token.isBlank()) return
  val list=savedQinblyAccounts(prefs).filterNot { it.username.equals(username,true) }.toMutableList()
@@ -13396,6 +13406,8 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, username: Str
                                     showDeleteAccount = false
                                     deleteConfirmText = ""
                                     onNotice("Sua conta foi excluída.")
+                                    // A conta apagada não pode continuar na lista de contas deste aparelho.
+                                    forgetQinblyAccount(prefs.byAccount(), username)
                                     onLogout()
                                 }
                             } catch (e: Exception) {

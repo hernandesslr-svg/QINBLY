@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,6 +66,8 @@ internal fun AlertDialog(
     var nav = 0.dp
     CompositionLocalProvider(LocalQinblyNavHandled provides false) { nav = qinblyNavBarPadding() }
     val none = remember { MutableInteractionSource() }
+    // Teclado aberto: a caixinha sobe junto com ele (campo e botões continuam visíveis) e o conteúdo rola se faltar espaço.
+    val imeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     QinblyDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
@@ -72,12 +79,12 @@ internal fun AlertDialog(
         lift = false
     ) {
         Box(
-            Modifier.fillMaxSize().background(Color(0x99000000))
+            Modifier.fillMaxSize().background(Color(0x99000000)).imePadding()
                 .clickable(indication = null, interactionSource = none) { if (properties.dismissOnClickOutside) onDismissRequest() }
         ) {
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .padding(start = 8.dp, end = 8.dp, top = 48.dp, bottom = nav + 8.dp)
+                    .padding(start = 8.dp, end = 8.dp, top = 48.dp, bottom = (if (imeOpen) 0.dp else nav) + 8.dp)
                     .clip(RoundedCornerShape(32.dp)).background(containerColor)
                     .clickable(indication = null, interactionSource = none) { }
                     .padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 18.dp)
@@ -96,7 +103,7 @@ internal fun AlertDialog(
                     Spacer(Modifier.size(10.dp))
                 }
                 if (text != null) {
-                    Box(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         CompositionLocalProvider(LocalContentColor provides textContentColor) {
                             ProvideTextStyle(MaterialTheme.typography.bodyLarge) { text() }
                         }
