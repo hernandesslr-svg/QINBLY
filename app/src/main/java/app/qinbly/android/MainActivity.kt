@@ -3556,15 +3556,20 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
     }
     // Perfis parecidos com o nome: as publicações de cada um ficam numa lista que rola para o lado.
     var userPosts by remember { mutableStateOf<Map<String, List<QinblyApi.PostSummary>>>(emptyMap()) }
+    // Seguidores e curtidas de cada perfil (curtidas = soma das publicações dele).
+    var userStats by remember { mutableStateOf<Map<String, Pair<Int, Int>>>(emptyMap()) }
     LaunchedEffect(results) {
         val top = results.take(5)
-        if (top.isEmpty()) { userPosts = emptyMap(); return@LaunchedEffect }
+        if (top.isEmpty()) { userPosts = emptyMap(); userStats = emptyMap(); return@LaunchedEffect }
         val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             top.associate { u ->
-                u.username.lowercase() to (try { QinblyApi.topPosts(u.username, "likes").map { it.first }.filter { it.mediaUrl.isNotBlank() }.take(8) } catch (_: Exception) { emptyList() })
+                val all = try { QinblyApi.topPosts(u.username, "likes").map { it.first } } catch (_: Exception) { emptyList() }
+                val followers = try { QinblyApi.getPublicProfile(u.username, null).let { r -> (r.optJSONObject("user") ?: r).optInt("followers") } } catch (_: Exception) { 0 }
+                u.username.lowercase() to ((all.filter { it.mediaUrl.isNotBlank() }.take(8)) to (followers to all.sumOf { it.likes }))
             }
         }
-        userPosts = loaded
+        userPosts = loaded.mapValues { it.value.first }
+        userStats = loaded.mapValues { it.value.second }
     }
     var soundPostId by remember { mutableStateOf<String?>(null) }
     // Lugares: cidades que combinam com o texto, com uma foto de publicação de lá.
@@ -3825,7 +3830,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                             }
                             LazyColumn(Modifier.fillMaxSize(), state = todosState, contentPadding = PaddingValues(bottom = bottomPad)) {
                                 items(blockUsers, key = { "blk-" + it.id }) { user ->
-                                    QinblyPersonBlock(user, userPosts[user.username.lowercase()].orEmpty(), prefs, active = activeBlock == "blk-" + user.id,
+                                    QinblyPersonBlock(user, userPosts[user.username.lowercase()].orEmpty(), userStats[user.username.lowercase()], prefs, active = activeBlock == "blk-" + user.id,
                                         soundPostId = soundPostId, onSound = { soundPostId = if (soundPostId == it) null else it },
                                         onProfile = openUser, onOpenPost = { p -> saveHistory(query); if (p.mediaType.equals("video", true)) videoViewerId = p.id else postOpen = p }, onError = onError)
                                 }
@@ -3950,7 +3955,7 @@ private fun QinblySearchMediaTile(
 /** Um perfil do resultado da busca: foto, nome, seguir e, embaixo, as publicações dele numa lista que rola para o lado (o vídeo da frente toca sozinho). */
 @Composable
 private fun QinblyPersonBlock(
-    user: QinblyApi.UserSummary, posts: List<QinblyApi.PostSummary>, prefs: android.content.SharedPreferences, active: Boolean,
+    user: QinblyApi.UserSummary, posts: List<QinblyApi.PostSummary>, stats: Pair<Int, Int>?, prefs: android.content.SharedPreferences, active: Boolean,
     soundPostId: String?, onSound: (String) -> Unit, onProfile: (String) -> Unit, onOpenPost: (QinblyApi.PostSummary) -> Unit, onError: (String) -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
@@ -3965,6 +3970,7 @@ private fun QinblyPersonBlock(
             Column(Modifier.weight(1f)) {
                 Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text("@" + user.username, color = Muted, fontSize = 13.sp, maxLines = 1)
+                if (stats != null) Text(qinblyCount(stats.first) + (if (stats.first == 1) " seguidor" else " seguidores") + "  ·  " + qinblyCount(stats.second) + (if (stats.second == 1) " curtida" else " curtidas"), color = QiblyTheme.text.copy(alpha = 0.75f), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                 val shownBio = remember(user.bio) { qinblyBioParts(user.bio).description }
                 if (shownBio.isNotBlank()) Text(shownBio, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
