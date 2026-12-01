@@ -13109,7 +13109,7 @@ private fun EditProfilePhotoPage(onBack: () -> Unit, onSaved: () -> Unit, onNoti
         val iw = info.width.toFloat(); val ih = info.height.toFloat()
         imgAr = iw / ih
         val coverScale = maxOf(w / iw, w / ih)
-        maxScale = maxOf(1f, minOf(4f, w / (coverScale * 1080f)))
+        maxScale = 4f
         val dispW = w * maxOf(1f, imgAr); val dispH = w * maxOf(1f, 1f / imgAr)
         val scale = if (info.hasFace && info.faceW > 0.01f) (0.45f * w / (info.faceW * dispW)).coerceIn(1f, maxScale) else 1f
         val maxX = maxOf(0f, (dispW * scale - w) / 2f); val maxY = maxOf(0f, (dispH * scale - w) / 2f)
@@ -18349,7 +18349,7 @@ private fun QinblyCircleFramerDialog(source: Uri, onDone: (Uri) -> Unit, onCance
         val iw = info.width.toFloat(); val ih = info.height.toFloat()
         imgAr = iw / ih
         val coverScale = maxOf(previewPx / iw, previewPx / ih)
-        maxScale = maxOf(1f, minOf(4f, previewPx / (coverScale * 1080f)))
+        maxScale = 4f
     }
     QinblyDialog(onDismissRequest = { if (!saving) onCancel() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().padding(bottom = qinblyNavBarPadding())) {
