@@ -52,6 +52,21 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.AddBox
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.HourglassEmpty
@@ -278,12 +293,23 @@ internal fun StoryVideo(url: String, paused: Boolean = false, onProgress: suspen
 
 @Composable
 private fun QinblyStoryMenuRow(label: String, danger: Boolean = false, onClick: () -> Unit) {
+    val purple = Color(0xFF8F8CFF)
+    val (icon, tint) = when {
+        label.startsWith("Ver original") -> Icons.Outlined.OpenInNew to purple
+        label.startsWith("Ver perfil") -> Icons.Outlined.PersonOutline to purple
+        label.startsWith("Adicionar story") -> Icons.Outlined.Add to purple
+        label.startsWith("Salvar na galeria") -> Icons.Outlined.FileDownload to purple
+        label.startsWith("Quem pode ver") -> Icons.Outlined.Visibility to purple
+        label.startsWith("Adicionar aos favoritos") -> Icons.Outlined.StarBorder to purple
+        label.startsWith("Silenciar") -> Icons.Outlined.NotificationsOff to purple
+        label.startsWith("Reativar") -> Icons.Outlined.NotificationsNone to purple
+        label.startsWith("Denunciar") -> Icons.Outlined.Flag to Color(0xFFF5B301)
+        label.startsWith("Bloquear") -> Icons.Outlined.Block to Color(0xFFE5484D)
+        else -> Icons.Outlined.DeleteOutline to Color(0xFFE5484D)
+    }
     androidx.compose.material3.DropdownMenuItem(
-        text = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, color = if (danger) Color(0xFFD33B3B) else Color.Unspecified)
-            }
-        },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp)) },
+        text = { Text(label, color = if (danger) Color(0xFFE5484D) else Color.White, fontSize = 16.sp) },
         onClick = onClick
     )
 }
@@ -318,6 +344,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
     var confirmDelete by remember { mutableStateOf(false) }
     var highlightAsk by remember { mutableStateOf(false) }
     var audienceAsk by remember { mutableStateOf(false) }
+    var audienceSel by remember { mutableStateOf("all") }
     var highlightTitle by remember { mutableStateOf("Favoritos") }
     var confirmBlock by remember { mutableStateOf(false) }
     var reportOpen by remember { mutableStateOf(false) }
@@ -497,6 +524,8 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                     Column(Modifier.weight(1f)) {
                         Text(if (current.page == "contrib") current.authorName else (if (entry.mine) "Seu story" else entry.displayName.ifBlank { entry.username }) + (if (QinblyApi.isCollabCaption(current.caption)) "  ·  Story coletivo" else ""), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val ago = qinblyAgo(current.createdAt)
+                        if (ago.isNotBlank()) Text(ago, color = Color(0xC7FFFFFF), fontSize = 12.5.sp)
                         if (music != null) QinblyMusicLine(music)
                     }
                     if (music != null) {
@@ -504,11 +533,8 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                         QinblyMusicPlayer(music.url, muted, paused = holding)
                     }
                     if (current.page != "invite") Box {
-                        Column(
-                            Modifier.size(36.dp).clip(CircleShape).clickable { menuOpen = true },
-                            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally
-                        ) { repeat(3) { Box(Modifier.size(4.dp).clip(CircleShape).background(Color.White)) } }
-                        androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        Box(Modifier.size(40.dp).clip(CircleShape).clickable { menuOpen = true }, contentAlignment = Alignment.Center) { QinblyTwoDashIcon(Color.White) }
+                        androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, modifier = Modifier.background(Color(0xFF232325))) {
                             val origin = qinblyParseOrigin(current.caption)
                             if (origin != null) {
                                 QinblyStoryMenuRow("Ver original") { menuOpen = false; onOpenOriginal(origin, index) }
@@ -568,7 +594,11 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                                 }
                             }
                         }
-                        Text("Visualizações", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = if (recent.isNotEmpty()) 4.dp else 0.dp))
+                        Row(Modifier.padding(top = if (recent.isNotEmpty()) 4.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Visualizações", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.width(4.dp))
+                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
             }
@@ -577,42 +607,52 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
 
     if (showViewers) QinblyStorySummary(current.id, current.createdAt, accent, { showViewers = false }, onNotice, onOpenProfile = { u -> showViewers = false; onOpenProfile(u, index) })
 
-    if (audienceAsk) androidx.compose.material3.AlertDialog(
-        onDismissRequest = { audienceAsk = false },
-        title = { Text("Quem pode ver este story") },
-        text = {
-            Column {
+    if (audienceAsk) QinblyDialog(onDismissRequest = { audienceAsk = false }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false), lift = false) {
+        Box(Modifier.fillMaxSize().background(Color(0x80000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { audienceAsk = false }, contentAlignment = Alignment.BottomCenter) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(Color(0xFF232325))
+                .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { }
+                .padding(top = 10.dp, bottom = qinblyNavBarPadding() + 16.dp)) {
+                Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF4A4A55)))
+                Text("Quem pode ver este story", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp))
                 listOf(
-                    Triple("all", "Todos", "Qualquer pessoa"),
-                    Triple("favorites", "Favoritos", "Só as pessoas da sua lista de Favoritos"),
-                    Triple("friends", "Amigos", "Quem você segue e te segue"),
-                    Triple("followers", "Seguidores", "Só quem te segue"),
-                    Triple("near", "Perto de você", "Quem está na sua cidade")
+                    listOf("all", "Todos", "Qualquer pessoa"),
+                    listOf("favorites", "Favoritos", "Só as pessoas da sua lista de Favoritos"),
+                    listOf("friends", "Amigos", "Quem você segue e te segue"),
+                    listOf("followers", "Seguidores", "Só quem te segue"),
+                    listOf("near", "Perto de você", "Quem está na sua cidade")
                 ).forEach { (key, title, sub) ->
-                    Column(Modifier.fillMaxWidth().clickable {
-                        audienceAsk = false
+                    val chosen = audienceSel == key
+                    Row(Modifier.fillMaxWidth().clickable {
                         val sid = current.id.substringBefore("#")
                         val city = QinblyApi.myCity(prefs)
-                        if (token.isNullOrBlank()) onNotice("Entre na sua conta.")
-                        else if (key == "near" && city.isBlank()) onNotice("O app ainda não sabe sua cidade.")
-                        else Thread {
-                            try {
-                                QinblyApi.setStoryAudience(token, sid, key, city)
-                                android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice("Pronto: agora este story é para \"$title\".") }
-                            } catch (e: Exception) {
-                                android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice(e.message ?: "Não foi possível mudar agora.") }
-                            }
-                        }.start()
-                    }.padding(vertical = 8.dp)) {
-                        Text(title, fontWeight = FontWeight.SemiBold)
-                        Text(sub, fontSize = 12.sp, color = Color(0xFF8E87A8))
+                        if (token.isNullOrBlank()) { audienceAsk = false; onNotice("Entre na sua conta.") }
+                        else if (key == "near" && city.isBlank()) { audienceAsk = false; onNotice("O app ainda não sabe sua cidade.") }
+                        else { audienceSel = key; audienceAsk = false
+                            Thread {
+                                try {
+                                    QinblyApi.setStoryAudience(token, sid, key, city)
+                                    android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice("Pronto: agora este story é para \"$title\".") }
+                                } catch (e: Exception) {
+                                    android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice(e.message ?: "Não foi possível mudar agora.") }
+                                }
+                            }.start() }
+                    }.padding(horizontal = 20.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x298F8CFF)), contentAlignment = Alignment.Center) {
+                            Icon(when (key) { "all" -> Icons.Outlined.Public; "favorites" -> Icons.Outlined.StarBorder; "friends" -> Icons.Outlined.Groups; "followers" -> Icons.Outlined.PersonOutline; else -> Icons.Outlined.LocationOn }, contentDescription = null, tint = Color(0xFF8F8CFF), modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text(sub, color = Color(0xFFA39DBD), fontSize = 13.sp)
+                        }
+                        if (chosen) Box(Modifier.size(24.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(QinblyBrand.Accent, Color(0xFF9A64F5)))), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                        } else Box(Modifier.size(24.dp).clip(CircleShape).border(2.dp, Color(0xFF4A4A55), CircleShape))
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = { audienceAsk = false }) { Text("Cancelar", color = accent) } },
-        containerColor = QiblyTheme.card, titleContentColor = QiblyTheme.text, textContentColor = QiblyTheme.text
-    )
+        }
+    }
     if (highlightAsk) androidx.compose.material3.AlertDialog(
         onDismissRequest = { highlightAsk = false },
         title = { Text("Adicionar aos favoritos") },
@@ -703,7 +743,7 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
         }.start()
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(fieldBg).padding(horizontal = 18.dp, vertical = 14.dp)) {
+        Box(Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(fieldBg).border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(26.dp)).padding(horizontal = 18.dp, vertical = 14.dp)) {
             if (draft.isEmpty()) Text("Enviar mensagem…", color = hintColor, fontSize = 16.sp)
             androidx.compose.foundation.text.BasicTextField(
                 draft, { draft = it.take(1000) },
@@ -712,11 +752,11 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
                 modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) }
             )
         }
-        Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0x66000000)).clickable { onLike() }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0x61000000)).border(1.dp, Color(0x59FFFFFF), CircleShape).clickable { onLike() }, contentAlignment = Alignment.Center) {
             QinblyIconOf(if (liked) QinblyIcon.Favorite else QinblyIcon.FavoriteBorder, if (liked) Color(0xFFE5484D) else Color.White, 24.dp)
         }
         val ready = draft.isNotBlank() && !sending
-        Box(Modifier.size(46.dp).clip(CircleShape).background(if (ready) QinblyBrand.Accent else Color(0x66000000)).clickable(enabled = ready) { send() }, contentAlignment = Alignment.Center) { QinblySendIcon(Color.White, 20.dp) }
+        Box(Modifier.size(48.dp).alpha(if (ready) 1f else 0.6f).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(QinblyBrand.Accent, Color(0xFF9A64F5)))).clickable(enabled = ready) { send() }, contentAlignment = Alignment.Center) { QinblySendIcon(Color.White, 22.dp) }
     }
 }
 
@@ -780,22 +820,20 @@ internal fun QinblyStorySummary(storyId: String, createdAt: String, accent: Colo
         val line = Color(0xFF2A2A30)
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
             item {
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(list.size.toString(), color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-2).sp)
-                        Text("viram", color = Color(0xFF8E87A8), fontSize = 14.sp)
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2A2D)).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Text(list.size.toString(), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp)
+                        Text("viram", color = Color(0xFFA39DBD), fontSize = 14.sp)
                     }
-                    Box(Modifier.width(1.dp).height(72.dp).background(line))
-                    Column(Modifier.weight(1f).padding(start = 28.dp)) {
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2A2D)).padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(likedBy.size.toString(), color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-2).sp)
+                            Text(likedBy.size.toString(), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp)
                             Spacer(Modifier.width(8.dp))
                             QinblyIconOf(QinblyIcon.Favorite, Color(0xFFE5484D), 24.dp)
                         }
-                        Text("curtiram" + if (list.isNotEmpty() && likedBy.isNotEmpty()) " · ${likedBy.size * 100 / list.size}%" else "", color = Color(0xFF8E87A8), fontSize = 14.sp)
+                        Text("curtiram" + if (list.isNotEmpty() && likedBy.isNotEmpty()) " · ${likedBy.size * 100 / list.size}%" else "", color = Color(0xFFA39DBD), fontSize = 14.sp)
                     }
                 }
-                androidx.compose.material3.HorizontalDivider(Modifier.padding(top = 18.dp), color = line)
             }
             if (list.isNotEmpty()) item {
                 Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
@@ -803,7 +841,7 @@ internal fun QinblyStorySummary(storyId: String, createdAt: String, accent: Colo
                     Row(Modifier.fillMaxWidth().height(90.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
                         for (i in 0 until 12) {
                             val h = (4 + 76f * buckets[i] / maxB).dp
-                            Box(Modifier.weight(1f).height(h).clip(RoundedCornerShape(6.dp)).background(if (i == peak && buckets[i] > 0) Color(0xFF4C7BD6) else Color(0xFF25304A)))
+                            Box(Modifier.weight(1f).height(h).clip(RoundedCornerShape(6.dp)).background(if (i == peak && buckets[i] > 0) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF9A64F5), Color(0xFF5B5CE6))) else androidx.compose.ui.graphics.SolidColor(Color(0xFF3B3B52))))
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
