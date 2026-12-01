@@ -2889,7 +2889,7 @@ private fun QinblyApp() {
                     shape = RoundedCornerShape(0.dp)
                 ) {
                     QinblyConnectionsScreen(
-                        initialTab = if (profileStat == "Seguindo") 1 else 0, me = loggedInUser, prefs = appPrefs,
+                        initialTab = if (profileStat == "Seguindo") 1 else 0, me = loggedInUser, displayName = profileName, prefs = appPrefs,
                         onBack = { profileStat = "" },
                         onOpenProfile = { u -> val statBefore = profileStat; QinblyResume.push { profileStat = statBefore }; publicProfileUsername = u; profileStat = "" },
                         onMessage = { u -> profileStat = ""; messageRecipient = u; tab = 1 },
@@ -3224,7 +3224,7 @@ private fun QinblyConnRow(
 
 @Composable
 private fun QinblyConnectionsScreen(
-    initialTab: Int, me: String, prefs: android.content.SharedPreferences,
+    initialTab: Int, me: String, displayName: String = "", prefs: android.content.SharedPreferences,
     onBack: () -> Unit, onOpenProfile: (String) -> Unit, onMessage: (String) -> Unit, onAddPerson: () -> Unit, onNotice: (String) -> Unit
 ) {
     var tab by remember { mutableIntStateOf(initialTab) }
@@ -3302,7 +3302,8 @@ private fun QinblyConnectionsScreen(
     Column(Modifier.fillMaxSize().background(QiblyTheme.background).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-            Text(me.removePrefix("@"), color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 8.dp))
+            // Mostra o nome do perfil (com maiúsculas, como a pessoa escreveu); sem nome, cai no @usuário.
+            Text(displayName.trim().ifBlank { me.removePrefix("@") }, color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 8.dp))
             IconButton(onClick = onAddPerson) { Icon(Icons.Default.PersonAdd, contentDescription = "Adicionar pessoas", tint = QiblyTheme.text) }
         }
         Row(Modifier.fillMaxWidth()) {
