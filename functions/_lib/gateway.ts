@@ -279,6 +279,20 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       const rows = await rest("rpc/trending_tags", { method: "POST", body: "{}" });
       return reply({ tags: (rows || []).map((r: any) => ({ tag: r.tag, posts: Number(r.posts) })) });
     }
+    if (method === "POST" && path === "/api/search/log") {
+      const term = String(body.q || "").toLowerCase().replace(/[#@]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+      if (term.length >= 3) {
+        await env.DB.exec("CREATE TABLE IF NOT EXISTS search_terms (term TEXT NOT NULL, user_id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (term, user_id, day))");
+        await env.DB.prepare("INSERT OR IGNORE INTO search_terms (term, user_id, day) VALUES (?, ?, ?)").bind(term, viewerId || "anon", new Date().toISOString().slice(0, 10)).run();
+      }
+      return reply({ ok: true });
+    }
+    if (method === "GET" && path === "/api/search/trending") {
+      await env.DB.exec("CREATE TABLE IF NOT EXISTS search_terms (term TEXT NOT NULL, user_id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (term, user_id, day))");
+      const since = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      const rows: any = await env.DB.prepare("SELECT term, COUNT(DISTINCT user_id) AS n FROM search_terms WHERE day >= ? GROUP BY term ORDER BY n DESC, term ASC LIMIT 10").bind(since).all();
+      return reply({ terms: (rows.results || []).map((r: any) => ({ term: r.term, searches: Number(r.n) })) });
+    }
     const tagM = route("GET", /^\/api\/hashtags\/([^/]+)$/);
     if (tagM) {
       const tag = decodeURIComponent(tagM[1]).replace(/^#/, "").replace(/[^\p{L}\p{N}_]/gu, "");

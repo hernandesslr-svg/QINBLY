@@ -627,6 +627,17 @@ object QinblyApi {
         request("POST", "/api/posts/" + postId + "/like", JSONObject(), token).optBoolean("liked")
 
     /** Hashtags mais usadas nas publicações recentes. */
+    /** Termos mais pesquisados na semana (vazio se o servidor ainda não tem esta rota). */
+    fun getTrendingSearches(): List<String> = try {
+        val arr = request("GET", "/api/search/trending", null, storedAccessToken()).optJSONArray("terms")
+        if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.optString("term")?.takeIf { it.isNotBlank() } }
+    } catch (_: Exception) { emptyList() }
+
+    /** Avisa o servidor de uma pesquisa feita (falha em silêncio). */
+    fun logSearch(query: String) {
+        try { request("POST", "/api/search/log", JSONObject().put("q", query), storedAccessToken()) } catch (_: Exception) { }
+    }
+
     fun getTrendingTags(): List<Pair<String, Int>> {
         val arr = request("GET", "/api/hashtags/trending", null, storedAccessToken()).optJSONArray("tags") ?: return emptyList()
         return (0 until arr.length()).mapNotNull { i ->
