@@ -765,5 +765,7 @@ internal fun qinblyShortPlace(place: String, max: Int = 18): String {
 
 /** Aviso curto do sistema, que aparece por cima de qualquer tela (o aviso do app fica escondido atrás de telas cheias, como o editor). */
 internal fun qinblyToastNow(context: Context, message: String) {
+    // Cancelamentos internos (a tela fechou no meio de uma tarefa) não são erro para o usuário.
+    if (message.contains("left the composition", ignoreCase = true) || message.contains("was cancelled", ignoreCase = true) || message.contains("JobCancellation", ignoreCase = true)) return
     android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
 }
