@@ -10,7 +10,7 @@ Em qualquer lugar onde a pessoa escolhe o formato de uma foto (editor de post/st
    - **Desfocar**: foto toda dentro do quadro, sobras com a própria foto desfocada.
 4. **Formatos**: Original, 1:1, 4:5, 3:4, 4:3, 9:16, 16:9 (lista única `QINBLY_FORMATS`).
 5. **O que se vê é o que sai (WYSIWYG)**: texto, emotes e desenho ficam presos ao quadro da foto, não à tela (`editorFrame`). Ao trocar de formato eles acompanham a foto.
-6. **Feed**: o quadro segue a proporção da foto entre 4:5 e 1.8:1; só fora disso o corte segue o rosto; ao tocar abre inteira.
+6. **Feed (Início)**: o quadro de cada publicação segue a proporção da mídia (foto ou vídeo): quadrado 1:1, retrato 4:5, paisagem 16:9 ou vídeo vertical 9:16 (limite entre 9:16 e 16:9), sem barras e sem zoom exagerado. O 9:16 vira cartão grande com cantos arredondados e os botões (curtir, comentar, repostar, enviar, salvar) por cima, na lateral. Ao tocar abre inteira. (`qinblyFeedRatio`, `QinblyTallPostRail`)
 7. **Miniatura do perfil**: corte segue o rosto (`QinblyFaceThumb`).
 
 Código: `FormatFrame.kt` (`QinblyFormatFrame`, `QinblyFormatBar`, `qinblyFrameRect`, `qinblyFitFactor`, `qinblyFacePanY`) e `qinblyRenderEditedPhoto` (gera a foto final, com fundo desfocado quando a foto fica menor que o quadro).

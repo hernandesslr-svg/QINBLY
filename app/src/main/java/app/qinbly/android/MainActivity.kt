@@ -317,6 +317,27 @@ private fun LivePostTime(createdAt: String, color: androidx.compose.ui.graphics.
 /** Guarda a proporção de cada foto já carregada: ao voltar para um post, a altura já está certa e a lista não pula. */
 private object QinblyImageRatioCache { val map = java.util.concurrent.ConcurrentHashMap<String, Float>() }
 
+/** Proporção do quadro da publicação no Início: segue a mídia (quadrado, retrato 4:5, paisagem 16:9, vídeo vertical 9:16), sem barras. */
+private fun qinblyFeedRatio(raw: Float): Float {
+    val r = raw.coerceIn(9f / 16f, 16f / 9f)
+    for (std in floatArrayOf(1f, 0.8f, 16f / 9f, 9f / 16f)) if (kotlin.math.abs(r - std) / std < 0.04f) return std
+    return r
+}
+
+/** Botões na lateral do vídeo grande (9:16) do Início, por cima da mídia. */
+@Composable
+private fun QinblyTallPostRail(post: QinblyApi.PostSummary, prefs: android.content.SharedPreferences, onNotice: (String) -> Unit, onComment: (QinblyApi.PostSummary) -> Unit, onShare: (QinblyApi.PostSummary) -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp, LocalQinblyActionTextSize provides 12.sp, LocalQinblyActionHPad provides 4.dp) {
+        Column(modifier.padding(end = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, QinblyTone.Overlay, true)
+            QinblyCommentButton(post.comments, { onComment(post) }, QinblyTone.Overlay, true)
+            QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, QinblyTone.Overlay, true)
+            QinblyShareButton({ onShare(post) }, QinblyTone.Overlay, true)
+            QinblySaveButton(QinblyEngagement.isSaved(post), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }, QinblyTone.Overlay, true)
+        }
+    }
+}
+
 internal object QinblyBrand {
     /** Nome do app mostrado nas telas. Para renomear a rede, troque só este valor (e app_name em res/values/strings.xml). */
     const val Name = "QINBLY"
@@ -4427,7 +4448,7 @@ private fun InlineVideoPlayer(url: String, modifier: Modifier = Modifier, autopl
             playWhenReady = false
             addListener(object : androidx.media3.common.Player.Listener {
                 override fun onVideoSizeChanged(size: androidx.media3.common.VideoSize) {
-                    if (size.width > 0 && size.height > 0) videoAspect = size.width * size.pixelWidthHeightRatio / size.height
+                    if (size.width > 0 && size.height > 0) { videoAspect = size.width * size.pixelWidthHeightRatio / size.height; QinblyImageRatioCache.map[url] = videoAspect }
                 }
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                     // Falhas passageiras (rede lenta, decodificador ocupado) ganham até 3 novas tentativas antes de mostrar o erro.
@@ -6138,6 +6159,19 @@ private fun QinblyPostCard(
         )
     }
     val isMediaCard = post.mediaUrl.isNotBlank() && (post.mediaType == "image" || post.mediaType == "video")
+    // O quadro acompanha a proporção da mídia (padrão do Início): quadrado, retrato, paisagem ou vídeo vertical.
+    val firstMedia = post.mediaUrls.firstOrNull().orEmpty().ifBlank { post.mediaUrl }
+    var rawMediaRatio by remember(firstMedia) { mutableFloatStateOf(QinblyImageRatioCache.map[firstMedia] ?: 0.8f) }
+    LaunchedEffect(firstMedia) {
+        if (isMediaCard) repeat(80) {
+            val c = QinblyImageRatioCache.map[firstMedia]
+            if (c != null) { rawMediaRatio = c; return@LaunchedEffect }
+            kotlinx.coroutines.delay(250)
+        }
+    }
+    val feedRatio = qinblyFeedRatio(rawMediaRatio)
+    val tallCard = isMediaCard && feedRatio < 0.7f
+    val tallModifier = if (tallCard) Modifier.padding(horizontal = 19.dp).clip(RoundedCornerShape(16.dp)) else Modifier
     // Cartãozinho em volta de cada publicação com foto ou vídeo (só o fundo, sem contorno).
     val cardFill = if (QiblyTheme.dark) QiblyTheme.soft else QiblyTheme.card
     Surface(
@@ -6213,11 +6247,11 @@ private fun QinblyPostCard(
                 var dragDistance by remember(post.id) { mutableFloatStateOf(0f) }
                 var likeBurst by remember(post.id) { mutableIntStateOf(0) }
                 // O corte do quadro acompanha o rosto (a cabeça nunca fica de fora); a foto inteira abre ao tocar.
-                val faceAlignment = rememberQinblyFaceAlignment(shownPhoto, imageAspectRatio, 0.8f)
+                val faceAlignment = rememberQinblyFaceAlignment(shownPhoto, imageAspectRatio, feedRatio)
                 Box(
-                    modifier = Modifier.fillMaxWidth()
-                        // Foto de ponta a ponta da tela, vertical 4:5 (como no esboço).
-                        .aspectRatio(0.8f)
+                    modifier = Modifier.fillMaxWidth().then(tallModifier)
+                        // O quadro segue a proporção da foto (1:1, 4:5, 16:9, 9:16): preenche tudo, sem barras e sem zoom exagerado.
+                        .aspectRatio(feedRatio)
                         .background(Color.Black)
                 ) {
                     if (badge != null) Surface(
@@ -6228,10 +6262,6 @@ private fun QinblyPostCard(
                         Text(badge.orEmpty(), color = Color.White,
                             fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
-                    }
-                    if (android.os.Build.VERSION.SDK_INT >= 31) {
-                        // Foto inteira (sem cortar) com a própria foto desfocada preenchendo as laterais.
-                        AsyncImage(model = shownPhoto, contentDescription = null, modifier = Modifier.fillMaxSize().blur(32.dp).alpha(0.6f), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                     }
                     AsyncImage(
                         model = shownPhoto, contentDescription = "Foto ${photoIndex + 1} de ${demoGallery.size}",
@@ -6270,6 +6300,10 @@ private fun QinblyPostCard(
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
                     QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
+                    if (tallCard) {
+                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(180.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
+                        QinblyTallPostRail(post, prefs, onNotice, onComment, onShare, Modifier.align(Alignment.BottomEnd))
+                    }
                     // Foto com música: toca sozinha (sem som) quando está em foco; o botão liga o som, igual ao vídeo.
                     if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPhotoMusicSound(post.musicUrl, Modifier.matchParentSize())
                     if (demoGallery.size > 1) {
@@ -6289,7 +6323,7 @@ private fun QinblyPostCard(
 
             } else if (post.mediaUrl.isNotBlank() && post.mediaType == "video") {
                 // Na aba Explorar o vídeo é mais baixo (quadrado); nas outras abas continua 4:5.
-                Box(modifier = Modifier.fillMaxWidth().aspectRatio(0.8f).background(Color.Black)) {
+                Box(modifier = Modifier.fillMaxWidth().then(tallModifier).aspectRatio(feedRatio).background(Color.Black)) {
                     if (badge != null) Surface(
                         modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                         color = QinblyBrand.AccentDeep.copy(alpha = 0.92f),
@@ -6311,6 +6345,10 @@ private fun QinblyPostCard(
                     }) {
                         QiblyPublicationVideo(url = post.mediaUrl, modifier = Modifier.fillMaxSize(), fitPoster = smallVideo, square = true)
                         QinblyHeartBurst(videoBurst, Modifier.align(Alignment.Center))
+                    }
+                    if (tallCard) {
+                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(180.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
+                        QinblyTallPostRail(post, prefs, onNotice, onComment, onShare, Modifier.align(Alignment.BottomEnd))
                     }
                 }
             }
@@ -6414,7 +6452,7 @@ private fun QinblyPostCard(
                 }
             }
             if (!(post.mediaUrl.isNotBlank() && (post.mediaType == "image" || post.mediaType == "video")) && !(post.mediaType == "text" && post.caption.isNotBlank() && qinblyTextBgBrush(post.textBg) != null)) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
-            if (isMediaCard) {
+            if (isMediaCard && !tallCard) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalQinblyActionIconSize provides 28.dp,
                     LocalQinblyActionTextSize provides 15.sp,
