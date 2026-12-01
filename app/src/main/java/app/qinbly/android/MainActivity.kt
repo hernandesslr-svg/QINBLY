@@ -4702,6 +4702,32 @@ private object QinblyCache {
 }
 
 /**
+ * Histórico de atividade guardado neste aparelho, por conta: vídeos assistidos, curtidas e salvos.
+ * Cada linha é "id da publicação, tab, texto"; a mais nova fica no topo e não repete.
+ */
+internal object QinblyActivityLog {
+    private fun key(prefs: android.content.SharedPreferences, kind: String) = "qinbly_activity_" + kind + ":" + qinblyAccountKey(prefs)
+    fun list(prefs: android.content.SharedPreferences, kind: String): List<Pair<String, String>> =
+        (prefs.getString(key(prefs, kind), "") ?: "").split("\n").mapNotNull { line ->
+            val i = line.indexOf('\t')
+            if (i <= 0) null else line.substring(0, i) to line.substring(i + 1)
+        }
+    fun add(prefs: android.content.SharedPreferences, kind: String, id: String, text: String) {
+        if (id.isBlank()) return
+        val clean = text.replace('\n', ' ').replace('\t', ' ').trim().take(140)
+        val all = (listOf(id to clean) + list(prefs, kind).filterNot { it.first == id }).take(150)
+        prefs.edit().putString(key(prefs, kind), all.joinToString("\n") { it.first + "\t" + it.second }).apply()
+    }
+    fun remove(prefs: android.content.SharedPreferences, kind: String, id: String) {
+        val all = list(prefs, kind).filterNot { it.first == id }
+        prefs.edit().putString(key(prefs, kind), all.joinToString("\n") { it.first + "\t" + it.second }).apply()
+    }
+    fun clear(prefs: android.content.SharedPreferences, kind: String) { prefs.edit().putString(key(prefs, kind), "").apply() }
+    fun label(post: QinblyApi.PostSummary): String =
+        post.caption.trim().ifBlank { (if (post.mediaType.equals("video", true)) "Vídeo" else "Publicação") + " de @" + post.username.removePrefix("@") }
+}
+
+/**
  * Estado e regras únicos das ações. Curtir e seguir são otimistas (a tela muda na hora e volta atrás se o servidor falhar).
  * O estado de curtida é guardado como "o que eu fiz" por cima do que o servidor informou; assim a contagem nunca
  * conta duas vezes, mesmo depois de o feed ser recarregado.
@@ -4760,6 +4786,7 @@ private object QinblyEngagement {
             likeOverride[k] = next
             demoLiked = if (next) demoLiked + post.id else demoLiked - post.id
             prefs.edit().putStringSet(DEMO_LIKED_KEY, demoLiked).apply()
+            if (next) QinblyActivityLog.add(prefs, "likes", post.id, QinblyActivityLog.label(post)) else QinblyActivityLog.remove(prefs, "likes", post.id)
             return
         }
         val token = prefs.getString("token", null)
@@ -4772,7 +4799,11 @@ private object QinblyEngagement {
         Thread {
             try {
                 val serverLiked = QinblyApi.toggleLike(token, post.id)
-                mainHandler.post { likeOverride[k] = serverLiked; busyLikes.remove(k) }
+                mainHandler.post {
+                    likeOverride[k] = serverLiked; busyLikes.remove(k)
+                    // Guarda no histórico de atividade deste aparelho (aparece em Central de atividades > Curtidas).
+                    if (serverLiked) QinblyActivityLog.add(prefs, "likes", post.id, QinblyActivityLog.label(post)) else QinblyActivityLog.remove(prefs, "likes", post.id)
+                }
             } catch (e: Exception) {
                 mainHandler.post {
                     likeOverride[k] = wasLiked
@@ -4849,7 +4880,10 @@ private object QinblyEngagement {
 
     fun toggleSaved(prefs: android.content.SharedPreferences, post: QinblyApi.PostSummary, onNotice: (String) -> Unit) =
         toggleOnServer(prefs, post, "save", saveOverride, isSaved(post), SAVED_KEY, savedIds, { savedIds = it },
-            QinblyApi::toggleSave, { if (it) "Publicação salva." else "Publicação removida dos salvos." }, onNotice)
+            QinblyApi::toggleSave, {
+                if (it) QinblyActivityLog.add(prefs, "saved", post.id, QinblyActivityLog.label(post)) else QinblyActivityLog.remove(prefs, "saved", post.id)
+                if (it) "Publicação salva." else "Publicação removida dos salvos."
+            }, onNotice)
 
     fun toggleReposted(prefs: android.content.SharedPreferences, post: QinblyApi.PostSummary, onNotice: (String) -> Unit) =
         toggleOnServer(prefs, post, "repost", repostOverride, isReposted(post), REPOSTED_KEY, repostedIds, { repostedIds = it },
@@ -5427,6 +5461,11 @@ private fun QinblyVideoPager(
         Box(Modifier.fillMaxSize().background(Color.Black).onGloballyPositioned { boxRootY = it.positionInRoot().y; boxH = it.size.height.toFloat() }) {
             if (isVideo) {
                 if (pagerState.currentPage == page) {
+                    // Assistiu (ficou mais de 2 s neste vídeo): guarda no histórico de atividade deste aparelho.
+                    LaunchedEffect(post.id) {
+                        kotlinx.coroutines.delay(2000)
+                        if (post.id !in hiddenIds) QinblyActivityLog.add(prefs, "videos", post.id, QinblyActivityLog.label(post))
+                    }
                     if (post.id in hiddenIds) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Publicação ocultada", color = Color.White.copy(alpha = 0.7f)) }
                         LaunchedEffect(post.id) { if (page + 1 < posts.size) pagerState.animateScrollToPage(page + 1) }
@@ -17968,16 +18007,32 @@ private fun QinblyActivityCenter(prefs: android.content.SharedPreferences, onNot
                         val arr = org.json.JSONArray(QinblyApi.rest(token, "GET", "comments?user_id=eq.$me&select=id,post_id,body&order=created_at.desc&limit=60"))
                         (0 until arr.length()).map { val o = arr.getJSONObject(it); Triple(o.optString("id"), o.optString("body"), o.optString("post_id")) }
                     }
-                    "likes" -> if (token.isNullOrBlank()) emptyList() else {
-                        val arr = org.json.JSONArray(QinblyApi.rest(token, "GET", "post_likes?user_id=eq.$me&select=post_id&order=created_at.desc&limit=40"))
-                        (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optString("post_id").takeIf { id -> id.isNotBlank() } }.map { pid ->
-                            val cap = runCatching { QinblyApi.getPost(pid).caption }.getOrDefault("")
-                            Triple(pid, cap.ifBlank { "Publicação" }, pid)
-                        }
+                    // Vídeos, curtidas e salvos: o que este aparelho guardou (aparece na hora) mais o que o servidor tiver.
+                    "videos" -> QinblyActivityLog.list(prefs, "videos").map { Triple(it.first, it.second.ifBlank { "Vídeo" }, it.first) }
+                    "likes" -> {
+                        val local = QinblyActivityLog.list(prefs, "likes").map { Triple(it.first, it.second.ifBlank { "Publicação" }, it.first) }
+                        val server = if (token.isNullOrBlank() || me.isBlank()) emptyList() else runCatching {
+                            val arr = org.json.JSONArray(QinblyApi.rest(token, "GET", "post_likes?user_id=eq.$me&select=post_id&order=created_at.desc&limit=40"))
+                            (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optString("post_id").takeIf { id -> id.isNotBlank() } }
+                                .filter { id -> local.none { it.first == id } }.take(15).map { pid ->
+                                    val cap = runCatching { QinblyApi.getPost(pid).caption }.getOrDefault("")
+                                    Triple(pid, cap.ifBlank { "Publicação" }, pid)
+                                }
+                        }.getOrDefault(emptyList())
+                        local + server
                     }
-                    "saved" -> (prefs.getStringSet("saved_post_ids", emptySet()) ?: emptySet()).toList().take(40).map { pid ->
-                        val cap = runCatching { QinblyApi.getPost(pid).caption }.getOrDefault("")
-                        Triple(pid, cap.ifBlank { "Publicação" }, pid)
+                    "saved" -> {
+                        val local = QinblyActivityLog.list(prefs, "saved").map { Triple(it.first, it.second.ifBlank { "Publicação" }, it.first) }
+                        val demo = (prefs.getStringSet("saved_post_ids", emptySet()) ?: emptySet()).filter { id -> local.none { it.first == id } }.map { Triple(it, "Publicação", it) }
+                        val server = if (token.isNullOrBlank() || me.isBlank()) emptyList() else runCatching {
+                            val arr = org.json.JSONArray(QinblyApi.rest(token, "GET", "saved_posts?user_id=eq.$me&select=post_id&order=created_at.desc&limit=40"))
+                            (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optString("post_id").takeIf { id -> id.isNotBlank() } }
+                                .filter { id -> local.none { it.first == id } && demo.none { it.first == id } }.take(15).map { pid ->
+                                    val cap = runCatching { QinblyApi.getPost(pid).caption }.getOrDefault("")
+                                    Triple(pid, cap.ifBlank { "Publicação" }, pid)
+                                }
+                        }.getOrDefault(emptyList())
+                        local + demo + server
                     }
                     "searches" -> (prefs.getString(historyKey, "") ?: "").split("\n").filter { it.isNotBlank() }.map { Triple(it, it, "") }
                     else -> emptyList()
@@ -17991,13 +18046,15 @@ private fun QinblyActivityCenter(prefs: android.content.SharedPreferences, onNot
             Spacer(Modifier.width(8.dp))
             Text(when (page) { "videos" -> "Vídeos assistidos"; "comments" -> "Comentários"; "likes" -> "Curtidas"; "saved" -> "Publicações salvas"; else -> "Pesquisas" }, color = QiblyTheme.text, fontWeight = FontWeight.SemiBold)
         }
+        if (page == "videos" && items?.isNotEmpty() == true) {
+            Text("Limpar vídeos assistidos", color = QinblyBrand.Accent, modifier = Modifier.clickable { QinblyActivityLog.clear(prefs, "videos"); reload++; onNotice("Histórico de vídeos apagado.") }.padding(vertical = 8.dp))
+        }
         if (page == "searches" && items?.isNotEmpty() == true) {
             Text("Limpar pesquisas", color = QinblyBrand.Accent, modifier = Modifier.clickable { prefs.edit().putString(historyKey, "").apply(); reload++; onNotice("Pesquisas apagadas.") }.padding(vertical = 8.dp))
         }
         val shown = items
-        if (page == "videos") Text("Os vídeos que você assistir a partir de agora aparecem aqui.", color = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.padding(vertical = 10.dp))
-        else if (shown == null) Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = QinblyBrand.Accent) }
-        else if (shown.isEmpty()) Text("Nada por aqui ainda.", color = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.padding(vertical = 10.dp))
+        if (shown == null) Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = QinblyBrand.Accent) }
+        else if (shown.isEmpty()) Text(if (page == "videos") "Os vídeos que você assistir aparecem aqui." else "Nada por aqui ainda.", color = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.padding(vertical = 10.dp))
         else shown.forEach { (id, text, postId) ->
             Row(Modifier.fillMaxWidth().clickable(enabled = postId.isNotBlank()) { QinblyDeepLink.postId = postId }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(text, color = QiblyTheme.text, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
