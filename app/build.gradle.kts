@@ -41,7 +41,13 @@ android {
     buildFeatures { compose = true; buildConfig = true }
 
     buildTypes {
-        getByName("release") { signingConfig = signingConfigs.getByName("release") }
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            // R8: tira o código que não é usado e otimiza o resto. O app abre e rola mais rápido e o APK fica menor.
+            isMinifyEnabled = true
+            isShrinkResources = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
 
     packaging {

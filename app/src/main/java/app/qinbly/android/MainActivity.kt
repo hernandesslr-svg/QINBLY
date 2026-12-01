@@ -3246,10 +3246,10 @@ private fun QinblyConnectionsScreen(
         }
     }
     // Roda uma ação no servidor; a mensagem de volta vem do próprio bloco.
-    fun runApi(block: () -> String, after: () -> Unit = {}) {
+    fun runApi(block: () -> String, after: () -> Unit = {}, onFail: () -> Unit = {}) {
         Thread {
             try { val msg = block(); main.post { after(); if (msg.isNotBlank()) onNotice(msg) } }
-            catch (e: Exception) { main.post { onNotice(e.message ?: "Não foi possível concluir.") } }
+            catch (e: Exception) { main.post { onFail(); onNotice(e.message ?: "Não foi possível concluir.") } }
         }.start()
     }
     fun dropPerson(userId: String, username: String) {
@@ -3381,8 +3381,12 @@ private fun QinblyConnectionsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirm = null
-                    if (action == "remove") runApi({ QinblyApi.removeFollower(token, id); "Seguidor removido." }) { dropPerson(id, user) }
-                    else runApi({ if (QinblyApi.toggleBlock(token, id)) "Usuário bloqueado." else "Usuário desbloqueado." }) { dropPerson(id, user) }
+                    // Some da lista na hora (sem esperar a internet); se o servidor recusar, a pessoa volta para a lista.
+                    val backF = followers; val backG = following; val backL = likes
+                    dropPerson(id, user)
+                    val restore = { followers = backF; following = backG; likes = backL }
+                    if (action == "remove") runApi({ QinblyApi.removeFollower(token, id); "Seguidor removido." }, onFail = restore)
+                    else runApi({ if (QinblyApi.toggleBlock(token, id)) "Usuário bloqueado." else "Usuário desbloqueado." }, onFail = restore)
                 }) { Text(if (action == "remove") "Remover" else "Bloquear", color = Color(0xFFFF5A5F)) }
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar") } }
