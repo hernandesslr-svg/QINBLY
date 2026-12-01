@@ -317,10 +317,13 @@ private fun LivePostTime(createdAt: String, color: androidx.compose.ui.graphics.
 /** Guarda a proporção de cada foto já carregada: ao voltar para um post, a altura já está certa e a lista não pula. */
 private object QinblyImageRatioCache { val map = java.util.concurrent.ConcurrentHashMap<String, Float>() }
 
+/** Ícone de enviar do Início (esboço aprovado): três bolinhas ligadas por tracinhos, contorno fino (grade 24x24). */
+private const val QINBLY_SHARE_NODES_PATH = "M20.7 5.5a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0zM8.7 12a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0zM20.7 18.5a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0zM8.4 10.7l7.2-3.9M8.4 13.3l7.2 3.9"
+
 /** Proporção do quadro da publicação no Início: segue a mídia (quadrado, retrato 4:5, paisagem 16:9, vídeo vertical 9:16), sem barras. */
 private fun qinblyFeedRatio(raw: Float): Float {
-    val r = raw.coerceIn(9f / 16f, 16f / 9f)
-    for (std in floatArrayOf(1f, 0.8f, 16f / 9f, 9f / 16f)) if (kotlin.math.abs(r - std) / std < 0.04f) return std
+    val r = raw.coerceIn(0.68f, 16f / 9f)
+    for (std in floatArrayOf(1f, 0.8f, 16f / 9f)) if (kotlin.math.abs(r - std) / std < 0.04f) return std
     return r
 }
 
@@ -5101,7 +5104,7 @@ private fun QinblyShareButton(onClick: () -> Unit, tone: QinblyTone, vertical: B
     val onVideo = tone == QinblyTone.Overlay && vertical
     QinblyActionButton("Enviar publicação", onClick, tone, vertical, if (onVideo) "Enviar" else null) {
         if (onVideo) QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 0.95f)
-        else if (tone == QinblyTone.Feed && !vertical) QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 0.95f, outline = true)
+        else if (tone == QinblyTone.Feed && !vertical) QinblyThinIcon(QINBLY_SHARE_NODES_PATH, tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current)
         else RoundedPaperPlaneIcon(tint = qinblyIconTint(tone))
     }
 }
@@ -5183,12 +5186,11 @@ private fun QinblyPostActionBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Curtir, comentar, republicar e enviar juntos à esquerda (espaço médio); só o salvar na ponta direita.
+            // Como no esboço: curtir e comentar à esquerda; enviar e salvar na ponta direita (repostar fica no menu da publicação).
             QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, tone, false)
             QinblyCommentButton(post.comments, onComment, tone, false)
-            QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, tone, false)
-            QinblyShareButton(onShare, tone, false)
             Spacer(Modifier.weight(1f))
+            QinblyShareButton(onShare, tone, false)
             QinblySaveButton(QinblyEngagement.isSaved(post), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }, tone, false)
         }
         }
@@ -6156,8 +6158,6 @@ private fun QinblyPostCard(
         }
     }
     val feedRatio = qinblyFeedRatio(rawMediaRatio)
-    val tallCard = isMediaCard && feedRatio < 0.7f
-    val tallModifier = if (tallCard) Modifier.padding(horizontal = 19.dp).clip(RoundedCornerShape(16.dp)) else Modifier
     // Cartãozinho em volta de cada publicação com foto ou vídeo (só o fundo, sem contorno).
     val cardFill = if (QiblyTheme.dark) QiblyTheme.soft else QiblyTheme.card
     Surface(
@@ -6235,7 +6235,7 @@ private fun QinblyPostCard(
                 // O corte do quadro acompanha o rosto (a cabeça nunca fica de fora); a foto inteira abre ao tocar.
                 val faceAlignment = rememberQinblyFaceAlignment(shownPhoto, imageAspectRatio, feedRatio)
                 Box(
-                    modifier = Modifier.fillMaxWidth().then(tallModifier)
+                    modifier = Modifier.fillMaxWidth()
                         // O quadro segue a proporção da foto (1:1, 4:5, 16:9, 9:16): preenche tudo, sem barras e sem zoom exagerado.
                         .aspectRatio(feedRatio)
                         .background(Color.Black)
@@ -6305,7 +6305,7 @@ private fun QinblyPostCard(
 
             } else if (post.mediaUrl.isNotBlank() && post.mediaType == "video") {
                 // Na aba Explorar o vídeo é mais baixo (quadrado); nas outras abas continua 4:5.
-                Box(modifier = Modifier.fillMaxWidth().then(tallModifier).aspectRatio(feedRatio).background(Color.Black)) {
+                Box(modifier = Modifier.fillMaxWidth().aspectRatio(feedRatio).background(Color.Black)) {
                     if (badge != null) Surface(
                         modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                         color = QinblyBrand.AccentDeep.copy(alpha = 0.92f),
@@ -6439,9 +6439,8 @@ private fun QinblyPostCard(
                     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                         QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, QinblyTone.Feed, false)
                         QinblyCommentButton(post.comments, { onComment(post) }, QinblyTone.Feed, false)
-                        QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, QinblyTone.Feed, false)
-                        QinblyShareButton({ onShare(post) }, QinblyTone.Feed, false)
                         Spacer(Modifier.weight(1f))
+                        QinblyShareButton({ onShare(post) }, QinblyTone.Feed, false)
                         QinblySaveButton(QinblyEngagement.isSaved(post), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }, QinblyTone.Feed, false)
                     }
                 }
