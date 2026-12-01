@@ -8703,7 +8703,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                         onRefresh = { refreshKey++ },
                         smallVideo = selectedFeedTab == "Descobrir"
                     )
-                    if (selectedFeedTab == "Descobrir" && index == 2 && suggestedVideos.size >= 3) QinblySuggestedVideos(suggestedVideos) { openPostMedia(it) }
+                    if (selectedFeedTab == "Descobrir" && index == 1 && suggestedVideos.size >= 3) QinblySuggestedVideos(suggestedVideos) { openPostMedia(it) }
                     }
                 }
             }
