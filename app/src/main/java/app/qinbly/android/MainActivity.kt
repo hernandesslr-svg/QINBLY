@@ -3564,14 +3564,16 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
     LaunchedEffect(results) {
         val top = results.take(12)
         if (top.isEmpty()) { userPosts = emptyMap(); userStats = emptyMap(); return@LaunchedEffect }
-        val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            top.map { u ->
-                async {
-                    val all = try { QinblyApi.topPosts(u.username, "likes").map { it.first } } catch (_: Exception) { emptyList() }
-                    val followers = try { QinblyApi.getPublicProfile(u.username, null).let { r -> (r.optJSONObject("user") ?: r).optInt("followers") } } catch (_: Exception) { 0 }
-                    u.username.lowercase() to ((all.filter { it.mediaUrl.isNotBlank() }.take(8)) to (followers to all.sumOf { it.likes }))
-                }
-            }.awaitAll().toMap()
+        val loaded: Map<String, Pair<List<QinblyApi.PostSummary>, Pair<Int, Int>>> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            kotlinx.coroutines.coroutineScope {
+                top.map { u ->
+                    kotlinx.coroutines.async {
+                        val all = try { QinblyApi.topPosts(u.username, "likes").map { it.first } } catch (_: Exception) { emptyList() }
+                        val followers = try { QinblyApi.getPublicProfile(u.username, null).let { r -> (r.optJSONObject("user") ?: r).optInt("followers") } } catch (_: Exception) { 0 }
+                        u.username.lowercase() to ((all.filter { it.mediaUrl.isNotBlank() }.take(8)) to (followers to all.sumOf { it.likes }))
+                    }
+                }.map { it.await() }.toMap()
+            }
         }
         userPosts = loaded.mapValues { it.value.first }
         userStats = loaded.mapValues { it.value.second }
