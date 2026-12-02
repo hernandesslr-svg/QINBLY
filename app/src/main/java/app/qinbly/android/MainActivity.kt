@@ -7128,9 +7128,9 @@ private fun QiblyShareDialog(
                 Box(Modifier.padding(top = 10.dp, bottom = 12.dp).fillMaxWidth().height(1.dp).background(QiblyTheme.border))
                 Text("Compartilhar em", modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = QiblyTheme.secondary)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    QinblyShareApp("Adicionar ao story", qinblyAccentBrush(), { shareToStory() }) { Icon(Icons.Default.Add, null, tint = Color.White, modifier = Modifier.size(28.dp)) }
-                    QinblyShareApp("WhatsApp", androidx.compose.ui.graphics.SolidColor(Color(0xFF25D366)), { shareToApp("com.whatsapp") }) { Icon(Icons.Default.ChatBubbleOutline, null, tint = Color.White, modifier = Modifier.size(27.dp)) }
-                    QinblyShareApp("Instagram", Brush.linearGradient(listOf(Color(0xFFF5B301), Color(0xFFE5484D), Color(0xFF9A64F5))), { shareToApp("com.instagram.android") }) { Icon(Icons.Default.PhotoCamera, null, tint = Color.White, modifier = Modifier.size(27.dp)) }
+                    QinblyShareApp("Adicionar ao story", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), { shareToStory() }) { Icon(Icons.Default.Add, null, tint = QiblyTheme.text, modifier = Modifier.size(28.dp)) }
+                    val savedNow = QinblyEngagement.isSaved(post)
+                    QinblyShareApp(if (savedNow) "Salvo" else "Salvar", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }) { Icon(if (savedNow) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, null, tint = if (savedNow) Color(0xFFF5B301) else QiblyTheme.text, modifier = Modifier.size(27.dp)) }
                     QinblyShareApp("Copiar link", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), {
                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Publicação ${QinblyBrand.Name}", shareLink))
