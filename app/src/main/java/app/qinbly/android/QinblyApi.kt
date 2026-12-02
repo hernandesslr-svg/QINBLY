@@ -981,6 +981,27 @@ object QinblyApi {
 
     private fun getStoryTrayBase(token: String): List<TrayEntry> {
         val arr = request("GET", "/api/stories", null, token).optJSONArray("tray") ?: return emptyList()
+        applicationContext?.let { cacheStoryTray(it, token, arr) }
+        return parseTray(arr)
+    }
+
+    /** Faixa de stories guardada no aparelho (por conta): ao abrir o app ela aparece na hora, antes da internet responder. */
+    fun getCachedStoryTray(context: Context, token: String?): List<TrayEntry> {
+        return try {
+            val id = userIdFromToken(token) ?: return emptyList()
+            val raw = context.getSharedPreferences("qbly_local_cache", Context.MODE_PRIVATE).getString("story_tray_v1:$id", null) ?: return emptyList()
+            parseTray(org.json.JSONArray(raw))
+        } catch (_: Exception) { emptyList() }
+    }
+
+    private fun cacheStoryTray(context: Context, token: String, arr: org.json.JSONArray) {
+        try {
+            val id = userIdFromToken(token) ?: return
+            context.getSharedPreferences("qbly_local_cache", Context.MODE_PRIVATE).edit().putString("story_tray_v1:$id", arr.toString()).apply()
+        } catch (_: Exception) { }
+    }
+
+    private fun parseTray(arr: org.json.JSONArray): List<TrayEntry> {
         return (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
             val items = o.optJSONArray("stories")?.let { a ->

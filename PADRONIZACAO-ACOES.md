@@ -1331,3 +1331,10 @@ Pedido: tirar tudo de live do app. Removidos: `Live.kt`, `LiveUi.kt`, `LiveComme
 - Músicas dentro do app (`assets/music`, 11 MB): o recurso está desligado (`QINBLY_MUSIC_ENABLED = false`). O código fica, mas sem os arquivos; para religar, é preciso devolver os mp3 (lista em `MUSICAS-LIVRES.md`).
 - Ícones soltos e arquivos de recurso sem referência (`ic_qinbly_mark`, `share_paths`, PNGs antigos do ícone, que o Android 8+ não usa).
 - `SharedMedia.kt` e cerca de 900 linhas de funções e telas que nenhum outro ponto chamava (mural de avisos, cartões e rodapés antigos de perfil, etc.).
+
+## Velocidade de abertura, fotos e vídeos (segunda rodada)
+- Faixa de stories guardada no aparelho (por conta): ao abrir o app ela aparece na hora e só atualiza por trás.
+- `qinblyWarmFeedImages`: depois de carregar o feed (e ao abrir com o feed salvo), baixa de antemão as fotos das 10 primeiras publicações, os rostos de quem postou (mesma chave de cache das telas) e o quadro de abertura dos 4 primeiros vídeos; o começo dos 3 primeiros vídeos também é adiantado.
+- Foto, rosto e quadro de vídeo usam `placeholderMemoryCacheKey`: se a imagem já estava na memória, ela aparece no lugar na hora, sem ficar vazio e piscar ao rolar ou trocar de tela.
+- Cache de imagens em memória de 25% para 33% da RAM.
+- Vídeos: o começo adiantado passou de 1,2 MB para 2,5 MB e o pager adianta os 3 próximos (antes 2).

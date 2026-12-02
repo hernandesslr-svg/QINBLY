@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
 @androidx.annotation.OptIn(UnstableApi::class)
 internal object QinblyVideoCache {
     private const val MAX_BYTES = 512L * 1024 * 1024
-    private const val PREFETCH_BYTES = 1_200_000L
+    private const val PREFETCH_BYTES = 2_500_000L
     private var cache: SimpleCache? = null
     private val prefetching = java.util.Collections.synchronizedSet(HashSet<String>())
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "qinbly-video-prefetch").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }

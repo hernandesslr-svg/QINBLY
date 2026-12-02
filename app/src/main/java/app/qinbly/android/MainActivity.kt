@@ -516,14 +516,14 @@ class MainActivity : ComponentActivity() {
         QinblyNotifyWorker.schedule(applicationContext)
         // Janela clara desde o primeiro quadro: qualquer vão entre telas mostra a cor do app, não preto.
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(QiblyTheme.background.toArgb()))
-        // Imagens: cache em memória (25% da RAM disponível) e em disco (256 MB); reabrir telas não baixa de novo.
+        // Imagens: cache em memória (33% da RAM disponível) e em disco (256 MB); reabrir telas não baixa de novo.
         coil.Coil.setImageLoader(
             coil.ImageLoader.Builder(this)
                 .crossfade(120)
                 .respectCacheHeaders(false)
                 // Fotos vindas da internet vinham "deitadas" (o giro do EXIF só era aplicado em arquivos locais): agora sempre respeita o EXIF.
                 .components { add(coil.decode.BitmapFactoryDecoder.Factory(exifOrientationPolicy = coil.decode.ExifOrientationPolicy.RESPECT_ALL)) }
-                .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(0.25).build() }
+                .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(0.33).build() }
                 .diskCache { coil.disk.DiskCache.Builder().directory(cacheDir.resolve("qinbly_images")).maxSizeBytes(256L * 1024 * 1024).build() }
                 .build()
         )
@@ -4132,6 +4132,7 @@ private fun QinblyVideoPoster(url: String, modifier: Modifier = Modifier, conten
             .videoFrameMillis(500)
             .memoryCacheKey("poster:$url")
             .diskCacheKey("poster:$url")
+            .placeholderMemoryCacheKey("poster:$url")
             .crossfade(true)
             .build()
     }
@@ -5379,7 +5380,7 @@ private fun QinblyVideoPager(
     // Adianta o começo dos próximos vídeos (em segundo plano) para abrirem sem espera ao rolar.
     val prefetchContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(pagerState.currentPage, posts.size) {
-        for (k in 1..2) {
+        for (k in 1..3) {
             val next = posts.getOrNull(pagerState.currentPage + k) ?: break
             if (next.mediaType.equals("video", ignoreCase = true)) QinblyVideoCache.prefetch(prefetchContext, next.mediaUrl)
         }
@@ -6194,7 +6195,11 @@ private fun QinblyPostCard(
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
                     }
                     AsyncImage(
-                        model = shownPhoto, contentDescription = "Foto ${photoIndex + 1} de ${demoGallery.size}",
+                        model = remember(shownPhoto) {
+                            coil.request.ImageRequest.Builder(context).data(shownPhoto)
+                                .memoryCacheKey("feedimg:$shownPhoto").diskCacheKey("feedimg:$shownPhoto").placeholderMemoryCacheKey("feedimg:$shownPhoto").build()
+                        },
+                        contentDescription = "Foto ${photoIndex + 1} de ${demoGallery.size}",
                         onSuccess = { result ->
                             val drawable = result.result.drawable
                             if (drawable.intrinsicWidth > 0 && drawable.intrinsicHeight > 0) {
@@ -7715,6 +7720,8 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
     // Como o Instagram: o feed é buscado ao entrar no app, ao voltar depois de um tempo e ao puxar para atualizar. Nunca fica consultando enquanto a pessoa usa.
     // Se a pessoa já começou a rolar quando o feed novo chega, ele não troca a tela por cima (fica guardado para a próxima vez).
     val loadGate = remember { booleanArrayOf(true) }
+    // Ao abrir o app já com o feed salvo, adianta fotos, rostos e começo dos vídeos em segundo plano (antes mesmo da rede responder).
+    LaunchedEffect(Unit) { val start = posts; if (start.isNotEmpty()) Thread { qinblyWarmFeedImages(context, start) }.start() }
     LaunchedEffect(refreshKey, silentKey, photoRefreshKey) {
         val force = refreshingFeed || photoRefreshKey != firstPhotoKey
         val isFirst = loadGate[0]; loadGate[0] = false
@@ -7725,6 +7732,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 val loaded = QinblyApi.getPosts(prefs.getString("token", null))
                 QinblyCache.feed = loaded
                 QinblyCache.feedAt = System.currentTimeMillis()
+                qinblyWarmFeedImages(context, loaded)
                 if (!prefs.getString("token", null).isNullOrBlank()) android.os.Handler(android.os.Looper.getMainLooper()).post { QinblyEngagement.learnFromPosts(prefs, loaded) }
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
                     val atTop = feedListState.firstVisibleItemIndex == 0 && feedListState.firstVisibleItemScrollOffset < 60
@@ -11173,6 +11181,35 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
 
 private val qiblyAvatarRefreshVersion = androidx.compose.runtime.mutableIntStateOf(0)
 
+/** Baixa e guarda de antemão o que as primeiras publicações vão mostrar (foto, rosto de quem postou, quadro do vídeo), com as mesmas chaves das telas: ao chegar, tudo já está pronto. */
+internal fun qinblyWarmFeedImages(context: android.content.Context, posts: List<QinblyApi.PostSummary>) {
+    try {
+        val app = context.applicationContext
+        val loader = coil.Coil.imageLoader(app)
+        var videos = 0
+        posts.take(10).forEach { p ->
+            val mediaUrl = p.mediaUrls.firstOrNull().orEmpty().ifBlank { p.mediaUrl }
+            if (p.mediaType == "image" && mediaUrl.startsWith("http")) {
+                loader.enqueue(coil.request.ImageRequest.Builder(app).data(mediaUrl).memoryCacheKey("feedimg:$mediaUrl").diskCacheKey("feedimg:$mediaUrl").build())
+            } else if (p.mediaType.equals("video", ignoreCase = true) && p.mediaUrl.startsWith("http") && videos < 4) {
+                videos++
+                loader.enqueue(coil.request.ImageRequest.Builder(app).data(p.mediaUrl)
+                    .decoderFactory(coil.decode.VideoFrameDecoder.Factory()).videoFrameMillis(500)
+                    .memoryCacheKey("poster:${p.mediaUrl}").diskCacheKey("poster:${p.mediaUrl}").build())
+                if (videos <= 3) QinblyVideoCache.prefetch(app, p.mediaUrl)
+            }
+            listOf(p.username to p.avatarUrl, p.repostedByUsername to p.repostedByAvatar).forEach { (name, fallback) ->
+                if (name.isBlank()) return@forEach
+                val url = QinblyAvatarCache.url(name.removePrefix("@").trim().lowercase()) ?: fallback
+                if (url.startsWith("http")) {
+                    val k = "avatar:$name:${qiblyAvatarRefreshVersion.intValue}:$url"
+                    loader.enqueue(coil.request.ImageRequest.Builder(app).data(url).memoryCacheKey(k).diskCacheKey(k).build())
+                }
+            }
+        }
+    } catch (_: Exception) { }
+}
+
 /**
  * Cache único de fotos de perfil, usado por TODAS as telas (feed, listas, busca, comentários, mensagens).
  * Fica em memória (reativo: todas as fotos atualizam juntas) e no aparelho (já abre com a foto certa ao reabrir o app).
@@ -11355,7 +11392,7 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
     // Começa com a última faixa guardada (não vazia): ao voltar de rolar a tela os stories não somem nem esperam a internet.
-    var storyTray by remember { mutableStateOf(QinblyStoryRings.trayCache) }
+    var storyTray by remember { mutableStateOf(QinblyStoryRings.trayCache.ifEmpty { QinblyApi.getCachedStoryTray(context, prefs.getString("token", null)) }) }
     var storyRefresh by remember { mutableIntStateOf(0) }
     var showStoryMenu by remember { mutableStateOf(false) }
     var viewingStory by remember { mutableStateOf<QinblyApi.TrayEntry?>(null) }
@@ -11521,7 +11558,7 @@ internal fun QiblyAccountAvatar(username: String, fallbackUrl: String, diameter:
     }, contentAlignment = Alignment.Center) {
         if (ringOn) Box(Modifier.size(diameter).border(2.dp, if (ringUnseen && QinblyStoryRings.entries[key]?.favorite == true) androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing) else if (ringUnseen) QinblyBrand.RingBrush else androidx.compose.ui.graphics.SolidColor(Color(0xFF4A4066)), CircleShape))
         Box(Modifier.size(if (ringOn) diameter - 8.dp else diameter).clip(CircleShape).background(QiblyTheme.card)) {
-            if (resolvedUrl.isNotBlank()) AsyncImage(model = coil.request.ImageRequest.Builder(avatarContext).data(resolvedUrl).memoryCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").diskCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").build(), contentDescription = "Foto de @$username", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (resolvedUrl.isNotBlank()) AsyncImage(model = coil.request.ImageRequest.Builder(avatarContext).data(resolvedUrl).memoryCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").diskCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").placeholderMemoryCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").build(), contentDescription = "Foto de @$username", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else QinblyInitialAvatar(displayName.ifBlank { username }, username)
         }
     }
