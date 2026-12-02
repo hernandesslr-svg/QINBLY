@@ -377,7 +377,7 @@ private val Muted: Color get() = if (QiblyTheme.dark) Color(0xFFF2F4F8) else Col
 
 @androidx.compose.runtime.Composable
 private fun RepostVerifiedIcon(verified: Boolean, tint: Color = Color.White) {
-    // Repostar: duas setas em círculo (redondinho), grade 24x24, contorno arredondado.
+    // Repostar: duas setas em pé, num quadradinho de cantos pouco arredondados (grade 24x24, contorno arredondado).
     // Ao tocar, as setas dão uma volta inteira e o "verificado" aparece (ou some) dentro delas, na mesma cor.
     val spin = remember { androidx.compose.animation.core.Animatable(360f) }
     var firstFrame by remember { mutableStateOf(true) }
@@ -397,7 +397,7 @@ private fun RepostVerifiedIcon(verified: Boolean, tint: Color = Color.White) {
             join = androidx.compose.ui.graphics.StrokeJoin.Round
         )
         val arrows = androidx.compose.ui.graphics.vector.PathParser()
-            .parsePathString("M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4")
+            .parsePathString("M15 15l3 3 3-3M18 18V7.5A1.5 1.5 0 0 0 16.5 6H12M9 9L6 6 3 9M6 6v10.5A1.5 1.5 0 0 0 7.5 18H12")
             .toPath()
         withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
             drawPath(arrows, tint, style = stroke)
@@ -5123,7 +5123,7 @@ private fun QinblyShareButton(onClick: () -> Unit, tone: QinblyTone, vertical: B
     val onVideo = tone == QinblyTone.Overlay && vertical
     QinblyActionButton("Enviar publicação", onClick, tone, vertical, if (onVideo) "Enviar" else null) {
         if (onVideo) QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 0.95f)
-        else if (tone == QinblyTone.Feed && !vertical) QinblyThinIcon(QINBLY_SHARE_NODES_PATH, tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current)
+        else if (tone == QinblyTone.Feed && !vertical) QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 0.95f)
         else RoundedPaperPlaneIcon(tint = qinblyIconTint(tone))
     }
 }
@@ -5205,9 +5205,10 @@ private fun QinblyPostActionBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Como no esboço: curtir e comentar à esquerda; enviar e salvar na ponta direita (repostar fica no menu da publicação).
+            // Como no esboço: curtir, comentar e repostar à esquerda; enviar e salvar na ponta direita.
             QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, tone, false)
             QinblyCommentButton(post.comments, onComment, tone, false)
+            if (showRepost) QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, tone, false)
             Spacer(Modifier.weight(1f))
             QinblyShareButton(onShare, tone, false)
             QinblySaveButton(QinblyEngagement.isSaved(post), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }, tone, false)
@@ -6244,11 +6245,6 @@ private fun QinblyPostCard(
                 if (isMediaCard) QinblyPostMenu(post, prefs, onNotice, onPostsTransform, tint = RemoteAppearance.feedTextColor, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
                 else QinblyPostMenu(post, prefs, onNotice, onPostsTransform, tint = null, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true })
             }
-            // Legenda e pessoas marcadas ficam em cima da foto/vídeo.
-            if (isMediaCard && post.caption.isNotBlank()) {
-                QinblyFeedCaption(post.caption, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp))
-            }
-            if (isMediaCard) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
             if (post.mediaUrl.isNotBlank() && post.mediaType == "image") {
                 val demoGallery = remember(post.id) {
                     when (post.id) {
@@ -6476,6 +6472,11 @@ private fun QinblyPostCard(
                 }
             }
             if (!(post.mediaUrl.isNotBlank() && (post.mediaType == "image" || post.mediaType == "video")) && !(post.mediaType == "text" && post.caption.isNotBlank() && qinblyTextBgBrush(post.textBg) != null)) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
+            // Legenda e pessoas marcadas ficam logo embaixo da foto/vídeo, antes dos botões.
+            if (isMediaCard && post.caption.isNotBlank()) {
+                QinblyFeedCaption(post.caption, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 2.dp))
+            }
+            if (isMediaCard) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
             if (isMediaCard) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalQinblyActionIconSize provides 28.dp,
@@ -6485,6 +6486,7 @@ private fun QinblyPostCard(
                     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                         QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, QinblyTone.Feed, false)
                         QinblyCommentButton(post.comments, { onComment(post) }, QinblyTone.Feed, false)
+                        QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, QinblyTone.Feed, false)
                         Spacer(Modifier.weight(1f))
                         QinblyShareButton({ onShare(post) }, QinblyTone.Feed, false)
                         QinblySaveButton(QinblyEngagement.isSaved(post), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }, QinblyTone.Feed, false)

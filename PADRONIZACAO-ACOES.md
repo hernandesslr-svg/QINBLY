@@ -1318,3 +1318,9 @@ Pedido: tirar tudo de live do app. Removidos: `Live.kt`, `LiveUi.kt`, `LiveComme
   estilos próprios do usuário). Os tamanhos não mudaram.
 - Azul só em três lugares: `QinblyBrand.Link` (@menções e links, na legenda, comentários, bio, pessoas marcadas e enquanto digita) e
   `QinblyBrand.Notify` (contadores). #hashtags ficam neutras, em negrito leve. O selo de verificado continua azul.
+
+## Cartão do Início (esboço "outra versão")
+- A legenda e as pessoas marcadas ficam logo embaixo da foto/vídeo, antes dos botões.
+- Botões do cartão: curtir, comentar, repostar (à esquerda) e enviar, salvar (à direita). Vale para fotos, vídeos e textos.
+- Enviar usa a setinha curta e gorda (`QinblyShareArrowIcon`); repostar usa o ícone em pé, mais quadrado e mais baixo (`RepostVerifiedIcon`, em todo o app).
+- Fora do que foi pedido: a linha "Curtido por…" não entrou, porque o servidor ainda não manda quem curtiu.
