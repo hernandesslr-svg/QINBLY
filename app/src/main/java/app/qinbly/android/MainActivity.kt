@@ -7138,7 +7138,7 @@ private fun QiblyShareDialog(
                         else {
                             urls.forEachIndexed { i, u -> qinblySaveMediaToDevice(context, u, isVid) { msg -> if (i == 0) onNotice(msg) } }
                         }
-                    }) { Icon(Icons.Default.Download, null, tint = QiblyTheme.text, modifier = Modifier.size(27.dp)) }
+                    }) { Icon(Icons.Default.FileDownload, null, tint = QiblyTheme.text, modifier = Modifier.size(27.dp)) }
                     QinblyShareApp("Copiar link", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), {
                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Publicação ${QinblyBrand.Name}", shareLink))
