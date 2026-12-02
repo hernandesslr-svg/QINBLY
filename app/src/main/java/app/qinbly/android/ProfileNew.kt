@@ -188,7 +188,7 @@ internal fun QinblyProfileBioLeft(text: String, placeholder: String = "") {
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
         fontSize = 14.sp,
         textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-        linkColor = QinblyBrand.Accent
+        linkColor = QinblyBrand.Link
     )
 }
 

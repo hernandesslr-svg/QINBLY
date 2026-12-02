@@ -351,7 +351,9 @@ internal object QinblyBrand {
     val TextAccent: Color get() = if (QiblyTheme.dark) Color.White else Color(0xFF0B0B0C)
     /** Ícone da aba/botão selecionado. */
     val SelectedIcon: Color get() = if (QiblyTheme.dark) Color.White else Color(0xFF111111)
-    val Mention: Color get() = if (QiblyTheme.dark) Color(0xFFF2F2F2) else Color(0xFF111111)
+    /** Azul só para @menções e links (o resto do app é preto e branco). */
+    val Link: Color get() = if (QiblyTheme.dark) Color(0xFF4A90F7) else Color(0xFF1F63D8)
+    val Mention: Color get() = Link
     val AccentLine: Color get() = if (QiblyTheme.dark) Color(0xFF292929) else Color(0xFFE5E5E5)
     val AccentSoft: Color get() = if (QiblyTheme.dark) Color(0xFF171717) else Color(0xFFF5F5F5)
     val Highlight = Color(0xFFFFB020)
@@ -939,12 +941,17 @@ private object QinblyHashtagStore {
     fun clear(context: android.content.Context) { prefs(context).edit().clear().apply() }
 }
 
-/** Pinta #hashtags e @menções de azul enquanto a pessoa digita (campos de texto do app). */
+/** Pinta @menções e links de azul (e #hashtags em negrito neutro) enquanto a pessoa digita (campos de texto do app). */
 private val QinblyTagTransformation = androidx.compose.ui.text.input.VisualTransformation { t ->
     val styled = androidx.compose.ui.text.buildAnnotatedString {
         append(t.text)
-        for (m in Regex("[#@][\\p{L}\\p{N}_.]{1,30}").findAll(t.text)) {
-            addStyle(androidx.compose.ui.text.SpanStyle(brush = qinblyAccentFgBrush(), fontWeight = FontWeight.Medium), m.range.first, m.range.last + 1)
+        for (m in Regex("(?:https?://|www\\.)[^\\s]+|[#@][\\p{L}\\p{N}_.]{1,30}").findAll(t.text)) {
+            val blue = !m.value.startsWith("#")
+            addStyle(
+                if (blue) androidx.compose.ui.text.SpanStyle(color = QinblyBrand.Link, fontWeight = FontWeight.Medium)
+                else androidx.compose.ui.text.SpanStyle(brush = qinblyAccentFgBrush(), fontWeight = FontWeight.SemiBold),
+                m.range.first, m.range.last + 1
+            )
         }
     }
     androidx.compose.ui.text.input.TransformedText(styled, androidx.compose.ui.text.input.OffsetMapping.Identity)
@@ -1127,20 +1134,22 @@ private fun QinblyCollapsibleText(
     var cutAt by remember(text) { mutableIntStateOf(-1) }
     val muted = moreColor ?: RemoteAppearance.feedSecondaryTextColor.copy(alpha = 0.5f)
     val link = QinblyBrand.Mention
+    val urlContext = androidx.compose.ui.platform.LocalContext.current
     val collapsed = !expanded && cutAt >= 0 && cutAt < text.length
     val annotated = remember(text, expanded, cutAt, color, link, muted) {
         androidx.compose.ui.text.buildAnnotatedString {
             val shown = if (collapsed) text.substring(0, cutAt).trimEnd() else text
-            val rx = Regex("([#@])([\\p{L}\\p{N}_.]{2,30})")
+            val rx = Regex("(?:https?://|www\\.)[^\\s]+|([#@])([\\p{L}\\p{N}_.]{2,30})")
             var last = 0
             for (match in rx.findAll(shown)) {
                 var token = match.value
                 if (token.endsWith(".")) token = token.trimEnd('.')
                 if (token.length < 3) continue
                 append(shown.substring(last, match.range.first))
-                pushStringAnnotation(tag = token.take(1), annotation = token.drop(1))
+                val isUrl = token.startsWith("http", true) || token.startsWith("www.", true)
+                pushStringAnnotation(tag = if (isUrl) "U" else token.take(1), annotation = if (isUrl) token else token.drop(1))
                 pushStyle(
-                    if (link == QinblyBrand.Mention || link == QinblyBrand.Accent) androidx.compose.ui.text.SpanStyle(brush = qinblyAccentFgBrush(), fontWeight = FontWeight.Medium)
+                    if (token.startsWith("#")) androidx.compose.ui.text.SpanStyle(brush = qinblyAccentFgBrush(), fontWeight = FontWeight.SemiBold)
                     else androidx.compose.ui.text.SpanStyle(color = link, fontWeight = FontWeight.Medium)
                 )
                 append(if (token.startsWith("@")) token.drop(1) else token) // menção aparece sem o "@"
@@ -1191,6 +1200,7 @@ private fun QinblyCollapsibleText(
             else if (annotated.getStringAnnotations("less", offset, offset).isNotEmpty()) expanded = false
             else annotated.getStringAnnotations("#", offset, offset).firstOrNull()?.let { QinblyTagNav.tag = it.item }
                 ?: annotated.getStringAnnotations("@", offset, offset).firstOrNull()?.let { QinblyTagNav.profile = it.item }
+                ?: annotated.getStringAnnotations("U", offset, offset).firstOrNull()?.let { qinblyOpenUrl(urlContext, it.item) }
         }
     )
 }
@@ -1245,7 +1255,10 @@ internal fun QinblyRichText(
                 append(text.substring(last, match.range.first))
                 val isUrl = token.startsWith("http", true) || token.startsWith("www.", true)
                 pushStringAnnotation(tag = if (isUrl) "U" else token.take(1), annotation = if (isUrl) token else token.drop(1))
-                pushStyle(androidx.compose.ui.text.SpanStyle(color = link, fontWeight = FontWeight.Medium))
+                pushStyle(
+                    if (token.startsWith("#")) androidx.compose.ui.text.SpanStyle(color = color, fontWeight = FontWeight.SemiBold)
+                    else androidx.compose.ui.text.SpanStyle(color = link, fontWeight = FontWeight.Medium)
+                )
                 append(if (token.startsWith("@")) token.drop(1) else token) // menção aparece sem o "@"
                 pop()
                 pop()
@@ -5831,7 +5844,7 @@ private fun QinblyCommentsDialog(
                             val comment = entry as QinblyApi.CommentSummary
                             val isReply = comment.parentId.isNotBlank()
                             Row(
-                                modifier = Modifier.fillMaxWidth().background(if (replyTo?.id == comment.id) Color(0x1A5B5CE6) else Color.Transparent).padding(start = if (isReply) 46.dp else 0.dp, top = if (isReply) 8.dp else 12.dp, bottom = 4.dp),
+                                modifier = Modifier.fillMaxWidth().background(if (replyTo?.id == comment.id) Color(0x1A8E8E93) else Color.Transparent).padding(start = if (isReply) 46.dp else 0.dp, top = if (isReply) 8.dp else 12.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
                                 // Foto da pessoa (padrão do app: nunca só a inicial quando a pessoa tem foto).
@@ -6500,7 +6513,7 @@ private fun QinblyTaggedUsersRow(users: List<String>, onOpenProfile: (String) ->
     if (users.isEmpty()) return
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         users.forEach { tagged ->
-            QinblyAccentText("@$tagged", fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable { onOpenProfile(tagged) })
+            Text("@$tagged", color = QinblyBrand.Link, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable { onOpenProfile(tagged) })
         }
     }
 }
@@ -9816,11 +9829,11 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                     if ((c.joined || c.isOwner) && (c.writeMode != "admins" || c.isAdmin)) {
                         if (showAttach) {
                             val attachOptions = listOf(
-                                Triple("Documento", Icons.Outlined.Description, Color(0xFF5B6CF0)),
+                                Triple("Documento", Icons.Outlined.Description, Color(0xFF8A8A8E)),
                                 Triple("Galeria", Icons.Outlined.Image, QinblyBrand.Accent),
                                 Triple("Áudio", Icons.Outlined.Headphones, Color(0xFFF97316)),
                                 Triple("Localização", Icons.Outlined.LocationOn, Color(0xFF16A34A)),
-                                Triple("Contato", Icons.Outlined.PersonOutline, Color(0xFF0EA5E9)),
+                                Triple("Contato", Icons.Outlined.PersonOutline, Color(0xFF8A8A8E)),
                                 Triple("Enquete", QinblyCreateIcons.poll, Color(0xFFEAB308))
                             )
                             androidx.compose.foundation.layout.FlowRow(
@@ -11012,11 +11025,11 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             }
             if (showAttachPanel) {
                 val attachOptions = listOf(
-                    Triple("Documento", Icons.Outlined.Description, Color(0xFF5B6CF0)),
+                    Triple("Documento", Icons.Outlined.Description, Color(0xFF8A8A8E)),
                     Triple("Galeria", Icons.Outlined.Image, QinblyBrand.Accent),
                     Triple("Áudio", Icons.Outlined.Headphones, Color(0xFFF97316)),
                     Triple("Localização", Icons.Outlined.LocationOn, Color(0xFF16A34A)),
-                    Triple("Contato", Icons.Outlined.PersonOutline, Color(0xFF0EA5E9)),
+                    Triple("Contato", Icons.Outlined.PersonOutline, Color(0xFF8A8A8E)),
                     Triple("Enquete", QinblyCreateIcons.poll, Color(0xFFEAB308))
                 )
                 androidx.compose.foundation.layout.FlowRow(
@@ -13666,7 +13679,7 @@ private fun QinblyProfileBio(text: String, modifier: Modifier = Modifier, placeh
             modifier = modifier.widthIn(max = 300.dp),
             fontSize = 14.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-            linkColor = QinblyBrand.Accent
+            linkColor = QinblyBrand.Link
         )
     }
 }
@@ -13698,7 +13711,7 @@ private fun QinblyLoginPrompt(message: String, onEnter: () -> Unit, onDismiss: (
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(Modifier.width(38.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55888888)))
-                Box(Modifier.padding(top = 16.dp).size(54.dp).clip(CircleShape).background(if (verb == "curtir") Color(0x29FF4D4D) else Color(0x296D4AFF)), contentAlignment = Alignment.Center) {
+                Box(Modifier.padding(top = 16.dp).size(54.dp).clip(CircleShape).background(if (verb == "curtir") Color(0x29FF4D4D) else Color(0x298E8E93)), contentAlignment = Alignment.Center) {
                     Icon(if (verb == "curtir") Icons.Default.Favorite else Icons.Default.Person, contentDescription = null, tint = if (verb == "curtir") Color(0xFFFF5A5A) else QinblyBrand.Accent, modifier = Modifier.size(28.dp))
                 }
                 Text(title, Modifier.padding(top = 10.dp), color = QiblyTheme.text, fontSize = 19.sp, fontWeight = FontWeight.Medium)
@@ -14050,7 +14063,7 @@ private fun QinblyCameraSheetRow(icon: androidx.compose.ui.graphics.vector.Image
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x331677E8)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x338E8E93)), contentAlignment = Alignment.Center) {
             QinblyAccentIcon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.weight(1f)) {

@@ -1316,3 +1316,5 @@ Pedido: tirar tudo de live do app. Removidos: `Live.kt`, `LiveUi.kt`, `LiveComme
 - Seguir, Seguindo e Participar são botões tonais cinza translúcidos (`QinblyBrand.ButtonBg` / `ButtonText`).
 - Letras: todos os pesos Bold, SemiBold, ExtraBold e Black viraram `FontWeight.Medium` (menos o editor de texto dos stories, que tem
   estilos próprios do usuário). Os tamanhos não mudaram.
+- Azul só em três lugares: `QinblyBrand.Link` (@menções e links, na legenda, comentários, bio, pessoas marcadas e enquanto digita) e
+  `QinblyBrand.Notify` (contadores). #hashtags ficam neutras, em negrito leve. O selo de verificado continua azul.
