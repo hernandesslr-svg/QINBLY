@@ -5810,18 +5810,8 @@ private fun QinblyCommentsDialog(
                                 modifier = Modifier.fillMaxWidth().padding(start = if (isReply) 46.dp else 0.dp, top = if (isReply) 8.dp else 12.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                Box(
-                                    modifier = Modifier.size(if (isReply) 26.dp else 36.dp).clip(CircleShape)
-                                        .background(RemoteAppearance.commentInputBackgroundColor),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        comment.displayName.ifBlank { comment.username }.ifBlank { "U" }.take(1).uppercase(),
-                                        color = RemoteAppearance.commentTextColor,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = if (isReply) 11.sp else 14.sp
-                                    )
-                                }
+                                // Foto da pessoa (padrão do app: nunca só a inicial quando a pessoa tem foto).
+                                QiblyAccountAvatar(comment.username, comment.avatarUrl, if (isReply) 26.dp else 36.dp, displayName = comment.displayName) { if (comment.username.isNotBlank()) QinblyTagNav.profile = comment.username }
                                 Column(modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).combinedClickable(onClick = {}, onLongClick = { menuFor = comment.id }).padding(start = 10.dp, end = 8.dp)) {
                                     val isMine = comment.username.equals(me, ignoreCase = true)
                                     val canDelete = isMine || activePost.username.equals(me, ignoreCase = true)
@@ -12286,7 +12276,7 @@ private fun QinblyNoteBubble(note: String, onClick: (() -> Unit)? = null) {
 }
 
 @Composable
-private fun QiblyAccountAvatar(username: String, fallbackUrl: String, diameter: Dp, storyRing: Boolean = false, displayName: String = "", onClick: () -> Unit) {
+internal fun QiblyAccountAvatar(username: String, fallbackUrl: String, diameter: Dp, storyRing: Boolean = false, displayName: String = "", onClick: () -> Unit) {
     val avatarVersion = qiblyAvatarRefreshVersion.intValue
     val avatarContext = androidx.compose.ui.platform.LocalContext.current
     QinblyAvatarCache.init(avatarContext)

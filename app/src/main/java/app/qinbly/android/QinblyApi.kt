@@ -1237,7 +1237,8 @@ object QinblyApi {
 
     data class CommentSummary(
         val id: String, val body: String, val username: String, val displayName: String,
-        val parentId: String = "", val likes: Int = 0, val likedByMe: Boolean = false, val createdAt: String = ""
+        val parentId: String = "", val likes: Int = 0, val likedByMe: Boolean = false, val createdAt: String = "",
+        val avatarUrl: String = ""
     ) {
         /** Figurinha própria enviada como comentário: "qinbly:sticker:<caminho>". */
         val stickerUrl: String get() = if (body.startsWith("qinbly:sticker:")) "https://qinbly.pages.dev/storage/v1/object/public/post-media/" + body.removePrefix("qinbly:sticker:") else ""
@@ -1253,7 +1254,8 @@ object QinblyApi {
             CommentSummary(
                 comment.optString("id"), comment.optString("body"), author.optString("username"), author.optString("displayName"),
                 parentId = comment.optString("parentId"), likes = comment.optInt("likes"),
-                likedByMe = comment.optBoolean("likedByMe"), createdAt = comment.optString("createdAt")
+                likedByMe = comment.optBoolean("likedByMe"), createdAt = comment.optString("createdAt"),
+                avatarUrl = author.optString("avatarUrl")
             )
         }
     }

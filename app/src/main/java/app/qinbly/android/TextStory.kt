@@ -277,9 +277,7 @@ internal fun QinblyStoryCommentsDialog(storyId: String, isOwner: Boolean, accent
         else LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
             items(list, key = { it.id }) { c ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(accent), contentAlignment = Alignment.Center) {
-                        Text((c.displayName.ifBlank { c.username }).take(1).uppercase(), color = Color.White, fontWeight = FontWeight.SemiBold)
-                    }
+                    QiblyAccountAvatar(c.username, "", 34.dp, displayName = c.displayName) { }
                     Column(Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF262628)).padding(horizontal = 14.dp, vertical = 8.dp)) {
                         Text(c.displayName.ifBlank { c.username }, color = QinblyBrand.AccentLight, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         if (c.body == QINBLY_VOICE) Text("▶  Ouvir mensagem de voz", color = Color.White, fontSize = 16.sp, modifier = Modifier.clickable { playVoice(c.id) }) else Text(c.body, color = Color.White, fontSize = 16.sp)

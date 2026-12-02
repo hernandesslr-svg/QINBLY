@@ -1284,3 +1284,6 @@ Fonte: Roboto (padrão do Android). Só estes tamanhos podem ser usados em `font
 
 ## Enviar/compartilhar uma publicação (padrão)
 Folha por baixo da publicação (`QiblyShareDialog`): em cima, busca e grade de pessoas (4 por linha, toque marca com aro e visto; com alguém marcado aparecem a mensagem opcional e o botão "Enviar para N pessoas"). Embaixo, "Compartilhar em": Adicionar ao story, Salvar, Baixar (salva a foto/vídeo no celular), Copiar link, Comunidade e Mais (sem WhatsApp/Instagram; todos os círculos claros, no mesmo estilo) (lista de apps do celular).
+
+## Foto da pessoa (padrão)
+Em toda lista (comentários da publicação, comentários/contribuições do story, comentários do aviso do bairro, enviar, conversas...) aparece a FOTO da pessoa, nunca só a inicial. Use `QiblyAccountAvatar(username, fallbackUrl, tamanho)`: lê a foto do cache compartilhado e só cai na inicial se a pessoa não tiver foto. Toque na foto abre o perfil.

@@ -592,9 +592,7 @@ private fun NoticeDetail(n: JSONObject, myId: String?, prefs: android.content.Sh
                 Text(if (all == null) "Carregando comentários…" else if (all.isEmpty()) "Nenhum comentário ainda. Seja o primeiro." else "${all.size} comentário" + (if (all.size > 1) "s" else ""), color = QiblyTheme.hint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 @Composable fun Bubble(c: JSONObject, small: Boolean) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(if (small) 24.dp else 30.dp).clip(CircleShape).background(Color(0xFF3A3A3E)), contentAlignment = Alignment.Center) {
-                            Text(nameOf(c).take(1).uppercase(), color = Color.White, fontSize = if (small) 11.sp else 13.sp, fontWeight = FontWeight.SemiBold)
-                        }
+                        QiblyAccountAvatar(handleOf(c), c.optJSONObject("profiles")?.optString("avatar_path").orEmpty().let { if (it.isBlank() || it.startsWith("http")) it else "" }, if (small) 24.dp else 30.dp, displayName = nameOf(c)) { }
                         Column(Modifier.weight(1f)) {
                             val mine = c.optString("user_id") == myId
                             val canMenu = mine || noticeOwner == myId
