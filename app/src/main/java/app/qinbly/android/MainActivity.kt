@@ -504,6 +504,7 @@ class MainActivity : ComponentActivity() {
         QinblyEngagement.init(getSharedPreferences("qinbly_session", MODE_PRIVATE).byAccount())
         QinblyHidden.load(getSharedPreferences("qinbly_session", MODE_PRIVATE).byAccount())
         QinblyAvatarCache.init(applicationContext)
+        QinblyFaceFocus.init(applicationContext)
         QinblyNotifyWorker.schedule(applicationContext)
         // Janela clara desde o primeiro quadro: qualquer vão entre telas mostra a cor do app, não preto.
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(QiblyTheme.background.toArgb()))
@@ -3945,7 +3946,7 @@ private fun QinblySearchMediaTile(
         QinblyPostThumb(post, Modifier.fillMaxSize())
         if (isVideo && playing) {
             val player = remember(post.mediaUrl) {
-                ExoPlayer.Builder(context).build().apply {
+                QinblyVideoCache.newPlayer(context).apply {
                     setMediaItem(MediaItem.fromUri(post.mediaUrl))
                     volume = 0f
                     repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
@@ -4161,7 +4162,7 @@ private fun QinblySuggestedVideoCard(post: QinblyApi.PostSummary, playing: Boole
     Box(Modifier.width(180.dp).height(320.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B22)).clickable(onClick = onClick)) {
         if (playing) {
             val player = remember(post.mediaUrl) {
-                ExoPlayer.Builder(context).build().apply {
+                QinblyVideoCache.newPlayer(context).apply {
                     setMediaItem(MediaItem.fromUri(post.mediaUrl))
                     volume = 0f
                     repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
@@ -4296,7 +4297,7 @@ private fun QinblyFullscreenVideo(url: String, modifier: Modifier = Modifier, sh
     val endedAction by rememberUpdatedState(if (autoNext) onEnded else null)
     val longPressAction by rememberUpdatedState(onLongPress)
     val player = remember(url) {
-        ExoPlayer.Builder(context).build().apply {
+        QinblyVideoCache.newPlayer(context).apply {
             setMediaItem(MediaItem.fromUri(url))
             repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
             addListener(object : androidx.media3.common.Player.Listener {
@@ -4426,7 +4427,7 @@ private fun InlineVideoPlayer(url: String, modifier: Modifier = Modifier, autopl
     val instanceKey = remember { java.util.UUID.randomUUID().toString() }
     var progress by remember(url) { mutableFloatStateOf(0f) }
     val player = remember(url) {
-        ExoPlayer.Builder(context).build().apply {
+        QinblyVideoCache.newPlayer(context).apply {
             setMediaItem(MediaItem.fromUri(url))
             volume = if (!QinblyVideoFocus.soundOn) 0f else 1f
             repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
@@ -5448,6 +5449,14 @@ private fun QinblyVideoPager(
         prefs.edit().putStringSet("hidden_video_ids", hiddenIds).apply()
         onNotice("Vamos mostrar menos publicações como essa.")
         if (page + 1 < posts.size) pagerScope.launch { pagerState.animateScrollToPage(page + 1) }
+    }
+    // Adianta o começo dos próximos vídeos (em segundo plano) para abrirem sem espera ao rolar.
+    val prefetchContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(pagerState.currentPage, posts.size) {
+        for (k in 1..2) {
+            val next = posts.getOrNull(pagerState.currentPage + k) ?: break
+            if (next.mediaType.equals("video", ignoreCase = true)) QinblyVideoCache.prefetch(prefetchContext, next.mediaUrl)
+        }
     }
     androidx.compose.foundation.pager.VerticalPager(
         state = pagerState,

@@ -144,7 +144,7 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
     };
     const myBlocks = async (): Promise<string[]> => viewerId ? ((await rest(`user_blocks?blocker_id=eq.${viewerId}&select=blocked_id`)) || []).map((r: any) => r.blocked_id) : [];
     const myMutes = async (): Promise<string[]> => viewerId ? ((await rest(`user_mutes?user_id=eq.${viewerId}&select=muted_id`)) || []).map((r: any) => r.muted_id) : [];
-    const myFollowing = async (): Promise<Set<string>> => viewerId ? new Set(((await rest(`follows?follower_id=eq.${viewerId}&select=following_id`)) || []).map((r: any) => r.following_id)) : new Set();
+    const myFollowing = async (only?: string[]): Promise<Set<string>> => viewerId ? new Set(((await rest(`follows?follower_id=eq.${viewerId}${only && only.length ? `&following_id=in.(${inList(only)})` : ""}&select=following_id`)) || []).map((r: any) => r.following_id)) : new Set();
 
     // ---------- Montagem de publicações ----------
     const buildPosts = async (rows: any[]) => {
@@ -157,7 +157,7 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
         viewerId ? rest(`saved_posts?post_id=in.(${f})&user_id=eq.${viewerId}&select=post_id`) : [],
         rest(`poll_votes?post_id=in.(${f})&select=post_id,option_index,user_id`),
         rest(`post_tags?post_id=in.(${f})&select=post_id,tagged_user_id`),
-        myFollowing(),
+        myFollowing([...new Set(rows.map((r) => r.user_id).filter(Boolean))]),
       ]);
       const tagProfiles = await profilesByIds((tagRows || []).map((t: any) => t.tagged_user_id));
       const cnt = (list: any[], key: string, id: string) => (list || []).filter((x) => x[key] === id).length;

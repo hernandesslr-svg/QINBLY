@@ -262,7 +262,7 @@ internal fun StoryVideo(url: String, paused: Boolean = false, onProgress: suspen
     val progressCallback by androidx.compose.runtime.rememberUpdatedState(onProgress)
     var videoAspect by remember(url) { mutableStateOf(0f) }
     val player = remember(url) {
-        ExoPlayer.Builder(context).build().apply {
+        QinblyVideoCache.newPlayer(context).apply {
             setMediaItem(MediaItem.fromUri(url))
             repeatMode = Player.REPEAT_MODE_OFF
             playWhenReady = true

@@ -39,6 +39,25 @@ internal object QinblyFaceFocus {
     private var landmarker: FaceLandmarker? = null
     private var failed = false
 
+    private var store: android.content.SharedPreferences? = null
+
+    /** Lê do disco o que já foi descoberto em outras aberturas do app: rostos conhecidos não são procurados de novo. */
+    fun init(context: Context) {
+        if (store != null) return
+        val sp = context.applicationContext.getSharedPreferences("qinbly_face_focus", Context.MODE_PRIVATE)
+        store = sp
+        try {
+            val all = sp.all
+            if (all.size > 4000) { sp.edit().clear().apply(); return }
+            for ((k, v) in all) if (v is Float) cache[k] = v
+        } catch (_: Throwable) { }
+    }
+
+    private fun remember(key: String, value: Float) {
+        cache[key] = value
+        store?.edit()?.putFloat(key, value)?.apply()
+    }
+
     fun cached(url: String): Float? = cache[url]
 
     /** Mesmo detector, para vídeo: usa um quadro do vídeo (o mesmo da capa). Devolve a altura do rosto (0..1) ou -1. */
@@ -47,6 +66,7 @@ internal object QinblyFaceFocus {
     suspend fun findVideo(context: Context, url: String): Float {
         val key = "v:$url"
         cache[key]?.let { return it }
+        var definitive = false
         val result = withContext(Dispatchers.Default) {
             try {
                 val request = ImageRequest.Builder(context).data(url)
@@ -59,24 +79,27 @@ internal object QinblyFaceFocus {
                 val bmp = ((loaded as? SuccessResult)?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
                 // Já aproveita o quadro para medir a proporção do vídeo: o cartão do Início assume o tamanho certo antes de tocar.
                 if (bmp != null && bmp.width > 0 && bmp.height > 0) QinblyImageRatioCache.map[url] = bmp.width.toFloat() / bmp.height
+                definitive = bmp != null
                 if (bmp == null) -1f else lock.withLock { detect(context, bmp) }
-            } catch (_: Throwable) { -1f }
+            } catch (_: Throwable) { definitive = false; -1f }
         }
-        cache[key] = result
+        if (definitive && !failed) remember(key, result) else cache[key] = result
         return result
     }
 
     suspend fun find(context: Context, url: String): Float {
         cache[url]?.let { return it }
+        var definitive = false
         val result = withContext(Dispatchers.Default) {
             try {
                 val request = ImageRequest.Builder(context).data(url).size(512).allowHardware(false).build()
                 val loaded = context.imageLoader.execute(request)
                 val bmp = ((loaded as? SuccessResult)?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                definitive = bmp != null
                 if (bmp == null) -1f else lock.withLock { detect(context, bmp) }
-            } catch (_: Throwable) { -1f }
+            } catch (_: Throwable) { definitive = false; -1f }
         }
-        cache[url] = result
+        if (definitive && !failed) remember(url, result) else cache[url] = result
         return result
     }
 

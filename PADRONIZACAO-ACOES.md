@@ -1297,3 +1297,9 @@ Barra de comentário: foto de quem comenta (redonda) à esquerda, ícone de figu
 
 ## Lives removidas do aplicativo
 Pedido: tirar tudo de live do app. Removidos: `Live.kt`, `LiveUi.kt`, `LiveComments.kt`; em `MainActivity.kt` a sala, o "Começar uma live", a lista/busca/ranking de lives, o cartão de live e a faixa "AO VIVO" do Em alta, a aba/redirecionamento "Lives" e o contexto de busca "lives"; em `QinblyApi.kt` os comentários de live; a biblioteca LiveKit (`build.gradle.kts`), as regras do `proguard-rules.pro` e a permissão de projeção de tela. Mantido: `LiveRetouch.kt` (retoque da câmera, não é live). Servidor (`functions/api/live.js`) e site (`docs/`) não foram mexidos.
+
+## Velocidade (sem mudar o visual)
+- Vídeos: `VideoCache.kt` — cache em disco de 512 MB para todos os players (feed, vídeos, histórias); arranque com menos buffer; o começo dos 2 próximos vídeos da aba Vídeos é baixado em segundo plano.
+- Rostos: o resultado da detecção (`QinblyFaceFocus`) agora fica salvo no aparelho; fotos já vistas não são analisadas de novo.
+- Servidor: índices no D1 (`functions/_lib/d1-indexes.sql`, já aplicados) e a consulta "quem eu sigo" do feed só olha os autores dos posts.
+- Fotos já tinham cache em disco (256 MB); mantido.
