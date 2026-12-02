@@ -57,6 +57,8 @@ internal object QinblyFaceFocus {
                     .build()
                 val loaded = context.imageLoader.execute(request)
                 val bmp = ((loaded as? SuccessResult)?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                // Já aproveita o quadro para medir a proporção do vídeo: o cartão do Início assume o tamanho certo antes de tocar.
+                if (bmp != null && bmp.width > 0 && bmp.height > 0) QinblyImageRatioCache.map[url] = bmp.width.toFloat() / bmp.height
                 if (bmp == null) -1f else lock.withLock { detect(context, bmp) }
             } catch (_: Throwable) { -1f }
         }

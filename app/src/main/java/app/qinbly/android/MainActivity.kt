@@ -315,7 +315,7 @@ private fun LivePostTime(createdAt: String, color: androidx.compose.ui.graphics.
 
 /** Paleta do QINBLY (azul). Para mudar a cor da marca inteira, troque só estes valores. */
 /** Guarda a proporção de cada foto já carregada: ao voltar para um post, a altura já está certa e a lista não pula. */
-private object QinblyImageRatioCache { val map = java.util.concurrent.ConcurrentHashMap<String, Float>() }
+internal object QinblyImageRatioCache { val map = java.util.concurrent.ConcurrentHashMap<String, Float>() }
 
 /** Ícone de enviar do Início (esboço aprovado): três bolinhas ligadas por tracinhos, contorno fino (grade 24x24). */
 private const val QINBLY_SHARE_NODES_PATH = "M20.7 5.5a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0zM8.7 12a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0zM20.7 18.5a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0zM8.4 10.7l7.2-3.9M8.4 13.3l7.2 3.9"
@@ -6149,7 +6149,8 @@ private fun QinblyPostCard(
     val isMediaCard = post.mediaUrl.isNotBlank() && (post.mediaType == "image" || post.mediaType == "video")
     // O quadro acompanha a proporção da mídia (padrão do Início): quadrado, retrato, paisagem ou vídeo vertical.
     val firstMedia = post.mediaUrls.firstOrNull().orEmpty().ifBlank { post.mediaUrl }
-    var rawMediaRatio by remember(firstMedia) { mutableFloatStateOf(QinblyImageRatioCache.map[firstMedia] ?: 0.8f) }
+    // Vídeo ainda sem medida começa já no formato vertical (o mais comum) para o cartão não dar salto quando a medida chega.
+    var rawMediaRatio by remember(firstMedia) { mutableFloatStateOf(QinblyImageRatioCache.map[firstMedia] ?: if (post.mediaType == "video") 0.68f else 0.8f) }
     LaunchedEffect(firstMedia) {
         if (isMediaCard) repeat(80) {
             val c = QinblyImageRatioCache.map[firstMedia]
