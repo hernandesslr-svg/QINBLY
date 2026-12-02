@@ -250,11 +250,6 @@ internal fun QinblyStoryMenu(
     }
 }
 
-@Composable
-private fun MenuRow(text: String, accent: Color, onClick: () -> Unit) {
-    Text(text, color = accent, fontSize = 16.sp, fontWeight = FontWeight.Medium,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onClick() }.padding(vertical = 12.dp, horizontal = 4.dp))
-}
 
 @Composable
 internal fun StoryVideo(url: String, paused: Boolean = false, onProgress: suspend (Float) -> Unit = {}, onEnded: () -> Unit) {

@@ -140,32 +140,6 @@ internal fun QinblyFormatFrame(
     }
 }
 
-/** Barra de baixo: como a foto ocupa o quadro (o formato muda ao tocar em Formato) (Preencher, Inteira, Desfocar). */
-@Composable
-internal fun QinblyFormatBar(
-    ratio: String, imageRatio: Float, zoom: Float, blurBg: Boolean,
-    onFill: (String) -> Unit, modifier: Modifier = Modifier
-) {
-    val factor = qinblyFitFactor(imageRatio, qinblyRatioValue(ratio, imageRatio))
-    val whole = factor < 0.97f && zoom <= factor + 0.02f
-    val mode = if (whole) (if (blurBg) "blur" else "fit") else if (zoom >= 0.98f) "fill" else ""
-    @Composable fun Pill(label: String, on: Boolean, click: () -> Unit) {
-        Text(label, color = if (on) Color(0xFF0B0D12) else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(14.dp))
-                .background(if (on) Color.White else Color.Transparent)
-                .border(0.5.dp, Color(0x80FFFFFF), RoundedCornerShape(14.dp))
-                .clickable { click() }.padding(horizontal = 11.dp, vertical = 6.dp))
-    }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (factor < 0.97f) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                Pill("Preencher", mode == "fill") { onFill("fill") }
-                Pill("Inteira", mode == "fit") { onFill("fit") }
-                Pill("Desfocar", mode == "blur") { onFill("blur") }
-            }
-        }
-    }
-}
 
 /**
  * Ferramenta Formato (padrão do app): a foto aparece INTEIRA, parada, e o que muda é o QUADRADO em cima dela.

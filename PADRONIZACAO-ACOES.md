@@ -1324,3 +1324,10 @@ Pedido: tirar tudo de live do app. Removidos: `Live.kt`, `LiveUi.kt`, `LiveComme
 - Botões do cartão: curtir, comentar, repostar (à esquerda) e enviar, salvar (à direita). Vale para fotos, vídeos e textos.
 - Enviar usa a setinha curta e gorda (`QinblyShareArrowIcon`); repostar usa o ícone em pé, mais quadrado e mais baixo (`RepostVerifiedIcon`, em todo o app).
 - Fora do que foi pedido: a linha "Curtido por…" não entrou, porque o servidor ainda não manda quem curtiu.
+
+## Limpeza: o que saiu do app por não ser usado
+- Cachorro 3D e os filtros de rosto (`Dog3D.kt`, `FaceTracker3D.kt`, `FaceFilters.kt`, pasta `assets/dog`): nenhum filtro aparecia na tela. As funções "foto em pé" e "nitidez" que o editor usa foram para `PhotoUpright.kt`.
+- Bibliotecas sem uso: Filament e gltfio (3D), Credentials e googleid (login do Google segue pelo `play-services-auth`).
+- Músicas dentro do app (`assets/music`, 11 MB): o recurso está desligado (`QINBLY_MUSIC_ENABLED = false`). O código fica, mas sem os arquivos; para religar, é preciso devolver os mp3 (lista em `MUSICAS-LIVRES.md`).
+- Ícones soltos e arquivos de recurso sem referência (`ic_qinbly_mark`, `share_paths`, PNGs antigos do ícone, que o Android 8+ não usa).
+- `SharedMedia.kt` e cerca de 900 linhas de funções e telas que nenhum outro ponto chamava (mural de avisos, cartões e rodapés antigos de perfil, etc.).

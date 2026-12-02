@@ -181,32 +181,6 @@ internal fun OutlinedButton(
     )
 }
 
-/** Escolha de país: tela inteira, com busca. */
-@Composable
-internal fun QinblyCountrySheet(options: List<String>, selected: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    var query by remember { mutableStateOf("") }
-    val shown = options.filter { query.isBlank() || it.contains(query.trim(), ignoreCase = true) }
-    QinblyFullScreen("País", onDismiss, background = QiblyTheme.background, contentColor = QiblyTheme.text, scroll = false) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)).background(QiblyTheme.soft).padding(horizontal = 16.dp, vertical = 12.dp)) {
-            if (query.isEmpty()) Text("Buscar país", color = QiblyTheme.secondary, fontSize = 16.sp)
-            BasicTextField(query, { query = it.take(40) }, singleLine = true, textStyle = TextStyle(color = QiblyTheme.text, fontSize = 16.sp), cursorBrush = SolidColor(QiblyTheme.text), modifier = Modifier.fillMaxWidth())
-        }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp, start = 16.dp, end = 16.dp)) {
-            if (query.isBlank()) item {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onPick("") }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Não informar", color = QiblyTheme.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    if (selected.isBlank()) QinblyCheckIcon(Color(0xFF63D68D), 21.dp)
-                }
-            }
-            items(shown, key = { it }) { country ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onPick(country) }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(country, color = QiblyTheme.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    if (country == selected) QinblyCheckIcon(Color(0xFF63D68D), 21.dp)
-                }
-            }
-        }
-    }
-}
 
 /** Ícone da linha do menu escolhido pelo texto; ações destrutivas ficam vermelhas. */
 @Composable

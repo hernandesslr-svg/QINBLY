@@ -153,46 +153,6 @@ internal fun QinblyStickerCreateDialog(accent: Color, onNotice: (String) -> Unit
     }
 }
 
-/** Faixa "Minhas figurinhas": toque para enviar, segure para excluir. Some se você ainda não criou nenhuma. */
-@Composable
-internal fun QinblyCustomStickerRow(accent: Color, textColor: Color, refreshKey: Int, onPick: (QinblyApi.CustomSticker) -> Unit, onNotice: (String) -> Unit, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("qinbly_session", Context.MODE_PRIVATE).byAccount() }
-    var list by remember { mutableStateOf<List<QinblyApi.CustomSticker>>(emptyList()) }
-    LaunchedEffect(refreshKey) {
-        val token = prefs.getString("token", null)
-        list = if (token.isNullOrBlank()) emptyList() else try {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getMyStickers(token) }
-        } catch (_: Exception) { emptyList() }
-    }
-    if (list.isEmpty()) return
-    Column(modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
-        Text("Minhas figurinhas", color = textColor.copy(alpha = 0.65f), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(list, key = { it.id }) { sticker ->
-                Box(
-                    Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(accent.copy(alpha = 0.07f)).padding(4.dp)
-                        .pointerInput(sticker.id) {
-                            detectTapGestures(
-                                onTap = { onPick(sticker) },
-                                onLongPress = {
-                                    val token = prefs.getString("token", null) ?: return@detectTapGestures
-                                    list = list.filterNot { it.id == sticker.id }
-                                    Thread {
-                                        try { QinblyApi.deleteSticker(token, sticker.id) }
-                                        catch (_: Exception) { Handler(Looper.getMainLooper()).post { onNotice("Não foi possível excluir a figurinha.") } }
-                                    }.start()
-                                }
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    AsyncImage(model = sticker.url, contentDescription = "Figurinha", modifier = Modifier.size(56.dp))
-                }
-            }
-        }
-    }
-}
 
 /** Categorias de emojis do painel (a primeira, "carinhas", mostra também os usados recentemente). */
 private val QINBLY_EMOJI_SETS: List<List<String>> = listOf(

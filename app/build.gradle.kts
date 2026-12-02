@@ -65,9 +65,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.credentials:credentials:1.5.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("com.google.android.gms:play-services-auth:21.3.0")
     implementation("androidx.camera:camera-core:1.4.2")
     implementation("androidx.camera:camera-video:1.4.2")
@@ -85,8 +82,6 @@ dependencies {
     implementation("androidx.media3:media3-database:1.5.1")
     implementation("com.google.mlkit:face-detection:16.1.7")
     implementation("com.google.mediapipe:tasks-vision:0.10.18")
-    implementation("com.google.android.filament:filament-android:1.70.0")
-    implementation("com.google.android.filament:gltfio-android:1.70.0")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

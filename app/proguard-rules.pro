@@ -6,6 +6,5 @@
 -keepclasseswithmembernames class * { native <methods>; }
 -keep class com.google.mediapipe.** { *; }
 -keep class com.google.protobuf.** { *; }
--keep class com.google.android.filament.** { *; }
 -keep class com.google.mlkit.** { *; }
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
