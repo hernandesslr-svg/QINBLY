@@ -5802,7 +5802,6 @@ private fun QinblyCommentsDialog(
                                         modifier = Modifier.clickable { expandedThreads.remove(footTop); replyShown.remove(footTop) })
                                 }
                             }
-                            HorizontalDivider(color = RemoteAppearance.commentDividerColor)
                           } else {
                             val comment = entry as QinblyApi.CommentSummary
                             val isReply = comment.parentId.isNotBlank()
@@ -5894,7 +5893,6 @@ private fun QinblyCommentsDialog(
                                     if (cCount > 0) Text(cCount.toString(), color = RemoteAppearance.commentSecondaryTextColor, fontSize = 11.sp)
                                 }
                             }
-                            if (!isReply && comments.none { it.parentId == comment.id }) HorizontalDivider(color = RemoteAppearance.commentDividerColor)
                           }
                         }
                         if (comments.isEmpty() && !commentsLoading) {
