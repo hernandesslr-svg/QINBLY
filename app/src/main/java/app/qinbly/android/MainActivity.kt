@@ -2800,7 +2800,7 @@ private fun QinblyApp() {
                 Modifier.fillMaxSize().then(if (keyboardOpen) Modifier.padding(top = pad.calculateTopPadding()).imePadding() else Modifier.padding(pad))
             ) {
             SearchUsersDialog(
-                searchContext = when (tab) { 0 -> "home"; 1 -> "messages"; 3 -> "lives"; else -> "people" },
+                searchContext = when (tab) { 0 -> "home"; 1 -> "messages"; else -> "people" },
                 onDismiss = { showSearchDialog = false; QinblyKeep.clearPrefix("search.") },
                 onOpenProfile = { username ->
                     QinblyResume.push { showSearchDialog = true }
@@ -3505,9 +3505,6 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
         val q = query.trim().removePrefix("@").removePrefix("#").lowercase()
         if (q.isBlank()) videoPosts else videoPosts.filter { it.caption.lowercase().contains(q) || it.username.lowercase().contains(q) || it.displayName.lowercase().contains(q) }
     }
-    var liveSort by remember { mutableStateOf("Telespectadores") }
-    // Lives no ar: o servidor ainda não tem essa lista; quando existir, é só preencher aqui.
-    val topLives = remember { emptyList<QinblyLive>() }
     val voiceLauncher = androidx.activity.compose.rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val spoken = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (!spoken.isNullOrBlank()) query = spoken.take(40)
@@ -7382,638 +7379,7 @@ private fun qinblyTopHashtags(posts: List<QinblyApi.PostSummary>): List<String> 
     posts.flatMap { p -> Regex("#([\\p{L}\\p{N}_]+)").findAll(p.caption).map { it.groupValues[1].lowercase() }.toList() }
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8).map { it.key }
 
-/** Uma live no ar. A lista vem do servidor (ainda não existe): enquanto vazia, a tela mostra o estado "ninguém ao vivo". */
-internal data class QinblyLive(val id: String, val host: String, val viewers: Int, val likes: Int, val displayName: String = "", val avatarUrl: String = "")
 
-/** Uma linha de live: posição (coroa/medalha nos 5 primeiros, número depois), foto com aro vermelho, nome, @, números e AO VIVO. */
-@Composable
-private fun QinblyLiveRow(position: Int, live: QinblyLive, sort: String, showPosition: Boolean = true, highlight: String = "", onClick: () -> Unit) {
-    val medal = listOf(Color(0xFFEF9F27), Color(0xFF98978F), Color(0xFFB8733A), QinblyBrand.Accent, Color(0xFF1D9E75)).getOrNull(position - 1)
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        if (showPosition) Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) {
-            if (medal != null) Icon(if (position <= 3) QinblyCameraIcons.crown else QinblyCameraIcons.medal, contentDescription = "${position}º lugar", tint = medal, modifier = Modifier.size(if (position <= 3) 24.dp else 22.dp))
-            else Text("$position", color = Muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-        }
-        Box(Modifier.size(42.dp).border(2.dp, Color(0xFFE24B4A), CircleShape).padding(3.dp).clip(CircleShape).background(Color(0x1A808080)), contentAlignment = Alignment.Center) {
-            if (live.avatarUrl.startsWith("http")) AsyncImage(model = live.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text((live.displayName.ifBlank { live.host }).take(2).uppercase(), color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(qinblyHighlight(live.displayName.ifBlank { live.host }, highlight), color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                Icon(if (sort == "Curtidas") Icons.Default.Favorite else QinblyCameraIcons.eye, contentDescription = null, tint = QiblyTheme.text, modifier = Modifier.size(15.dp))
-                Text(if (sort == "Curtidas") "${live.likes}" else "${live.viewers}", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            }
-            Text("AO VIVO", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFFE24B4A)).padding(horizontal = 6.dp, vertical = 1.dp))
-        }
-    }
-}
-
-@Composable
-private fun QinblySortChips(options: List<String>, sort: String, onSort: (String) -> Unit) {
-    options.forEach { name ->
-        val chosen = name == sort
-        Text(name, fontSize = 11.sp, color = if (chosen) QiblyTheme.background else QiblyTheme.text,
-            modifier = Modifier.padding(start = 5.dp).clip(RoundedCornerShape(14.dp))
-                .background(if (chosen) QiblyTheme.text else Color.Transparent)
-                .border(0.5.dp, Muted, RoundedCornerShape(14.dp))
-                .clickable { onSort(name) }.padding(horizontal = 9.dp, vertical = 4.dp))
-    }
-}
-
-/** Lives em alta: os 5 melhores (por telespectadores ou curtidas). Com mais de 5 no ar e `onSeeMore`, aparece "Ver mais lives". */
-@Composable
-private fun QinblyTopLives(
-    lives: List<QinblyLive>, sort: String, onSort: (String) -> Unit, prefs: android.content.SharedPreferences,
-    onOpen: (QinblyLive) -> Unit = {}, onSeeMore: (() -> Unit)? = null, title: String = "Top 5 lives em alta"
-) {
-    val ranked = (if (sort == "Curtidas") lives.sortedByDescending { it.likes } else lives.sortedByDescending { it.viewers }).take(5)
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            QinblySortChips(listOf("Telespectadores", "Curtidas"), sort, onSort)
-        }
-        if (ranked.isEmpty()) {
-            Text("Ninguém ao vivo agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 14.dp))
-        } else ranked.forEachIndexed { index, live -> QinblyLiveRow(index + 1, live, sort) { onOpen(live) } }
-        if (onSeeMore != null && lives.size > 5) {
-            QinblyAccentText("Ver mais lives", fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(22.dp))
-                    .border(0.5.dp, Muted, RoundedCornerShape(22.dp)).clickable { onSeeMore() }.padding(vertical = 9.dp))
-        }
-    }
-}
-
-/** Lista completa de quem está ao vivo (a partir do 6º), aberta por "Ver mais lives". */
-@Composable
-private fun QinblyAllLives(lives: List<QinblyLive>, onBack: () -> Unit, onOpen: (QinblyLive) -> Unit) {
-    var sort by remember { mutableStateOf("Telespectadores") }
-    BackHandler { onBack() }
-    val ordered = when (sort) {
-        "Curtidas" -> lives.sortedByDescending { it.likes }
-        "Mais recentes" -> lives
-        else -> lives.sortedByDescending { it.viewers }
-    }
-    val start = if (sort == "Mais recentes") 0 else 5
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = RemoteAppearance.feedTextColor) }
-            Text("Todas as lives ao vivo", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = RemoteAppearance.feedTextColor)
-        }
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            QinblySortChips(listOf("Telespectadores", "Curtidas", "Mais recentes"), sort) { sort = it }
-        }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
-            items(ordered.size - start.coerceAtMost(ordered.size), key = { ordered[start + it].id }) { i ->
-                QinblyLiveRow(start + i + 1, ordered[start + i], sort) { onOpen(ordered[start + i]) }
-            }
-        }
-    }
-}
-
-/** Texto com o trecho digitado destacado em azul (ignora maiúsculas e acentos simples). */
-private fun qinblyHighlight(text: String, query: String): androidx.compose.ui.text.AnnotatedString {
-    val q = query.trim().removePrefix("@")
-    val at = if (q.isBlank()) -1 else text.indexOf(q, ignoreCase = true)
-    return androidx.compose.ui.text.buildAnnotatedString {
-        append(text)
-        if (at >= 0) addStyle(androidx.compose.ui.text.SpanStyle(color = QinblyBrand.Accent, fontWeight = FontWeight.SemiBold), at, at + q.length)
-    }
-}
-
-/** Pesquisa dentro da aba Lives: campo com histórico (campo vazio) e lista de quem está ao vivo filtrada pelo nome ou @. */
-@Composable
-private fun QinblyLiveSearch(lives: List<QinblyLive>, onBack: () -> Unit, onOpen: (QinblyLive) -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
-    var query by remember { mutableStateOf("") }
-    var history by remember { mutableStateOf((prefs.getString("qinbly_live_search_history", "") ?: "").split("\n").filter { it.isNotBlank() }) }
-    val save: (String) -> Unit = { term ->
-        val t = term.trim()
-        if (t.length >= 2) {
-            history = (listOf(t) + history.filterNot { it.equals(t, true) }).take(8)
-            prefs.edit().putString("qinbly_live_search_history", history.joinToString("\n")).apply()
-        }
-    }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    BackHandler { onBack() }
-    val q = query.trim().removePrefix("@").lowercase()
-    val results = if (q.isBlank()) emptyList() else lives.filter { it.host.lowercase().contains(q) || it.displayName.lowercase().contains(q) }.sortedByDescending { it.viewers }
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Fechar pesquisa", tint = RemoteAppearance.feedTextColor) }
-            OutlinedTextField(
-                value = query, onValueChange = { query = it.take(40) },
-                modifier = Modifier.weight(1f).focusRequester(focus), singleLine = true,
-                placeholder = { Text("Pesquisar quem está ao vivo") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Muted) },
-                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, contentDescription = "Limpar", tint = Muted) } },
-                shape = RoundedCornerShape(28.dp),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { save(query) })
-            )
-        }
-        if (q.isBlank()) {
-            if (history.isNotEmpty()) {
-                Text("Pesquisados recentemente", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = RemoteAppearance.feedTextColor, modifier = Modifier.padding(vertical = 4.dp))
-                history.forEach { term ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { query = term }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(QinblyCameraIcons.clock, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp))
-                        Text(term, color = RemoteAppearance.feedTextColor, modifier = Modifier.weight(1f), maxLines = 1)
-                        IconButton(onClick = { history = history.filterNot { it == term }; prefs.edit().putString("qinbly_live_search_history", history.joinToString("\n")).apply() }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Remover", tint = Muted, modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
-            }
-            Text("Ao vivo agora", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = RemoteAppearance.feedTextColor, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
-            Text(if (lives.isEmpty()) "Ninguém ao vivo agora." else "Digite um nome ou @ para encontrar quem está transmitindo.", color = Muted, fontSize = 14.sp)
-        } else {
-            Text("Resultados (${results.size})", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = RemoteAppearance.feedTextColor, modifier = Modifier.padding(vertical = 4.dp))
-            if (results.isEmpty()) Text("Nenhuma live encontrada com esse nome.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 20.dp).fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
-                items(results, key = { it.id }) { live ->
-                    QinblyLiveRow(0, live, "Telespectadores", showPosition = false, highlight = query) { save(query); onOpen(live) }
-                }
-            }
-        }
-    }
-}
-
-/** Janela de tela cheia da live: cobre barra de cima, abas e menu de baixo. O botão voltar chama o que a tela registrar em [backHook]. */
-@Composable
-private fun QinblyLiveWindow(backHook: MutableState<(() -> Unit)?>, content: @Composable () -> Unit) {
-    QinblyDialog(
-        onDismissRequest = { backHook.value?.invoke() },
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false),
-        lift = false
-    ) { Box(Modifier.fillMaxSize().background(Color.Black)) { content() } }
-}
-
-/** Aba Lives: barra fina "Começar uma live", "Ao vivo agora" e "Agendadas". */
-@Composable
-private fun QinblyLivesPage(initialLives: List<QinblyLive>, onNotice: (String) -> Unit) {
-    val listContext = androidx.compose.ui.platform.LocalContext.current
-    var lives by remember { mutableStateOf(initialLives) }
-    LaunchedEffect(Unit) {
-        // Atualiza quem está ao vivo a cada poucos segundos enquanto a aba está aberta.
-        while (true) {
-            val token = QinblyLiveNet.userToken(listContext)
-            if (token.isNotBlank()) QinblyLiveNet.list(token)?.let { lives = it }
-            kotlinx.coroutines.delay(8000)
-        }
-    }
-    var openLive by remember { mutableStateOf<QinblyLive?>(null) }
-    var hostOpen by remember { mutableStateOf(false) }
-    if (hostOpen) {
-        val hostBack = remember { mutableStateOf<(() -> Unit)?>(null) }
-        QinblyLiveWindow(hostBack) { QinblyLiveHost(onClose = { hostOpen = false }, onNotice = onNotice, backHook = hostBack) }
-        return
-    }
-    openLive?.let { live ->
-        val roomBack = remember { mutableStateOf<(() -> Unit)?>(null) }
-        QinblyLiveWindow(roomBack) { QinblyLiveRoom(live, onClose = { openLive = null }, onNotice = onNotice, backHook = roomBack) }
-        return
-    }
-    var allOpen by remember { mutableStateOf(false) }
-    var liveSort by remember { mutableStateOf("Telespectadores") }
-    var searchOpen by remember { mutableStateOf(false) }
-    if (searchOpen) {
-        QinblyLiveSearch(lives, onBack = { searchOpen = false }, onOpen = { openLive = it })
-        return
-    }
-    if (allOpen) {
-        QinblyAllLives(lives, onBack = { allOpen = false }, onOpen = { openLive = it })
-        return
-    }
-    val livesPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Lives", fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = RemoteAppearance.feedTextColor, modifier = Modifier.weight(1f))
-                IconButton(onClick = { searchOpen = true }) { Icon(Icons.Default.Search, contentDescription = "Pesquisar lives", tint = RemoteAppearance.feedTextColor) }
-            }
-        }
-        item {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(qinblyAccentBrush())
-                    .clickable { hostOpen = true }.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(QinblyIcon.Videocam, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                Text("Começar uma live", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                Icon(QinblyIcon.ChevronRight, null, tint = Color.White, modifier = Modifier.size(18.dp))
-            }
-        }
-        item { QinblyTopLives(lives, liveSort, { liveSort = it }, livesPrefs, onOpen = { openLive = it }, onSeeMore = { allOpen = true }, title = "Lives em alta") }
-        item { Text("Agendadas", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = RemoteAppearance.feedTextColor) }
-        item { Text("Nenhuma live agendada.", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 14.sp) }
-    }
-}
-
-/** Quem transmite: "Antes de começar" (título, O que mostrar: Câmera ou Jogos, quem assiste, comentários, presentes) → contagem 5-4-3-2-1 → "No ar".
- *  Jogos transmite a tela do celular (permissão de gravação do Android) em vez da câmera; sem virar câmera.
- *  Na barra de baixo: comentário, virar câmera, microfone, pausa e X vermelho (encerrar, com confirmação).
- *  A bolinha vermelha fica acesa só enquanto transmite: some (cinza) ao pausar e acende ao retomar.
- *  A transmissão usa o LiveKit (veja Live.kt e functions/api/live.js). */
-@Composable
-private fun QinblyLiveHost(onClose: () -> Unit, onNotice: (String) -> Unit, backHook: MutableState<(() -> Unit)?>) {
-    var stage by remember { mutableStateOf("setup") } // setup, count, live
-    var count by remember { mutableStateOf(5) }
-    var seconds by remember { mutableStateOf(0) }
-    var paused by remember { mutableStateOf(false) }
-    var micOn by remember { mutableStateOf(true) }
-    var title by remember { mutableStateOf("") }
-    var mode by remember { mutableStateOf("camera") } // camera ou game (tela do celular para jogos)
-    var screenData by remember { mutableStateOf<Intent?>(null) }
-    var audienceAll by remember { mutableStateOf(true) }
-    var commentsOn by remember { mutableStateOf(true) }
-    var giftsOn by remember { mutableStateOf(true) }
-    var comment by remember { mutableStateOf("") }
-    var confirmEnd by remember { mutableStateOf(false) }
-    var summary by remember { mutableStateOf(false) }
-    val liveContext = androidx.compose.ui.platform.LocalContext.current
-    var hostCommentRefresh by remember { mutableIntStateOf(0) }
-    val hostHandle = remember { liveContext.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount().getString("username", "").orEmpty().removePrefix("@") }
-    var liveCamOk by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(liveContext, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
-    val liveCamPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { liveCamOk = it }
-    var liveMicOk by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(liveContext, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
-    val liveScreenPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
-        val data = res.data
-        if (res.resultCode == android.app.Activity.RESULT_OK && data != null) { screenData = data; stage = "count" }
-        else onNotice("Sem a permissão do Android não dá para mostrar a tela.")
-    }
-    val liveStartScreen = {
-        val mpm = liveContext.getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager
-        liveScreenPermission.launch(mpm.createScreenCaptureIntent())
-    }
-    val liveMicPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {
-        liveMicOk = it
-        if (!it) onNotice("Sem o microfone não dá para transmitir.")
-        else if (mode == "game") liveStartScreen()
-        else if (liveCamOk) stage = "count"
-    }
-    var viewersNow by remember { mutableIntStateOf(0) }
-    var viewersPeak by remember { mutableIntStateOf(0) }
-    var streamError by remember { mutableStateOf<String?>(null) }
-    var liveFront by remember { mutableStateOf(true) }
-    var liveFace by remember { mutableStateOf("Nenhum") }
-    var liveColor by remember { mutableStateOf("Original") }
-    var hostLikes by remember { mutableIntStateOf(0) }
-    var hostViewerNames by remember { mutableStateOf<List<String>>(emptyList()) }
-    var hostJoin by remember { mutableStateOf("") }
-    val hostHearts = remember { QinblyLiveHearts() }
-    var hostBoxW by remember { mutableIntStateOf(0) }
-    var hostBoxH by remember { mutableIntStateOf(0) }
-    LaunchedEffect(hostJoin) { if (hostJoin.isNotBlank()) { kotlinx.coroutines.delay(4000); hostJoin = "" } }
-    val hostInputPad = qinblyInputBottomPadding()
-    androidx.compose.runtime.SideEffect { backHook.value = { if (stage == "live") confirmEnd = true else if (stage == "count") { screenData = null; stage = "setup" } else onClose() } }
-    LaunchedEffect(stage) {
-        if (stage == "count") {
-            count = 5
-            while (count > 0) { kotlinx.coroutines.delay(1000); count-- }
-            seconds = 0; paused = false; viewersNow = 0; viewersPeak = 0; hostLikes = 0; hostViewerNames = emptyList(); streamError = null; stage = "live"
-        }
-    }
-    LaunchedEffect(stage, paused) {
-        while (stage == "live" && !paused) { kotlinx.coroutines.delay(1000); seconds++ }
-    }
-    val glass = Color(0x24FFFFFF)
-    Box(Modifier.fillMaxSize().onSizeChanged { hostBoxW = it.width; hostBoxH = it.height }.background(Brush.verticalGradient(listOf(Color(0xFF4A586D), Color(0xFF222B3A), Color(0xFF12161E))))) {
-        if (mode == "game") {
-            if (stage == "live" && screenData != null) {
-                QinblyLiveHostStream(
-                    paused = paused, front = liveFront, micOn = micOn, username = hostHandle, modifier = Modifier.fillMaxSize(), screenData = screenData,
-                    onViewers = { viewersNow = it; if (it > viewersPeak) viewersPeak = it },
-                    onViewerNames = { hostViewerNames = it.filter { n -> n.isNotBlank() } },
-                    onLikes = { hostLikes = it },
-                    onHeart = { n -> repeat(n.coerceAtMost(6)) { hostHearts.add(hostBoxW * (0.55f + 0.35f * Math.random().toFloat()), hostBoxH * 0.78f) } },
-                    onJoin = { hostJoin = "$it entrou na live" },
-                    onError = { streamError = it }
-                )
-            }
-            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().padding(top = 110.dp, start = 36.dp, end = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(64.dp).clip(CircleShape).background(Color(0x408B5CF6)), contentAlignment = Alignment.Center) {
-                    Icon(androidx.compose.material.icons.Icons.Outlined.SportsEsports, null, tint = Color(0xFFC9B8FF), modifier = Modifier.size(32.dp))
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(if (stage == "live") "Seu jogo está ao vivo" else "Seu jogo vai ao vivo", color = Color.White, fontSize = 14.sp)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    if (stage == "live") "Volte para o jogo. Para encerrar, abra o QINBLY e toque no X vermelho."
-                    else "Ao tocar em Iniciar live, abra o jogo. Quem assiste vê tudo que aparecer na tela, inclusive avisos.",
-                    color = Color(0xFF9A9AA8), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-            }
-        } else if (liveCamOk && stage == "live") {
-            QinblyLiveHostStream(
-                paused = paused, front = liveFront, micOn = micOn, username = hostHandle, modifier = Modifier.fillMaxSize(), screenData = null,
-                onViewers = { viewersNow = it; if (it > viewersPeak) viewersPeak = it },
-                onViewerNames = { hostViewerNames = it.filter { n -> n.isNotBlank() } },
-                onLikes = { hostLikes = it },
-                onHeart = { n -> repeat(n.coerceAtMost(6)) { hostHearts.add(hostBoxW * (0.55f + 0.35f * Math.random().toFloat()), hostBoxH * 0.78f) } },
-                onJoin = { hostJoin = "$it entrou na live" },
-                onError = { streamError = it }
-            )
-        } else if (liveCamOk) {
-            QinblyFaceCameraPreview(liveFace, if (liveColor == "Original") null else qinblyFilterMatrix(liveColor, 1f).array, liveFront, Modifier.fillMaxSize())
-        } else {
-            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("A câmera aparece aqui", color = Color(0x80FFFFFF), fontSize = 14.sp)
-                Button(onClick = { liveCamPermission.launch(android.Manifest.permission.CAMERA) }) { Text("Permitir câmera") }
-            }
-        }
-        when (stage) {
-            "setup" -> {
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(glass).clickable { onClose() }, contentAlignment = Alignment.Center) {
-                        Icon(QinblyIcon.Close, "Fechar", tint = Color.White, modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Text("Prévia", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(glass).padding(horizontal = 12.dp, vertical = 5.dp))
-                    Spacer(Modifier.weight(1f))
-                    if (mode == "camera") Box(Modifier.size(34.dp).clip(CircleShape).background(glass).clickable { liveFront = !liveFront }, contentAlignment = Alignment.Center) {
-                        Icon(QinblyIcon.Cameraswitch, "Virar câmera", tint = Color.White, modifier = Modifier.size(18.dp))
-                    } else Spacer(Modifier.size(34.dp))
-                }
-                val sheetLine = Color(0x1AFFFFFF)
-                val sheetLabel = Color(0xFF9A9AA8)
-                Column(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(bottom = hostInputPad)
-                        .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Color(0xD60E0E16)).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp)
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        QinblyLiveAvatar(hostHandle.ifBlank { "Você" }, "", 32.dp, Color(0xFFD4537E))
-                        TextField(
-                            value = title, onValueChange = { title = it.take(80) }, singleLine = true,
-                            placeholder = { Text("Título da live (opcional)", color = Color(0x99FFFFFF), fontSize = 14.sp) },
-                            modifier = Modifier.weight(1f),
-                            colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedTextColor = Color.White, unfocusedTextColor = Color.White)
-                        )
-                        Icon(androidx.compose.material.icons.Icons.Filled.Edit, null, tint = Color(0x99FFFFFF), modifier = Modifier.size(17.dp))
-                    }
-                    Box(Modifier.fillMaxWidth().height(0.5.dp).background(sheetLine))
-                    Text("O que mostrar", color = sheetLabel, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x1AFFFFFF)).padding(3.dp)) {
-                        listOf("camera" to "Câmera", "game" to "Jogos").forEach { (key, label) ->
-                            Row(
-                                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (mode == key) QinblyBrand.Accent else Color.Transparent)
-                                    .clickable { mode = key }.padding(vertical = 7.dp),
-                                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(if (key == "camera") androidx.compose.material.icons.Icons.Filled.CameraAlt else androidx.compose.material.icons.Icons.Outlined.SportsEsports, null, tint = Color.White, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(label, color = Color.White, fontWeight = if (mode == key) FontWeight.Medium else FontWeight.Normal, fontSize = 14.sp)
-                            }
-                        }
-                    }
-                    Text("Quem pode assistir", color = sheetLabel, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x1AFFFFFF)).padding(3.dp)) {
-                        listOf(true to "Todos", false to "Seguidores").forEach { (all, label) ->
-                            Row(
-                                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (audienceAll == all) QinblyBrand.Accent else Color.Transparent)
-                                    .clickable { audienceAll = all }.padding(vertical = 7.dp),
-                                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(if (all) androidx.compose.material.icons.Icons.Filled.Language else androidx.compose.material.icons.Icons.Filled.People, null, tint = Color.White, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(label, color = Color.White, fontWeight = if (audienceAll == all) FontWeight.Medium else FontWeight.Normal, fontSize = 14.sp)
-                            }
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.ChatBubbleOutline, null, tint = Color(0xFFDDDDDD), modifier = Modifier.size(19.dp))
-                        Text("Comentários", color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 10.dp))
-                        Switch(checked = commentsOn, onCheckedChange = { commentsOn = it })
-                    }
-                    Box(Modifier.fillMaxWidth().height(0.5.dp).background(sheetLine))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.CardGiftcard, null, tint = Color(0xFFDDDDDD), modifier = Modifier.size(19.dp))
-                        Text("Presentes", color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 10.dp))
-                        Switch(checked = giftsOn, onCheckedChange = { giftsOn = it })
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(26.dp)).background(qinblyAccentBrush()).clickable {
-                            if (mode == "game") {
-                                if (!liveMicOk) liveMicPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                                else liveStartScreen()
-                            } else if (!liveCamOk) liveCamPermission.launch(android.Manifest.permission.CAMERA)
-                            else if (!liveMicOk) liveMicPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                            else stage = "count"
-                        }.padding(vertical = 13.dp),
-                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(Modifier.size(9.dp).clip(CircleShape).background(Color.White))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Iniciar live", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    }
-                }
-            }
-            "count" -> Text(if (count > 0) "$count" else "", color = Color.White, fontSize = 96.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-            else -> {
-                if (paused) Column(Modifier.align(Alignment.Center).fillMaxWidth().background(Color(0xB30B0E14)).padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Live pausada", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-                    Row(Modifier.clip(RoundedCornerShape(20.dp)).background(qinblyAccentBrush()).clickable { paused = false }.padding(horizontal = 22.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Retomar", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    QinblyLiveCapsule("Você", "", hostLikes, null, {})
-                    Spacer(Modifier.weight(1f))
-                    QinblyLiveViewersPill(hostViewerNames, viewersNow)
-                    Spacer(Modifier.width(6.dp))
-                    Row(Modifier.clip(RoundedCornerShape(14.dp)).background(if (paused) Color(0xB3666B75) else Color(0xD9E24B4A)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(if (paused) Color(0xFFC9CDD4) else Color.White))
-                        Spacer(Modifier.width(5.dp))
-                        Text("%02d:%02d".format(seconds / 60, seconds % 60), color = Color.White, fontSize = 12.sp)
-                    }
-                }
-                QinblyHeartsLayer(hostHearts, Modifier.fillMaxSize())
-                Column(
-                    Modifier.align(Alignment.BottomStart).imePadding().padding(start = 10.dp, end = 60.dp, bottom = hostInputPad + 64.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    QinblyLiveJoinNotice(hostJoin, Modifier.padding(start = 4.dp))
-                    if (commentsOn && hostHandle.isNotBlank()) QinblyLiveCommentsList(hostHandle, hostCommentRefresh)
-                }
-                Row(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = hostInputPad),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    TextField(
-                        value = comment, onValueChange = { comment = it }, singleLine = true, visualTransformation = QinblyTagTransformation,
-                        placeholder = { Text("Comente…", color = Color(0xB3FFFFFF)) },
-                        modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp),
-                        colors = TextFieldDefaults.colors(focusedContainerColor = Color(0x8C14141C), unfocusedContainerColor = Color(0x8C14141C), focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedTextColor = Color.White, unfocusedTextColor = Color.White),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
-                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = {
-                            val text = comment.trim()
-                            comment = ""
-                            if (text.isNotEmpty()) {
-                                if (hostHandle.isBlank()) onNotice("Entre na sua conta para comentar.")
-                                else qinblySendLiveComment(liveContext, hostHandle, text, { hostCommentRefresh++ }, onNotice)
-                            }
-                        })
-                    )
-                    if (mode == "camera") QinblyLiveRoundButton(40.dp, onClick = { liveFront = !liveFront }) { Icon(QinblyIcon.Cameraswitch, "Virar câmera", tint = Color.White, modifier = Modifier.size(19.dp)) }
-                    QinblyLiveRoundButton(40.dp, onClick = { micOn = !micOn }) { Icon(if (micOn) Icons.Default.Mic else QinblyIcon.MicOff, if (micOn) "Silenciar" else "Ligar microfone", tint = Color.White, modifier = Modifier.size(19.dp)) }
-                    QinblyLiveRoundButton(40.dp, onClick = { paused = !paused }) { Icon(Icons.Default.Pause, "Pausar", tint = Color.White, modifier = Modifier.size(19.dp)) }
-                    QinblyLiveRoundButton(40.dp, Color(0xFFE24B4A), onClick = { confirmEnd = true }) { Icon(Icons.Default.Close, "Encerrar", tint = Color.White, modifier = Modifier.size(19.dp)) }
-                }
-            }
-        }
-    }
-    streamError?.let { why ->
-        AlertDialog(
-            onDismissRequest = { streamError = null; onClose() },
-            shape = RoundedCornerShape(28.dp),
-            title = { Text("Live não iniciada") },
-            text = { Text(why) },
-            confirmButton = { TextButton(onClick = { streamError = null; onClose() }) { Text("Fechar") } }
-        )
-    }
-    if (confirmEnd) {
-        AlertDialog(
-            onDismissRequest = { confirmEnd = false },
-            shape = RoundedCornerShape(28.dp),
-            title = { Text("Encerrar a live?") },
-            text = { Text("A transmissão será finalizada.") },
-            confirmButton = { TextButton(onClick = { confirmEnd = false; summary = true }) { Text("Encerrar", color = Color(0xFFE24B4A)) } },
-            dismissButton = { TextButton(onClick = { confirmEnd = false }) { Text("Continuar") } }
-        )
-    }
-    if (summary) {
-        AlertDialog(
-            onDismissRequest = { summary = false; onClose() },
-            shape = RoundedCornerShape(28.dp),
-            title = { Text("Live encerrada") },
-            text = { Text("Tempo no ar: %02d:%02d\nMáximo de espectadores: %d\nCurtidas: %d".format(seconds / 60, seconds % 60, viewersPeak, hostLikes)) },
-            confirmButton = { TextButton(onClick = { summary = false; onClose() }) { Text("Concluir") } }
-        )
-    }
-}
-
-/** Sala ao vivo (quem assiste), em tela cheia: cápsula com foto, nome, curtidas e Seguir; fotinhas de quem assiste;
- *  curtir é tocar na tela (cada toque solta um coração); comentários em balão, campo "Diga algo…" e compartilhar. */
-@Composable
-private fun QinblyLiveRoom(live: QinblyLive, onClose: () -> Unit, onNotice: (String) -> Unit, backHook: MutableState<(() -> Unit)?>) {
-    val shareContext = androidx.compose.ui.platform.LocalContext.current
-    var commentRefresh by remember { mutableIntStateOf(0) }
-    var likes by remember { mutableIntStateOf(live.likes) }
-    var comment by remember { mutableStateOf("") }
-    var viewersLive by remember { mutableIntStateOf(live.viewers) }
-    var viewerNames by remember { mutableStateOf<List<String>>(emptyList()) }
-    var joinNotice by remember { mutableStateOf("") }
-    var pending by remember { mutableIntStateOf(0) }
-    var boxW by remember { mutableIntStateOf(0) }
-    var boxH by remember { mutableIntStateOf(0) }
-    var hostId by remember { mutableStateOf("") }
-    var hostAvatar by remember { mutableStateOf("") }
-    var following by remember { mutableStateOf(false) }
-    val hearts = remember { QinblyLiveHearts() }
-    val outbox = remember { kotlinx.coroutines.channels.Channel<Int>(kotlinx.coroutines.channels.Channel.UNLIMITED) }
-    val scope = rememberCoroutineScope()
-    val inputPad = qinblyInputBottomPadding()
-    val viewerHandle = remember { shareContext.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount().getString("username", "").orEmpty().removePrefix("@") }
-    androidx.compose.runtime.SideEffect { backHook.value = onClose }
-    DisposableEffect(Unit) { onDispose { outbox.close() } }
-    LaunchedEffect(live.host) {
-        try {
-            val u = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getPublicProfile(live.host) }.optJSONObject("user")
-            if (u != null) {
-                hostId = u.optString("id")
-                hostAvatar = u.optString("avatarUrl")
-                following = u.optBoolean("isFollowing")
-            }
-        } catch (_: Exception) { }
-    }
-    LaunchedEffect(joinNotice) { if (joinNotice.isNotBlank()) { kotlinx.coroutines.delay(4000); joinNotice = "" } }
-    LaunchedEffect(Unit) {
-        // Os toques viram um lote a cada 0,4 s para não encher a conexão.
-        while (true) {
-            kotlinx.coroutines.delay(400)
-            if (pending > 0) { outbox.trySend(pending); pending = 0 }
-        }
-    }
-    Box(
-        Modifier.fillMaxSize().background(Color(0xFF14181F)).onSizeChanged { boxW = it.width; boxH = it.height }
-            .pointerInput(Unit) { detectTapGestures(onTap = { off -> likes++; pending++; hearts.add(off.x, off.y) }) }
-    ) {
-        QinblyLiveViewerStream(
-            roomName = live.id, username = viewerHandle, modifier = Modifier.fillMaxSize(), outbox = outbox,
-            onViewers = { viewersLive = it },
-            onViewerNames = { list -> viewerNames = list.filter { n -> n.isNotBlank() && !n.equals(live.host, true) } },
-            onLikes = { total -> if (total > likes) likes = total },
-            onHeart = { n -> repeat(n.coerceAtMost(5)) { hearts.add(boxW * (0.5f + 0.4f * Math.random().toFloat()), boxH * 0.8f) } },
-            onJoin = { joinNotice = "$it entrou na live" },
-            onEnded = { onNotice(it); onClose() }
-        )
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            QinblyLiveCapsule(
-                live.host, hostAvatar, likes,
-                if (viewerHandle.equals(live.host, true)) null else if (following) "Seguindo" else "Seguir",
-                {
-                    if (hostId.isBlank()) onNotice("Aguarde um instante.")
-                    else scope.launch {
-                        try {
-                            val token = QinblyLiveNet.userToken(shareContext)
-                            following = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.toggleFollow(token, hostId) }
-                        } catch (e: QinblyApi.FollowRequestException) {
-                            onNotice(e.message ?: "Pedido enviado.")
-                        } catch (_: Exception) { onNotice("Não foi possível seguir agora.") }
-                    }
-                }
-            )
-            Spacer(Modifier.weight(1f))
-            QinblyLiveViewersPill(viewerNames, viewersLive)
-            Spacer(Modifier.width(6.dp))
-            QinblyLiveRoundButton(30.dp, onClick = onClose) { Icon(QinblyIcon.Close, "Sair da live", tint = Color.White, modifier = Modifier.size(16.dp)) }
-        }
-        QinblyHeartsLayer(hearts, Modifier.fillMaxSize())
-        Column(
-            Modifier.align(Alignment.BottomStart).imePadding().padding(start = 10.dp, end = 60.dp, bottom = inputPad + 64.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            QinblyLiveJoinNotice(joinNotice, Modifier.padding(start = 4.dp))
-            QinblyLiveCommentsList(live.host, commentRefresh)
-        }
-        Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = inputPad),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            TextField(
-                value = comment, onValueChange = { comment = it }, visualTransformation = QinblyTagTransformation,
-                placeholder = { Text("Diga algo…", color = Color(0xB3FFFFFF)) },
-                modifier = Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(24.dp),
-                colors = TextFieldDefaults.colors(focusedContainerColor = Color(0x8C14141C), unfocusedContainerColor = Color(0x8C14141C), focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedTextColor = Color.White, unfocusedTextColor = Color.White),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = {
-                    val text = comment.trim()
-                    comment = ""
-                    if (text.isNotEmpty()) qinblySendLiveComment(shareContext, live.host, text, { commentRefresh++ }, onNotice)
-                })
-            )
-            QinblyLiveRoundButton(42.dp, onClick = {
-                try {
-                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(android.content.Intent.EXTRA_TEXT, "Assista à live de @${live.host} no QINBLY!")
-                    shareContext.startActivity(android.content.Intent.createChooser(send, "Compartilhar live").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                } catch (_: Exception) { onNotice("Não foi possível abrir o compartilhamento.") }
-            }) { Icon(QinblyIcon.Share, "Compartilhar", tint = Color.White, modifier = Modifier.size(20.dp)) }
-        }
-    }
-}
 
 private val EmAltaGold = Color(0xFFEF9F27)
 private val EmAltaSilver = Color(0xFFB4B2A9)
@@ -8040,8 +7406,8 @@ private fun qinblyShortCity(name: String): String {
     return if (words.size >= 3) words.first() + " " + words.drop(1).joinToString(" ") { if (it.length <= 3) it else it.first() + "." } else n
 }
 
-/** Um cartão do carrossel do Em alta: o mais curtido, o mais comentado ou uma live em alta. */
-private data class EmAltaCard(val kind: String, val post: QinblyApi.PostSummary? = null, val live: QinblyLive? = null)
+/** Um cartão do carrossel do Em alta: o mais curtido ou o mais comentado. */
+private data class EmAltaCard(val kind: String, val post: QinblyApi.PostSummary? = null)
 
 /** Em alta: carrossel de cartões (um por vez, de canto a canto), período, assuntos, top criadores e o início do ranking de vídeos. */
 @Composable
@@ -8056,21 +7422,13 @@ private fun QinblyEmAltaHeader(
             Box(Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(20.dp))) {
             androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
                 val card = cards[page]
-                val isLive = card.live != null
                 Box(
                     Modifier.fillMaxSize()
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(if (isLive) listOf(Color(0xFF5C2C3A), Color(0xFFC0392B)) else listOf(QinblyBrand.Accent, QinblyBrand.Pink)))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(QinblyBrand.Accent, QinblyBrand.Pink)))
                         .clickable { onOpenCard(card) }
                 ) {
                     card.post?.let { if (it.mediaUrl.isNotBlank()) QinblyPostThumb(it, Modifier.fillMaxSize()) }
                     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0x33000000), Color(0xCC000000)))))
-                    if (isLive) Row(
-                        Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFFE0245E)).padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
-                        Text("AO VIVO", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
                     Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = if (cards.size > 1) 30.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
                             Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x66000000)).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -8081,21 +7439,19 @@ private fun QinblyEmAltaHeader(
                                 "comments" -> QinblyIconOf(QinblyIcon.ChatBubble, Color.White, 14.dp)
                                 else -> Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                             }
-                            Text(when (card.kind) { "likes" -> "Mais curtido"; "comments" -> "Mais comentado"; else -> "Live em alta" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Text(when (card.kind) { "likes" -> "Mais curtido"; "comments" -> "Mais comentado"; else -> "Em alta" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                         }
-                        val post = card.post; val live = card.live
+                        val post = card.post
                         val title = when {
-                            live != null -> live.displayName.ifBlank { live.host }
                             card.kind == "likes" -> "EM ALTA"
                             else -> {
                                 val first = post?.caption?.lineSequence()?.firstOrNull().orEmpty().trim()
                                 if (first.isNotBlank()) first else (post?.displayName.orEmpty().ifBlank { post?.username.orEmpty() })
                             }
                         }
-                        Text(title, color = Color.White, fontSize = if (card.kind == "likes" && live == null) 30.sp else 24.sp, fontWeight = FontWeight.ExtraBold,
+                        Text(title, color = Color.White, fontSize = if (card.kind == "likes") 30.sp else 24.sp, fontWeight = FontWeight.ExtraBold,
                             letterSpacing = if (card.kind == "likes") 1.sp else 0.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         val sub = when {
-                            live != null -> "@${live.host} · ${qinblyCount(live.viewers)} assistindo"
                             card.kind == "comments" && post != null -> "@${post.username} · ${qinblyCount(post.comments)} comentários"
                             post != null -> "@${post.username} · ${qinblyCount(QinblyEngagement.likeCount(post))} curtidas"
                             else -> ""
@@ -8282,8 +7638,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
     var sharePost by remember { mutableStateOf<QinblyApi.PostSummary?>(null) }
     var selectedAudioPost by remember { mutableStateOf<QinblyApi.PostSummary?>(null) }
     var showTrendingAll by remember { mutableStateOf(false) }
-    var emAltaLives by remember { mutableStateOf<List<QinblyLive>>(emptyList()) }
-    var openEmAltaLive by remember { mutableStateOf<QinblyLive?>(null) }
     val openFeedComments: (QinblyApi.PostSummary) -> Unit = { target -> commentPost = target }
     var fullscreenVideoId by remember { mutableStateOf<String?>(null) }
     val resumeFeedFullscreen = remember { QinblyKeep.state<String?>("feed.resumeFullscreen", null) }
@@ -8335,7 +7689,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
     var altaQuery by remember { mutableStateOf("") }
     val exploreQuery = when (exploreChip) { "Pessoas" -> peopleQuery; "Jogos" -> gamesQuery; "Música" -> musicQuery; "Perto" -> nearQuery; else -> altaQuery }
     fun setExploreQuery(v: String) { when (exploreChip) { "Pessoas" -> peopleQuery = v; "Jogos" -> gamesQuery = v; "Música" -> musicQuery = v; "Perto" -> nearQuery = v; else -> altaQuery = v } }
-    LaunchedEffect(selectedFeedTab) { if (selectedFeedTab == "Lives") selectedFeedTab = "Descobrir" }
     // Explorar › Perto: cidade que a pessoa quer ver (a dela, se ainda não escolheu), publicações de lá e lista de cidades.
     var nearCity by rememberKept("feed.nearcity", "")
     var nearPosts by remember { mutableStateOf<List<QinblyApi.PostSummary>>(emptyList()) }
@@ -8476,13 +7829,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
             }
         }.start()
     }
-    // Carrossel do Em alta: busca as lives no ar ao abrir a aba (sem ficar consultando).
-    LaunchedEffect(selectedFeedTab) {
-        if (selectedFeedTab == "Em alta") {
-            val liveToken = QinblyLiveNet.userToken(context)
-            if (liveToken.isNotBlank()) QinblyLiveNet.list(liveToken)?.let { emAltaLives = it }
-        }
-    }
     // "Ver original" de um vídeo de story: vai para a aba Vídeos; se o vídeo não estiver na lista, abre a publicação sozinha.
     LaunchedEffect(QinblyFeedJump.postId) { if (QinblyFeedJump.postId != null && selectedFeedTab != "Vídeos") selectedFeedTab = "Vídeos" }
     LaunchedEffect(QinblyFeedJump.postId, loading, displayedPosts.size, selectedFeedTab) {
@@ -8596,7 +7942,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
             listOf("Descobrir", "Vídeos", "Em alta", "Seguindo").forEach { feedTab ->
                 val selected = selectedFeedTab == feedTab
                 val labelTint = if (selected) (if (onVideoTab) Color.White else QinblyBrand.TextAccent) else hdrText.copy(alpha = 0.62f)
-                // Nomes na tela; os códigos internos (Descobrir, Lives) continuam os mesmos.
+                // Nomes na tela; os códigos internos (Descobrir) continuam os mesmos.
                 val tabLabel = when (feedTab) { "Descobrir" -> "Para você"; "Em alta" -> "Explorar"; else -> feedTab }
                 Column(
                     modifier = Modifier.weight(1f).clickable { selectedFeedTab = feedTab }.padding(top = 12.dp),
@@ -8633,9 +7979,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(if (onVideoTab) Color.Transparent else RemoteAppearance.feedDividerColor))
         }
         if (selectedFeedTab != "Descobrir" && selectedFeedTab != "Vídeos") QinblyStoriesRow(onNotice, onOpenProfile, onOpenConversation, onAddStory, hostOnly = true)
-        if (selectedFeedTab == "Lives") {
-            QinblyLivesPage(emptyList(), onNotice)
-        } else if (selectedFeedTab == "Vídeos" && (videoTabPosts.isNotEmpty() || loading)) {
+        if (selectedFeedTab == "Vídeos" && (videoTabPosts.isNotEmpty() || loading)) {
             // A aba Vídeos é desenhada na camada de baixo (tela cheia, atrás do cabeçalho transparente).
         } else if (!loading && displayedPosts.isEmpty() && selectedFeedTab != "Em alta" && selectedFeedTab != "Descobrir") {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -8790,7 +8134,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                         cards = cards, creators = creators,
                         hasVideos = displayedPosts.any { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() },
                         empty = displayedPosts.isEmpty(),
-                        onOpenCard = { c -> val l = c.live; val pst = c.post; if (l != null) openEmAltaLive = l else if (pst != null) openPostMedia(pst) }, onProfile = onOpenProfile, onSeeAll = { showTrendingAll = true }
+                        onOpenCard = { c -> val pst = c.post; if (pst != null) openPostMedia(pst) }, onProfile = onOpenProfile, onSeeAll = { showTrendingAll = true }
                     )
                 }
                 if (!loading && displayedPosts.isEmpty() && !exploreOther) {
@@ -8850,10 +8194,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         }
         }
         }
-    openEmAltaLive?.let { live ->
-        val roomBack = remember { mutableStateOf<(() -> Unit)?>(null) }
-        QinblyLiveWindow(roomBack) { QinblyLiveRoom(live, onClose = { openEmAltaLive = null }, onNotice = onNotice, backHook = roomBack) }
-    }
     if (showTrendingAll) {
         QinblyTrendingAllScreen(
             posts = allFeedPosts, initialPeriod = emAltaPeriod, onDismiss = { showTrendingAll = false },
@@ -13539,7 +12879,6 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, username: Str
         "font_names" -> "Fonte dos nomes"
         "font_app" -> "Fonte do aplicativo"
         "content" -> "Conteúdo"
-        "lives" -> "Lives e transmissão"
         "storage" -> "Dados e armazenamento"
         "help" -> "Ajuda e suporte"
         "camera_settings" -> "Publicações"
@@ -17431,56 +16770,6 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     }
 }
 
-@Composable
-private fun LivePage(scrollToTopRequest: Int, onNotice: (String) -> Unit) {
-    val liveScrollState = rememberScrollState()
-    LaunchedEffect(scrollToTopRequest) { if (scrollToTopRequest > 0) liveScrollState.animateScrollTo(0) }
-    var selectedCategory by remember { mutableStateOf("Descobrir") }
-    val categories = listOf("Para você", "Em alta", "Jogos", "Música", "Seguindo")
-    Column(Modifier.fillMaxSize().verticalScroll(liveScrollState).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-            categories.forEachIndexed { index, category ->
-                Surface(
-                    color = if (selectedCategory == category) QinblyBrand.Accent else Panel,
-                    shape = RoundedCornerShape(24.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedCategory == category) Pink else Color(0xFF292D48)),
-                    modifier = Modifier.clickable { selectedCategory = category }
-                ) {
-                    Text(category, Modifier.padding(horizontal = 10.dp, vertical = 10.dp), color = QiblyTheme.text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                }
-            }
-        }
-        Surface(
-            color = Color.Transparent,
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth().height(230.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF503064))
-        ) {
-            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF140D31), Color(0xFF5E155D), Color(0xFF10182D))))) {
-                Column(Modifier.align(Alignment.Center).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(58.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Radio, contentDescription = null, tint = Color.White, modifier = Modifier.size(31.dp))
-                    }
-                    Text("Entre no universo das Lives", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = Color.White)
-                    Text("Descubra criadores, jogos, música e conversas ao vivo.", color = Muted, style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { onNotice("As transmissões e a reprodução ao vivo ainda precisam ser conectadas ao servidor de mídia.") }, colors = ButtonDefaults.buttonColors(containerColor = Pink), shape = RoundedCornerShape(14.dp)) {
-                        Text("Explorar transmissões")
-                    }
-                }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Lives recomendadas", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text("${QinblyBrand.Name} LIVE", color = Pink, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-        }
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Visibility, contentDescription = null, tint = Muted, modifier = Modifier.size(40.dp))
-                Text("Nenhuma transmissão disponível", fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
 @Composable
 private fun SimplePage(title: String, description: String, action: String, onAction: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

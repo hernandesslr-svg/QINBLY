@@ -1170,22 +1170,6 @@ object QinblyApi {
 
     fun deleteNote(token: String) { request("DELETE", "/api/notes", null, token) }
 
-    // ───────── Comentários de live ─────────
-    data class LiveComment(val id: String, val username: String, val displayName: String, val body: String, val createdAt: String)
-
-    /** Comentários da live de [host]; com [after] (data ISO do último recebido) traz só os novos. */
-    fun getLiveComments(token: String?, host: String, after: String = ""): List<LiveComment> {
-        val query = if (after.isBlank()) "" else "?after=" + java.net.URLEncoder.encode(after, "UTF-8")
-        val arr = request("GET", "/api/lives/" + java.net.URLEncoder.encode(host.removePrefix("@").lowercase(), "UTF-8") + "/comments" + query, null, token).optJSONArray("comments") ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { i ->
-            arr.optJSONObject(i)?.let { LiveComment(it.optString("id"), it.optString("username"), it.optString("displayName"), it.optString("body"), it.optString("createdAt")) }
-        }
-    }
-
-    fun sendLiveComment(token: String, host: String, text: String) {
-        request("POST", "/api/lives/" + java.net.URLEncoder.encode(host.removePrefix("@").lowercase(), "UTF-8") + "/comments", JSONObject().put("body", text.trim()), token)
-    }
-
     /** Foto na conversa da comunidade (mesma categoria `message_media` das mensagens diretas). */
     fun sendCommunityImage(context: Context, token: String, communityId: String, uri: Uri) {
         val resolver = context.contentResolver
