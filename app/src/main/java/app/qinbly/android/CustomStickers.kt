@@ -277,14 +277,18 @@ internal fun QinblyStickerGrid(accent: Color, cardColor: Color, textColor: Color
             }
         }
         if (view >= 0 && onEmoji != null) {
+            // Valores fixos para dentro da grade: ela não pode ler o estado 'view' depois que ele muda para figurinhas (-1), senão o app fecha.
+            val v = view
+            val emojiNow = emojiRecents
+            val set = QINBLY_EMOJI_SETS[v]
             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                 columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(8),
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
-                if (view == 0 && emojiRecents.isNotEmpty()) {
+                if (v == 0 && emojiNow.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) { sectionLabel("USADOS RECENTEMENTE") }
-                    items(emojiRecents.size, key = { "r" + emojiRecents[it] }) { i ->
-                        val e = emojiRecents[i]
+                    items(emojiNow.size, key = { "r" + emojiNow[it] }) { i ->
+                        val e = emojiNow[i]
                         Box(Modifier.height(42.dp).clickable {
                             emojiRecents = (listOf(e) + emojiRecents.filter { it != e }).take(24)
                             local.edit().putString("emoji_recents", emojiRecents.joinToString("|")).apply()
@@ -292,9 +296,8 @@ internal fun QinblyStickerGrid(accent: Color, cardColor: Color, textColor: Color
                         }, contentAlignment = Alignment.Center) { Text(e, fontSize = 26.sp) }
                     }
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) { sectionLabel(QINBLY_EMOJI_ICONS[view].second.uppercase()) }
-                val set = QINBLY_EMOJI_SETS[view]
-                items(set.size, key = { "c$view-$it" }) { i ->
+                item(span = { GridItemSpan(maxLineSpan) }) { sectionLabel(QINBLY_EMOJI_ICONS[v].second.uppercase()) }
+                items(set.size, key = { "c$v-$it" }) { i ->
                     val e = set[i]
                     Box(Modifier.height(42.dp).clickable {
                         emojiRecents = (listOf(e) + emojiRecents.filter { it != e }).take(24)
