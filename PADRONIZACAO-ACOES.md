@@ -1283,4 +1283,4 @@ Fonte: Roboto (padrão do Android). Só estes tamanhos podem ser usados em `font
 - Servidor: `POST /api/highlights` aceita `mediaFileIds` (fotos já enviadas); `POST /api/highlights/rename` e `POST /api/highlights/remove-group`.
 
 ## Enviar/compartilhar uma publicação (padrão)
-Folha por baixo da publicação (`QiblyShareDialog`): em cima, busca e grade de pessoas (4 por linha, toque marca com aro e visto; com alguém marcado aparecem a mensagem opcional e o botão "Enviar para N pessoas"). Embaixo, "Compartilhar em": Adicionar ao story, Salvar, Copiar link, Comunidade e Mais (sem WhatsApp/Instagram; todos os círculos claros, no mesmo estilo) (lista de apps do celular).
+Folha por baixo da publicação (`QiblyShareDialog`): em cima, busca e grade de pessoas (4 por linha, toque marca com aro e visto; com alguém marcado aparecem a mensagem opcional e o botão "Enviar para N pessoas"). Embaixo, "Compartilhar em": Adicionar ao story, Salvar, Baixar (salva a foto/vídeo no celular), Copiar link, Comunidade e Mais (sem WhatsApp/Instagram; todos os círculos claros, no mesmo estilo) (lista de apps do celular).

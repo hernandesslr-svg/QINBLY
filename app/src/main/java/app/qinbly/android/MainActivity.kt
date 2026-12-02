@@ -7131,6 +7131,14 @@ private fun QiblyShareDialog(
                     QinblyShareApp("Adicionar ao story", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), { shareToStory() }) { Icon(Icons.Default.Add, null, tint = QiblyTheme.text, modifier = Modifier.size(28.dp)) }
                     val savedNow = QinblyEngagement.isSaved(post)
                     QinblyShareApp(if (savedNow) "Salvo" else "Salvar", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }) { Icon(if (savedNow) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, null, tint = if (savedNow) Color(0xFFF5B301) else QiblyTheme.text, modifier = Modifier.size(27.dp)) }
+                    QinblyShareApp("Baixar", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), {
+                        val isVid = post.mediaType == "video"
+                        val urls = (post.mediaUrls.filter { it.isNotBlank() }.ifEmpty { listOf(post.mediaUrl) }).filter { it.startsWith("http") }
+                        if ((post.mediaType != "video" && post.mediaType != "image") || urls.isEmpty()) onNotice("Esta publicação não tem foto ou vídeo para baixar.")
+                        else {
+                            urls.forEachIndexed { i, u -> qinblySaveMediaToDevice(context, u, isVid) { msg -> if (i == 0) onNotice(msg) } }
+                        }
+                    }) { Icon(Icons.Default.Download, null, tint = QiblyTheme.text, modifier = Modifier.size(27.dp)) }
                     QinblyShareApp("Copiar link", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), {
                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Publicação ${QinblyBrand.Name}", shareLink))
