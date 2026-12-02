@@ -1290,3 +1290,7 @@ Em toda lista (comentários da publicação, comentários/contribuições do sto
 
 ## Responder um comentário (padrão)
 Toque em "Responder": aparece a faixa "Respondendo a <nome>" com X acima do campo, o comentário fica com fundo roxo clarinho e o teclado abre sozinho com o cursor no campo (campo vazio, sem o @ dentro). Ao enviar, a resposta leva o @ da pessoa no começo. Conversa fechada: "Ver respostas" (sem número); aberta: embaixo "Ver mais N" (só quando faltam respostas) e "Ocultar", em cinza. Sem linha separando comentários. Campo de escrever sem contorno azul.
+
+## Emojis e figurinhas (padrão)
+Painel único (`QinblyStickerGrid`) em comentários, mensagens e comunidades. Fileira de categorias em cima, rola para o lado: quadradinho de figurinhas primeiro (ícone `QinblyCreateIcons.sticker`), depois Carinhas, Gestos, Corações, Animais, Comida, Esportes, Viagens, Objetos. Emojis: "Usados recentemente" (só na primeira) + a categoria; tocar insere o emoji no texto (`onEmoji`). Figurinhas: "Uso recente" (botão tracejado "Criar" no começo; figurinha recém-criada entra aqui) e "Figurinhas salvas" (segurar a figurinha: Salvar / Remover). Títulos das seções bem claros (50%). Busca é só de figurinhas (ainda não feita: precisa de categoria/palavras na criação e do servidor).
+Barra de comentário: foto de quem comenta (redonda) à esquerda, ícone de figurinha dentro do campo, à direita; botão de enviar fora.

@@ -776,7 +776,7 @@ internal fun qinblyStartCollabStory() { QinblyComposeSeed.collabNew = true }
 internal fun qinblySetPickedMedia(uri: Uri, video: Boolean) { QinblyComposeSeed.pickedUri = uri; QinblyComposeSeed.pickedVideo = video; QinblyComposeSeed.fromGallery = true }
 
 /** Ícones de linha do menu "Criar" (traço de 1,8, pontas arredondadas, grade 24x24). */
-private object QinblyCreateIcons {
+internal object QinblyCreateIcons {
     private fun build(name: String, vararg paths: String): androidx.compose.ui.graphics.vector.ImageVector {
         val b = androidx.compose.ui.graphics.vector.ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
         paths.forEach { d ->
@@ -795,8 +795,8 @@ private object QinblyCreateIcons {
     val gallery by lazy { build("criar_galeria", "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z", "M7.4 10a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0", "m3.5 17 5-4.5 4 3.5 3-2.5 5 4") }
     val camera by lazy { build("criar_camera", "M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M8.5 12.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0") }
     val poll by lazy { build("criar_enquete", "M5 20V11M12 20V4M19 20v-6") }
-    /** Ícone padrão de figurinhas/emojis em todo o app: carinha com um "+" no canto. */
-    val sticker by lazy { build("figurinha", "M19 11a8 8 0 1 0-8 8", "M8.5 9.5h.01M14 9.5h.01", "M8 13.5c1 1.2 2.5 1.2 3.5 0", "M18 14v6M15 17h6") }
+    /** Ícone padrão de figurinhas/emojis em todo o app: quadradinho de figurinha (carinha com a pontinha dobrada). */
+    val sticker by lazy { build("figurinha", "M13.5 20.5H7a3.5 3.5 0 0 1-3.5-3.5V7A3.5 3.5 0 0 1 7 3.5h10A3.5 3.5 0 0 1 20.5 7v6.5L13.5 20.5z", "M20.3 13.5h-3.3a3.5 3.5 0 0 0-3.5 3.5v3.3", "M8.8 9.6h.01M14.2 9.6h.01", "M8.6 13.2c.9 1 1.9 1.5 3 1.5") }
 }
 
 
@@ -5982,14 +5982,18 @@ private fun QinblyCommentsDialog(
                                 .offset(y = if (dialogKeyboardVisible) 0.dp else 0.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                        Box(Modifier.size(48.dp).clip(CircleShape).clickable { showCommentEmojis = !showCommentEmojis; if (showCommentEmojis) { commentKb?.hide(); commentFocus.clearFocus() } else commentKb?.show() }, contentAlignment = Alignment.Center) {
-                            Icon(QinblyCreateIcons.sticker, contentDescription = "Emojis e figurinhas", tint = if (showCommentEmojis) QinblyBrand.Accent else RemoteAppearance.commentSecondaryTextColor, modifier = Modifier.size(28.dp))
-                        }
+                        // Foto de quem está comentando (padrão do app).
+                        QiblyAccountAvatar(prefs.getString("username", "").orEmpty().removePrefix("@"), "", 40.dp, displayName = prefs.getString("display_name", "").orEmpty()) { }
                         OutlinedTextField(
                             value = commentDraft,
                             onValueChange = { commentDraft = it.take(1200) },
                             visualTransformation = QinblyTagTransformation,
                             placeholder = { Text("Adicione um comentário...", color = RemoteAppearance.commentSecondaryTextColor) },
+                            trailingIcon = {
+                                Box(Modifier.size(40.dp).clip(CircleShape).clickable { showCommentEmojis = !showCommentEmojis; if (showCommentEmojis) { commentKb?.hide(); commentFocus.clearFocus() } else commentKb?.show() }, contentAlignment = Alignment.Center) {
+                                    Icon(QinblyCreateIcons.sticker, contentDescription = "Emojis e figurinhas", tint = if (showCommentEmojis) QinblyBrand.Accent else RemoteAppearance.commentSecondaryTextColor, modifier = Modifier.size(26.dp))
+                                }
+                            },
                             modifier = Modifier.weight(1f).padding(start = 10.dp).focusRequester(commentFieldFocus).onFocusChanged { if (it.isFocused) showCommentEmojis = false },
                             shape = RoundedCornerShape(28.dp),
                             singleLine = true,
@@ -6076,7 +6080,8 @@ private fun QinblyCommentsDialog(
                                     }.start()
                                 }
                             }, onNotice = onNotice,
-                            modifier = Modifier.fillMaxWidth().height(300.dp).background(RemoteAppearance.commentBackgroundColor).padding(10.dp))
+                            modifier = Modifier.fillMaxWidth().height(300.dp).background(RemoteAppearance.commentBackgroundColor).padding(10.dp),
+                            onEmoji = { e -> commentDraft = (commentDraft + e).take(1200) })
                     }
                     if (showCommentStickerCreator) QinblyStickerCreateDialog(QinblyBrand.Accent, onNotice, onDismiss = { showCommentStickerCreator = false }, onCreated = { commentStickerRefresh++ })
                     }
@@ -10528,7 +10533,8 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                 onPick = { sticker ->
                                     sendCWith { token, cid -> QinblyApi.sendCommunitySticker(token, cid, sticker) }
                                 }, onNotice = onNotice,
-                                modifier = Modifier.fillMaxWidth().height(300.dp).background(QiblyTheme.background).padding(10.dp))
+                                modifier = Modifier.fillMaxWidth().height(300.dp).background(QiblyTheme.background).padding(10.dp),
+                                onEmoji = { e -> text = (text + e).take(2000) })
                         }
                     } else if (c.joined || c.isOwner) {
                         Text("Só admins podem escrever nesta comunidade.", color = QiblyTheme.secondary, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
@@ -11817,7 +11823,8 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     onPick = { sticker ->
                         sendWith { token -> QinblyApi.sendStickerMessage(token, recipientUsername, sticker) }
                     }, onNotice = onNotice,
-                    modifier = Modifier.fillMaxWidth().height(300.dp).background(QiblyTheme.background).padding(10.dp), bleed = 16.dp)
+                    modifier = Modifier.fillMaxWidth().height(300.dp).background(QiblyTheme.background).padding(10.dp), bleed = 16.dp,
+                    onEmoji = { e -> draft = (draft + e).take(4000) })
             }
             forwardMsg?.let { fm ->
                 QinblyForwardPicker(rawBodyOf(fm), qinblyMessageSnippet(fm), onDismiss = { forwardMsg = null }, onNotice = onNotice)

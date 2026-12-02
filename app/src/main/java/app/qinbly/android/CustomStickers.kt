@@ -59,6 +59,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Pets
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.SportsSoccer
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.min
@@ -176,28 +194,65 @@ internal fun QinblyCustomStickerRow(accent: Color, textColor: Color, refreshKey:
     }
 }
 
-/** Painel de figurinhas (estilo WhatsApp): abas Recentes, Favoritas e Todas; o "+" cria; segurar abre Favoritar/Remover. */
+/** Categorias de emojis do painel (a primeira, "carinhas", mostra também os usados recentemente). */
+private val QINBLY_EMOJI_SETS: List<List<String>> = listOf(
+    "😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😏 😒 🙄 😬 😮‍💨 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 🤡 👻 👽 🤖".split(" "),
+    "👍 👎 👊 ✊ 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✌️ 🤞 🫰 🤟 🤘 👌 🤌 🤏 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤙 💪 🦾 🖕 ✍️ 🤳 💅 👀 👅 👄 🫦".split(" "),
+    "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❤️‍🔥 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ 😻 💋 💌 💐 🌹 🥀 🌷 🌸 🌺 ✨ 💫 ⭐ 🌟 🔥".split(" "),
+    "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🦖 🐙 🦀 🐠 🐬 🐳 🦈 🐊 🐘 🦒 🌵 🌴 🌳 🍀 🌈 ☀️ 🌙 ⛅ ⚡ ❄️".split(" "),
+    "🍎 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥥 🥑 🍅 🌽 🥕 🥔 🍞 🧀 🥚 🍳 🥓 🍔 🍟 🌭 🍕 🌮 🌯 🍝 🍜 🍣 🍤 🍦 🍩 🍪 🎂 🍰 🍫 🍬 🍿 ☕ 🍵 🥤 🍺 🍻 🥂 🍷 🍹".split(" "),
+    "⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🎱 🏓 🥊 🥋 ⛳ 🏹 🎣 🏆 🥇 🥈 🥉 🏅 🎮 🕹️ 🎲 🎯 🎳 🎭 🎨 🎬 🎤 🎧 🎸 🎹 🥁 🎷 🎺 🎻 🎉 🎊 🎈 🎁".split(" "),
+    "🚗 🚕 🚙 🚌 🏎️ 🚓 🚑 🚒 🚚 🚲 🛵 🏍️ ✈️ 🚀 🛸 🚁 ⛵ 🚤 🚢 🚂 🏠 🏢 🏰 🗽 🗼 🌋 🏖️ 🏝️ ⛰️ 🗻 🌅 🌃 🌉 🎡 🎢".split(" "),
+    "⌚ 📱 💻 ⌨️ 🖥️ 📷 📹 🎥 📺 📻 ⏰ 💡 🔦 🔋 💰 💳 💎 🔧 🔨 🔑 🔒 🔮 🧿 📚 📖 ✏️ 📝 📌 📎 ✂️ 📦 💯 ✅ ❌ ❗ ❓ 🚫 ♻️ 🔔 🎵".split(" ")
+)
+private val QINBLY_EMOJI_ICONS: List<Pair<ImageVector, String>> = listOf(
+    Icons.Outlined.EmojiEmotions to "Carinhas", Icons.Outlined.ThumbUp to "Gestos", Icons.Outlined.FavoriteBorder to "Corações",
+    Icons.Outlined.Pets to "Animais", Icons.Outlined.Restaurant to "Comida", Icons.Outlined.SportsSoccer to "Esportes",
+    Icons.Outlined.DirectionsCar to "Viagens", Icons.Outlined.Lightbulb to "Objetos"
+)
+
+/**
+ * Painel de emojis e figurinhas (padrão do app): fileira de categorias em cima (rola para o lado), o quadradinho de figurinhas
+ * primeiro. Emojis: "Usados recentemente" + a categoria. Figurinhas: "Uso recente" (com o botão Criar) e "Figurinhas salvas".
+ * [onEmoji] recebe o emoji tocado; se for nulo, o painel mostra só figurinhas.
+ */
 @Composable
-internal fun QinblyStickerGrid(accent: Color, cardColor: Color, textColor: Color, refreshKey: Int, onCreate: () -> Unit, onPick: (QinblyApi.CustomSticker) -> Unit, onNotice: (String) -> Unit, modifier: Modifier = Modifier, bleed: androidx.compose.ui.unit.Dp = 0.dp) {
+internal fun QinblyStickerGrid(accent: Color, cardColor: Color, textColor: Color, refreshKey: Int, onCreate: () -> Unit, onPick: (QinblyApi.CustomSticker) -> Unit, onNotice: (String) -> Unit, modifier: Modifier = Modifier, bleed: androidx.compose.ui.unit.Dp = 0.dp, onEmoji: ((String) -> Unit)? = null) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", Context.MODE_PRIVATE).byAccount() }
     val local = remember { context.getSharedPreferences(qinblyAccountFile(context, "qinbly_stickers"), Context.MODE_PRIVATE) }
     var list by remember { mutableStateOf<List<QinblyApi.CustomSticker>>(emptyList()) }
+    var loadedOnce by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<QinblyApi.CustomSticker?>(null) }
-    var tab by remember { mutableStateOf(0) }
+    // -1 = figurinhas; 0.. = categorias de emojis
+    var view by remember { mutableStateOf(if (onEmoji == null) -1 else 0) }
     var recents by remember { mutableStateOf((local.getString("recents", "") ?: "").split(",").filter { it.isNotBlank() }) }
     var favs by remember { mutableStateOf(local.getStringSet("favs", emptySet()) ?: emptySet()) }
+    var emojiRecents by remember { mutableStateOf((local.getString("emoji_recents", "") ?: "").split("|").filter { it.isNotBlank() }) }
     LaunchedEffect(refreshKey) {
         val token = prefs.getString("token", null)
         if (!token.isNullOrBlank()) {
-            try { list = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getMyStickers(token) } }
-            catch (_: Exception) { onNotice("Não foi possível carregar suas figurinhas.") }
+            try {
+                val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getMyStickers(token) }
+                // Figurinha recém-criada já entra em "Uso recente".
+                if (loadedOnce) {
+                    val known = list.map { it.id }.toSet()
+                    val fresh = loaded.filter { it.id !in known }.map { it.id }
+                    if (fresh.isNotEmpty()) {
+                        recents = (fresh + recents).distinct().take(30)
+                        local.edit().putString("recents", recents.joinToString(",")).apply()
+                    }
+                }
+                list = loaded
+                loadedOnce = true
+            } catch (_: Exception) { onNotice("Não foi possível carregar suas figurinhas.") }
         }
     }
-    val shown = when (tab) {
-        0 -> recents.mapNotNull { id -> list.firstOrNull { it.id == id } }
-        1 -> list.filter { it.id in favs }
-        else -> list
+    // Sem nada usado ainda: mostra as últimas criadas, para elas não ficarem escondidas.
+    val recentStickers = recents.mapNotNull { id -> list.firstOrNull { it.id == id } }.ifEmpty { list.take(10) }
+    val savedStickers = list.filter { it.id in favs }
+    @Composable fun sectionLabel(t: String) {
+        Text(t, color = textColor.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp, modifier = Modifier.padding(start = 6.dp, top = 6.dp, bottom = 2.dp))
     }
     Column(
         Modifier.layout { measurable, constraints ->
@@ -207,52 +262,94 @@ internal fun QinblyStickerGrid(accent: Color, cardColor: Color, textColor: Color
             layout(constraints.maxWidth, p.height) { p.place(-extra, 0) }
         }.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).then(modifier)
     ) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(
-                Icons.Outlined.History to "Recentes",
-                Icons.Outlined.StarBorder to "Favoritas",
-                Icons.Outlined.EmojiEmotions to "Figurinhas"
-            ).forEachIndexed { i, (icon, label) ->
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Box(
+                Modifier.size(width = 44.dp, height = 38.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if (view == -1) cardColor else Color.Transparent).clickable { view = -1 },
+                contentAlignment = Alignment.Center
+            ) { Icon(QinblyCreateIcons.sticker, contentDescription = "Figurinhas", tint = if (view == -1) accent else textColor.copy(alpha = 0.6f), modifier = Modifier.size(24.dp)) }
+            if (onEmoji != null) QINBLY_EMOJI_ICONS.forEachIndexed { i, (icon, label) ->
                 Box(
-                    Modifier.size(width = 52.dp, height = 40.dp).clip(RoundedCornerShape(12.dp))
-                        .background(if (tab == i) accent.copy(alpha = 0.22f) else Color.Transparent).clickable { tab = i },
+                    Modifier.size(width = 44.dp, height = 38.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if (view == i) cardColor else Color.Transparent).clickable { view = i },
                     contentAlignment = Alignment.Center
-                ) { Icon(icon, contentDescription = label, tint = if (tab == i) accent else textColor.copy(alpha = 0.6f), modifier = Modifier.size(24.dp)) }
+                ) { Icon(icon, contentDescription = label, tint = if (view == i) accent else textColor.copy(alpha = 0.6f), modifier = Modifier.size(24.dp)) }
             }
         }
-        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(6),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            item {
-                Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(cardColor).clickable { onCreate() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Add, contentDescription = "Criar figurinha", tint = accent, modifier = Modifier.size(30.dp))
+        if (view >= 0 && onEmoji != null) {
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(8),
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) {
+                if (view == 0 && emojiRecents.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { sectionLabel("USADOS RECENTEMENTE") }
+                    items(emojiRecents.size, key = { "r" + emojiRecents[it] }) { i ->
+                        val e = emojiRecents[i]
+                        Box(Modifier.height(42.dp).clickable {
+                            emojiRecents = (listOf(e) + emojiRecents.filter { it != e }).take(24)
+                            local.edit().putString("emoji_recents", emojiRecents.joinToString("|")).apply()
+                            onEmoji(e)
+                        }, contentAlignment = Alignment.Center) { Text(e, fontSize = 26.sp) }
+                    }
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) { sectionLabel(QINBLY_EMOJI_ICONS[view].second.uppercase()) }
+                val set = QINBLY_EMOJI_SETS[view]
+                items(set.size, key = { "c$view-$it" }) { i ->
+                    val e = set[i]
+                    Box(Modifier.height(42.dp).clickable {
+                        emojiRecents = (listOf(e) + emojiRecents.filter { it != e }).take(24)
+                        local.edit().putString("emoji_recents", emojiRecents.joinToString("|")).apply()
+                        onEmoji(e)
+                    }, contentAlignment = Alignment.Center) { Text(e, fontSize = 26.sp) }
                 }
             }
-            items(shown.size, key = { shown[it].id }) { i ->
-                val sticker = shown[i]
-                Box(
-                    Modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).pointerInput(sticker.id) {
-                        detectTapGestures(onTap = {
-                            recents = (listOf(sticker.id) + recents.filter { it != sticker.id }).take(30)
-                            local.edit().putString("recents", recents.joinToString(",")).apply()
-                            onPick(sticker)
-                        }, onLongPress = { toDelete = sticker })
-                    }.padding(2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AsyncImage(model = sticker.url, contentDescription = "Figurinha", modifier = Modifier.fillMaxSize())
+        } else {
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(5),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) { sectionLabel("USO RECENTE") }
+                item {
                     Box(
-                        Modifier.align(Alignment.TopEnd).size(20.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x66000000))
-                            .clickable {
-                                favs = if (sticker.id in favs) favs - sticker.id else favs + sticker.id
-                                local.edit().putStringSet("favs", favs).apply()
-                            },
+                        Modifier.aspectRatio(1f).clip(RoundedCornerShape(16.dp)).clickable { onCreate() }.drawBehind {
+                            drawRoundRect(color = accent, cornerRadius = CornerRadius(16.dp.toPx()), style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))))
+                        },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(if (sticker.id in favs) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = "Favoritar",
-                            tint = if (sticker.id in favs) Color(0xFFFFD60A) else Color.White, modifier = Modifier.size(13.dp))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.Add, contentDescription = "Criar figurinha", tint = accent, modifier = Modifier.size(28.dp))
+                            Text("Criar", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                items(recentStickers.size, key = { "u" + recentStickers[it].id }) { i ->
+                    val sticker = recentStickers[i]
+                    Box(
+                        Modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).pointerInput(sticker.id) {
+                            detectTapGestures(onTap = {
+                                recents = (listOf(sticker.id) + recents.filter { it != sticker.id }).take(30)
+                                local.edit().putString("recents", recents.joinToString(",")).apply()
+                                onPick(sticker)
+                            }, onLongPress = { toDelete = sticker })
+                        }.padding(2.dp),
+                        contentAlignment = Alignment.Center
+                    ) { AsyncImage(model = sticker.url, contentDescription = "Figurinha", modifier = Modifier.fillMaxSize()) }
+                }
+                if (savedStickers.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { sectionLabel("FIGURINHAS SALVAS") }
+                    items(savedStickers.size, key = { "s" + savedStickers[it].id }) { i ->
+                        val sticker = savedStickers[i]
+                        Box(
+                            Modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).pointerInput(sticker.id) {
+                                detectTapGestures(onTap = {
+                                    recents = (listOf(sticker.id) + recents.filter { it != sticker.id }).take(30)
+                                    local.edit().putString("recents", recents.joinToString(",")).apply()
+                                    onPick(sticker)
+                                }, onLongPress = { toDelete = sticker })
+                            }.padding(2.dp),
+                            contentAlignment = Alignment.Center
+                        ) { AsyncImage(model = sticker.url, contentDescription = "Figurinha", modifier = Modifier.fillMaxSize()) }
                     }
                 }
             }
@@ -271,7 +368,7 @@ internal fun QinblyStickerGrid(accent: Color, cardColor: Color, textColor: Color
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Icon(if (st.id in favs) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = null, tint = if (st.id in favs) Color(0xFFFFD60A) else accent)
-                    Text(if (st.id in favs) "Tirar das favoritas" else "Adicionar às favoritas", color = textColor, fontSize = 16.sp)
+                    Text(if (st.id in favs) "Tirar das salvas" else "Salvar figurinha", color = textColor, fontSize = 16.sp)
                 }
                 Row(
                     Modifier.fillMaxWidth().clickable {
