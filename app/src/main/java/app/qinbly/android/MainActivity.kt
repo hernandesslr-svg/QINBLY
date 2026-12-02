@@ -5658,6 +5658,15 @@ private fun QinblyCommentsDialog(
     var commentStickerRefresh by remember { mutableStateOf(0) }
     val commentKb = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val commentFocus = androidx.compose.ui.platform.LocalFocusManager.current
+    val commentFieldFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    // Tocou em Responder: o teclado abre sozinho e o cursor já fica no campo.
+    LaunchedEffect(replyTo?.id) {
+        if (replyTo != null) {
+            kotlinx.coroutines.delay(80)
+            try { commentFieldFocus.requestFocus() } catch (_: Exception) { }
+            commentKb?.show()
+        }
+    }
     var selectedCommentEmojiCategory by remember { mutableStateOf("Emoções") }
     BackHandler(enabled = showCommentEmojis) {
         showCommentEmojis = false
@@ -5793,12 +5802,12 @@ private fun QinblyCommentsDialog(
                             val footLeft = footReps - footShown
                             Row(Modifier.fillMaxWidth().padding(start = 46.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                                 if (!footOpen) {
-                                    Text("Ver $footReps " + (if (footReps == 1) "resposta" else "respostas") + " ▾", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                                    Text("Ver respostas", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Medium,
                                         modifier = Modifier.clickable { expandedThreads.add(footTop); replyShown[footTop] = 3 })
                                 } else {
-                                    if (footLeft > 0) Text("Ver mais ${minOf(10, footLeft)} ▾", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                                    if (footLeft > 0) Text("Ver mais $footLeft", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Medium,
                                         modifier = Modifier.clickable { replyShown[footTop] = footShown + 10 })
-                                    Text("Ocultar ▴", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                                    Text("Ocultar", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Medium,
                                         modifier = Modifier.clickable { expandedThreads.remove(footTop); replyShown.remove(footTop) })
                                 }
                             }
@@ -5806,7 +5815,7 @@ private fun QinblyCommentsDialog(
                             val comment = entry as QinblyApi.CommentSummary
                             val isReply = comment.parentId.isNotBlank()
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(start = if (isReply) 46.dp else 0.dp, top = if (isReply) 8.dp else 12.dp, bottom = 4.dp),
+                                modifier = Modifier.fillMaxWidth().background(if (replyTo?.id == comment.id) Color(0x1A5B5CE6) else Color.Transparent).padding(start = if (isReply) 46.dp else 0.dp, top = if (isReply) 8.dp else 12.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
                                 // Foto da pessoa (padrão do app: nunca só a inicial quando a pessoa tem foto).
@@ -5860,9 +5869,9 @@ private fun QinblyCommentsDialog(
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Medium,
                                             modifier = Modifier.clickable {
+                                                // Esboço aprovado: a faixa "Respondendo a ..." marca a pessoa; o campo fica vazio e o teclado abre sozinho.
                                                 replyTo = comment
-                                                // Padrão do app: sempre marca quem está sendo respondido, dentro do campo de escrever.
-                                                commentDraft = "@${comment.username} "
+                                                showCommentEmojis = false
                                                 val topId = comment.parentId.ifBlank { comment.id }
                                                 if (topId !in expandedThreads) expandedThreads.add(topId)
                                                 replyShown[topId] = Int.MAX_VALUE
@@ -5953,6 +5962,18 @@ private fun QinblyCommentsDialog(
                             }
                         }
                         HorizontalDivider(color = RemoteAppearance.commentDividerColor)
+                        replyTo?.let { target ->
+                            Row(Modifier.fillMaxWidth().background(RemoteAppearance.commentInputBackgroundColor).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.width(3.dp).height(24.dp).clip(RoundedCornerShape(2.dp)).background(qinblyAccentBrush()))
+                                Spacer(Modifier.width(10.dp))
+                                Text("Respondendo a ", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 13.5.sp)
+                                Text(target.displayName.ifBlank { target.username }, color = RemoteAppearance.commentTextColor, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                Spacer(Modifier.weight(1f))
+                                Box(Modifier.size(32.dp).clip(CircleShape).background(QiblyTheme.soft).clickable { replyTo = null }, contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.Close, contentDescription = "Cancelar resposta", tint = RemoteAppearance.commentSecondaryTextColor, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .background(RemoteAppearance.commentInputBackgroundColor)
@@ -5966,16 +5987,16 @@ private fun QinblyCommentsDialog(
                         }
                         OutlinedTextField(
                             value = commentDraft,
-                            onValueChange = { commentDraft = it.take(1200); if (it.isEmpty()) replyTo = null },
+                            onValueChange = { commentDraft = it.take(1200) },
                             visualTransformation = QinblyTagTransformation,
                             placeholder = { Text("Adicione um comentário...", color = RemoteAppearance.commentSecondaryTextColor) },
-                            modifier = Modifier.weight(1f).padding(start = 10.dp).onFocusChanged { if (it.isFocused) showCommentEmojis = false },
+                            modifier = Modifier.weight(1f).padding(start = 10.dp).focusRequester(commentFieldFocus).onFocusChanged { if (it.isFocused) showCommentEmojis = false },
                             shape = RoundedCornerShape(28.dp),
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = RemoteAppearance.commentTextColor,
                                 unfocusedTextColor = RemoteAppearance.commentTextColor,
-                                focusedBorderColor = RemoteAppearance.commentAccentColor,
+                                focusedBorderColor = RemoteAppearance.commentDividerColor,
                                 unfocusedBorderColor = RemoteAppearance.commentDividerColor,
                                 cursorColor = RemoteAppearance.commentAccentColor,
                                 focusedContainerColor = Color.Transparent,
@@ -5986,7 +6007,9 @@ private fun QinblyCommentsDialog(
                         IconButton(
                             enabled = commentDraft.isNotBlank() && !commentsLoading,
                             onClick = {
-                                val draftToSend = commentDraft.trim()
+                                val typedText = commentDraft.trim()
+                                // A resposta leva o @ de quem foi respondido no começo do texto (aparece em destaque na conversa).
+                                val draftToSend = replyTo?.let { r -> if (typedText.isNotBlank() && !typedText.startsWith("@") && r.username.isNotBlank()) "@${r.username} $typedText" else typedText } ?: typedText
                                 val token = prefs.getString("token", null)
                                 if (draftToSend.isBlank()) return@IconButton
                                 if (token.isNullOrBlank()) {

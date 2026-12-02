@@ -1287,3 +1287,6 @@ Folha por baixo da publicação (`QiblyShareDialog`): em cima, busca e grade de 
 
 ## Foto da pessoa (padrão)
 Em toda lista (comentários da publicação, comentários/contribuições do story, comentários do aviso do bairro, enviar, conversas...) aparece a FOTO da pessoa, nunca só a inicial. Use `QiblyAccountAvatar(username, fallbackUrl, tamanho)`: lê a foto do cache compartilhado e só cai na inicial se a pessoa não tiver foto. Toque na foto abre o perfil.
+
+## Responder um comentário (padrão)
+Toque em "Responder": aparece a faixa "Respondendo a <nome>" com X acima do campo, o comentário fica com fundo roxo clarinho e o teclado abre sozinho com o cursor no campo (campo vazio, sem o @ dentro). Ao enviar, a resposta leva o @ da pessoa no começo. Conversa fechada: "Ver respostas" (sem número); aberta: embaixo "Ver mais N" (só quando faltam respostas) e "Ocultar", em cinza. Sem linha separando comentários. Campo de escrever sem contorno azul.
