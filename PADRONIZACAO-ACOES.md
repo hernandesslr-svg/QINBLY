@@ -1303,3 +1303,16 @@ Pedido: tirar tudo de live do app. Removidos: `Live.kt`, `LiveUi.kt`, `LiveComme
 - Rostos: o resultado da detecção (`QinblyFaceFocus`) agora fica salvo no aparelho; fotos já vistas não são analisadas de novo.
 - Servidor: índices no D1 (`functions/_lib/d1-indexes.sql`, já aplicados) e a consulta "quem eu sigo" do feed só olha os autores dos posts.
 - Fotos já tinham cache em disco (256 MB); mantido.
+
+## Tema preto e branco e letras mais finas (só cores e peso da letra)
+
+- A cor de destaque do app (`QinblyBrand.Accent`) agora é neutra: branco no escuro, preto no claro. Tudo que antes saía azul/roxo
+  (fundos, contornos, texto, ícones) passa por ela e por `Bg.kt` / `Gradient.kt`: fundos suaves viram cinza transparente e
+  preenchimentos viram `QinblyBrand.Fill` (cinza escuro), sem mexer tela por tela.
+- Paleta (fundo/cartão/divisor/texto): escuro `#000000 / #171717 / #292929 / #FFFFFF`, claro `#FFFFFF / #F5F5F5 / #E5E5E5 / #000000`.
+- Ficaram coloridos de propósito: azul `QinblyBrand.Notify` (contador de mensagens e de notificações), vermelho do coração curtido,
+  verde do "só favoritos", anel dos stories (roxo para rosa), balões do chat (`QinblyBrand.ChatAccent` mantém o degradê roxo/azul),
+  fotos e avatares.
+- Seguir, Seguindo e Participar são botões tonais cinza translúcidos (`QinblyBrand.ButtonBg` / `ButtonText`).
+- Letras: todos os pesos Bold, SemiBold, ExtraBold e Black viraram `FontWeight.Medium` (menos o editor de texto dos stories, que tem
+  estilos próprios do usuário). Os tamanhos não mudaram.

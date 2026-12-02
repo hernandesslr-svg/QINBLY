@@ -252,7 +252,7 @@ internal fun QinblyStickerGrid(accent: Color, cardColor: Color, textColor: Color
     val recentStickers = recents.mapNotNull { id -> list.firstOrNull { it.id == id } }.ifEmpty { list.take(10) }
     val savedStickers = list.filter { it.id in favs }
     @Composable fun sectionLabel(t: String) {
-        Text(t, color = textColor.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp, modifier = Modifier.padding(start = 6.dp, top = 6.dp, bottom = 2.dp))
+        Text(t, color = textColor.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.3.sp, modifier = Modifier.padding(start = 6.dp, top = 6.dp, bottom = 2.dp))
     }
     Column(
         Modifier.layout { measurable, constraints ->
@@ -322,7 +322,7 @@ internal fun QinblyStickerGrid(accent: Color, cardColor: Color, textColor: Color
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.Add, contentDescription = "Criar figurinha", tint = accent, modifier = Modifier.size(28.dp))
-                            Text("Criar", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Criar", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }

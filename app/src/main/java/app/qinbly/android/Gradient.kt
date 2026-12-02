@@ -35,10 +35,18 @@ import androidx.compose.ui.unit.TextUnit
 // O botão Seguir usa o mesmo degradê da esquerda para a direita.
 
 internal fun qinblyAccentBrush(alpha: Float = 1f): Brush =
+    // Tons muito transparentes (fundos suaves) viram cinza claro/escuro; cores cheias viram o cinza de preenchimento.
+    if (alpha < 0.3f) androidx.compose.ui.graphics.SolidColor((if (QiblyTheme.dark) Color.White else Color.Black).copy(alpha = alpha))
+    else androidx.compose.ui.graphics.SolidColor(QinblyBrand.Fill.copy(alpha = alpha))
+
+internal fun qinblyAccentBrushH(alpha: Float = 1f): Brush = qinblyAccentBrush(alpha)
+
+/** Degradê roxo -> azul original: só nos balões do chat. */
+internal fun qinblyChatBrush(alpha: Float = 1f): Brush =
     Brush.verticalGradient(listOf(Color(0xFF7C4DFF).copy(alpha = alpha), Color(0xFF2F68E0).copy(alpha = alpha)))
 
-internal fun qinblyAccentBrushH(alpha: Float = 1f): Brush =
-    Brush.horizontalGradient(listOf(Color(0xFF7C4DFF).copy(alpha = alpha), Color(0xFF2F68E0).copy(alpha = alpha)))
+/** Cor de texto/ícone de destaque (branco no escuro, preto no claro). */
+internal fun qinblyAccentFgBrush(): Brush = androidx.compose.ui.graphics.SolidColor(QinblyBrand.TextAccent)
 
 /** Botão de cor cheia com o degradê (no lugar de Button com containerColor azul). */
 @Composable
@@ -94,7 +102,7 @@ internal fun QinblyAccentText(
         text = text, modifier = modifier, fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
         letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight,
         overflow = overflow, softWrap = softWrap, maxLines = maxLines, minLines = minLines,
-        style = style.merge(TextStyle(brush = qinblyAccentBrush()))
+        style = style.merge(TextStyle(brush = qinblyAccentFgBrush()))
     )
 }
 
@@ -108,7 +116,7 @@ internal fun QinblyAccentIcon(imageVector: ImageVector, contentDescription: Stri
             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithContent {
                 drawContent()
-                drawRect(qinblyAccentBrush(), blendMode = BlendMode.SrcIn)
+                drawRect(qinblyAccentFgBrush(), blendMode = BlendMode.SrcIn)
             },
         tint = Color.Black
     )

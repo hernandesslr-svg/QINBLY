@@ -150,7 +150,7 @@ internal fun QinblyFormatBar(
     val whole = factor < 0.97f && zoom <= factor + 0.02f
     val mode = if (whole) (if (blurBg) "blur" else "fit") else if (zoom >= 0.98f) "fill" else ""
     @Composable fun Pill(label: String, on: Boolean, click: () -> Unit) {
-        Text(label, color = if (on) Color(0xFF0B0D12) else Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        Text(label, color = if (on) Color(0xFF0B0D12) else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(14.dp))
                 .background(if (on) Color.White else Color.Transparent)
                 .border(0.5.dp, Color(0x80FFFFFF), RoundedCornerShape(14.dp))

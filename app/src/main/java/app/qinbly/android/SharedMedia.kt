@@ -60,14 +60,14 @@ internal fun QinblyChatSharedMedia(
             Row(Modifier.fillMaxWidth().padding(top = 28.dp, start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = textColor) }
                 Column {
-                    Text("Mídia, links e documentos", color = textColor, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Mídia, links e documentos", color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                     Text("Conversa com @${name.removePrefix("@")}", color = secondary, fontSize = 14.sp)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 tabs.forEachIndexed { i, t ->
                     Text(
-                        t, color = if (tab == i) Color.White else textColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        t, color = if (tab == i) Color.White else textColor, fontSize = 14.sp, fontWeight = FontWeight.Medium,
                         modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                             .background(if (tab == i) accent else Color(0x22FFFFFF)).clickable { tab = i }.padding(horizontal = 14.dp, vertical = 8.dp)
                     )

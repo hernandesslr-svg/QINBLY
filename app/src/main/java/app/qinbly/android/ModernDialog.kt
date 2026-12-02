@@ -98,7 +98,7 @@ internal fun AlertDialog(
                 }
                 if (title != null) {
                     CompositionLocalProvider(LocalContentColor provides titleContentColor) {
-                        ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)) { title() }
+                        ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Medium)) { title() }
                     }
                     Spacer(Modifier.size(10.dp))
                 }

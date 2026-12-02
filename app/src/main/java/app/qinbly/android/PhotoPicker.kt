@@ -143,7 +143,7 @@ private fun QinblyPhotoPickerDialog(
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(if (multi && selected.isNotEmpty()) "${selected.size} selecionada(s)" else "Escolher foto", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp,
                             modifier = Modifier.weight(1f))
-                        if (multi) Text("Pronto", color = if (selected.isEmpty()) Color(0x66FFFFFF) else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                        if (multi) Text("Pronto", color = if (selected.isEmpty()) Color(0x66FFFFFF) else Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp,
                             modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected.isEmpty()) Color(0x22FFFFFF) else QinblyBrand.Accent)
                                 .clickable(enabled = selected.isNotEmpty()) { onDone(selected.toList()) }.padding(horizontal = 18.dp, vertical = 8.dp))
                     }
@@ -156,7 +156,7 @@ private fun QinblyPhotoPickerDialog(
                         }, contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 QinblyIconOf(QinblyIcon.PhotoCamera, Color.White, 30.dp)
-                                Text("Câmera", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                                Text("Câmera", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                             }
                         }
                     }
@@ -171,13 +171,13 @@ private fun QinblyPhotoPickerDialog(
                                 Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape)
                                     .background(if (idx >= 0) QinblyBrand.Accent else Color(0x66000000)),
                                 contentAlignment = Alignment.Center
-                            ) { if (idx >= 0) Text("${idx + 1}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                            ) { if (idx >= 0) Text("${idx + 1}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                         }
                     }
                     if (!granted) item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("Permita o acesso às suas fotos para escolher daqui.", color = Color(0xFFF2F4F8), fontSize = 16.sp)
-                            Text("Permitir acesso", color = Color.White, fontWeight = FontWeight.SemiBold,
+                            Text("Permitir acesso", color = Color.White, fontWeight = FontWeight.Medium,
                                 modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(QinblyBrand.Accent).clickable { permissionLauncher.launch(perms) }.padding(horizontal = 20.dp, vertical = 10.dp))
                         }
                     }

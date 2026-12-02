@@ -31,6 +31,6 @@ internal fun qinblyAvatarLetter(name: String): String =
 internal fun QinblyInitialAvatar(name: String, seed: String = name, modifier: Modifier = Modifier.fillMaxSize()) {
     BoxWithConstraints(modifier.background(qinblyAvatarColor(seed)), contentAlignment = Alignment.Center) {
         val size = with(LocalDensity.current) { (minOf(maxWidth, maxHeight) * 0.46f).toSp() }
-        Text(qinblyAvatarLetter(name), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = size)
+        Text(qinblyAvatarLetter(name), color = Color.White, fontWeight = FontWeight.Medium, fontSize = size)
     }
 }

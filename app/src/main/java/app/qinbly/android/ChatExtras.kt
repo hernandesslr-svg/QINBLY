@@ -77,7 +77,7 @@ internal fun QinblyFileBubble(url: String, name: String, accent: Color, textColo
             Icon(Icons.Outlined.Description, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
         }
         Column {
-            Text(name, color = textColor, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, color = textColor, fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("Toque para abrir", color = textColor.copy(alpha = 0.6f), fontSize = 11.sp)
         }
     }
@@ -88,7 +88,7 @@ internal fun QinblyFileBubble(url: String, name: String, accent: Color, textColo
 internal fun QinblyChatPollBubble(poll: QinblyApi.ChatPoll, accent: Color, textColor: Color, onVote: (Int) -> Unit) {
     val total = poll.votes.sum()
     Column(Modifier.widthIn(min = 200.dp, max = 260.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(poll.question, color = textColor, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        Text(poll.question, color = textColor, fontWeight = FontWeight.Medium, fontSize = 16.sp)
         poll.options.forEachIndexed { i, option ->
             val count = poll.votes.getOrElse(i) { 0 }
             val share = if (total > 0) count.toFloat() / total else 0f
@@ -178,8 +178,8 @@ internal fun QinblyTagPeopleDialog(token: String?, myUsername: String, initial: 
                 Box(Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onDismiss), contentAlignment = Alignment.CenterStart) {
                     QinblyCloseIcon(QiblyTheme.text, 22.dp)
                 }
-                Text("Marcar pessoas", color = QiblyTheme.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("Pronto", color = accent, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+                Text("Marcar pessoas", color = QiblyTheme.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("Pronto", color = accent, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onConfirm(chosen.toList()) }.padding(horizontal = 6.dp, vertical = 6.dp))
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
@@ -190,7 +190,7 @@ internal fun QinblyTagPeopleDialog(token: String?, myUsername: String, initial: 
                 listOf("Seguindo", "Seguidores").forEachIndexed { i, label ->
                     Column(Modifier.weight(1f).clickable { tab = i }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(label, color = if (tab == i) QiblyTheme.text else QiblyTheme.secondary, style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(vertical = 10.dp))
+                            fontWeight = if (tab == i) FontWeight.Medium else FontWeight.Normal, modifier = Modifier.padding(vertical = 10.dp))
                         Box(Modifier.fillMaxWidth().height(2.dp).background(if (tab == i) QiblyTheme.text else Color.Transparent))
                     }
                 }
@@ -219,12 +219,12 @@ internal fun QinblyTagPeopleDialog(token: String?, myUsername: String, initial: 
                                 if (user.avatarUrl.isNotBlank()) {
                                     coil.compose.AsyncImage(model = user.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                                 } else {
-                                    Text(qinblyAvatarLetter(user.displayName.ifBlank { user.username }), color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(qinblyAvatarLetter(user.displayName.ifBlank { user.username }), color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                 }
                             }
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                    Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                     if (user.verified) QinblyVerifiedBadge(16.dp)
                                 }
                             }

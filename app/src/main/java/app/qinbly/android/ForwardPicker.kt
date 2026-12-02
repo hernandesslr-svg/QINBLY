@@ -74,7 +74,7 @@ internal fun QinblyForwardPicker(rawBody: String?, preview: String, onDismiss: (
                     .navigationBarsPadding().padding(bottom = 16.dp)
             ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(width = 40.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(sub.copy(alpha = 0.35f)))
-                Text("Encaminhar para", color = text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp))
+                Text("Encaminhar para", color = text, fontSize = 20.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp))
                 Row(
                     Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(QiblyTheme.soft).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -104,10 +104,10 @@ internal fun QinblyForwardPicker(rawBody: String?, preview: String, onDismiss: (
                         ) {
                             Box(Modifier.size(48.dp).clip(CircleShape).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
                                 if (c.avatarUrl.isNotBlank()) coil.compose.AsyncImage(model = c.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                else Text(c.displayName.ifBlank { c.username }.take(1).uppercase(), color = text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                else Text(c.displayName.ifBlank { c.username }.take(1).uppercase(), color = text, fontWeight = FontWeight.Medium, fontSize = 18.sp)
                             }
                             Column(Modifier.weight(1f)) {
-                                Text(c.displayName.ifBlank { c.username }, color = text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text(c.displayName.ifBlank { c.username }, color = text, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 Text(c.username.removePrefix("@"), color = sub, fontSize = 13.sp, maxLines = 1)
                             }
                             if (on) Box(Modifier.size(26.dp).clip(CircleShape).background(brush), contentAlignment = Alignment.Center) {
@@ -140,7 +140,7 @@ internal fun QinblyForwardPicker(rawBody: String?, preview: String, onDismiss: (
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(Icons.Default.Send, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                    Text(if (picked.isEmpty()) "  Escolha para quem enviar" else "  Enviar para ${picked.size}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(if (picked.isEmpty()) "  Escolha para quem enviar" else "  Enviar para ${picked.size}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }

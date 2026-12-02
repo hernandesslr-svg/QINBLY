@@ -263,7 +263,7 @@ internal fun QinblyMessageSheet(
         }
         QinblyDialog(onDismissRequest = { showInfo = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).clip(RoundedCornerShape(24.dp)).background(menuBg).padding(20.dp)) {
-                Text("Sobre a mensagem", color = menuText, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text("Sobre a mensagem", color = menuText, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                 Spacer(Modifier.height(14.dp))
                 if (kind == MsgKind.STICKER && message.stickerUrl.isNotBlank()) AsyncImage(model = message.stickerUrl, contentDescription = "Figurinha", modifier = Modifier.size(140.dp).align(Alignment.CenterHorizontally).padding(bottom = 12.dp))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.lerp(menuBg, menuText, 0.07f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -275,7 +275,7 @@ internal fun QinblyMessageSheet(
                 }
                 Spacer(Modifier.height(16.dp))
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.lerp(menuBg, menuText, 0.14f)).clickable { showInfo = false }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                    Text("Fechar", color = menuText, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Text("Fechar", color = menuText, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                 }
             }
         }

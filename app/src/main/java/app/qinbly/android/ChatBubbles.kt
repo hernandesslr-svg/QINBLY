@@ -100,7 +100,7 @@ internal fun QinblyStyledBubbleText(text: String, color: Color) {
 private fun QinblyBubbleSwatch(style: QinblyBubbleStyle?) {
     val shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomEnd = 4.dp, bottomStart = 14.dp)
     val base = Modifier.size(width = 50.dp, height = 32.dp)
-    if (style == null) Box(base.background(QinblyBrand.Accent, shape))
+    if (style == null) Box(base.background(QinblyBrand.ChatAccent, shape))
     else Box(base.background(style.brush, shape).then(if (style.border != null) Modifier.border(style.borderWidth, style.border, shape) else Modifier))
 }
 
@@ -116,7 +116,7 @@ internal fun QinblyBubblePickerScreen(
         Column(Modifier.fillMaxSize().background(QiblyTheme.background).statusBarsPadding().padding(bottom = qinblyNavBarPadding())) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                Text("Cor do meu balão", color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text("Cor do meu balão", color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.Medium)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 Text("É ASSIM QUE ${peerName.removePrefix("@").uppercase()} VÊ SUAS MENSAGENS", color = label, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -134,7 +134,7 @@ internal fun QinblyBubblePickerScreen(
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         if (mine != null) QinblyStyledBubble(mine, Modifier.widthIn(max = 260.dp)) { QinblyStyledBubbleText("Vi sim, ficou muito bom", mine.textColor(QiblyTheme.text)) }
-                        else Box(Modifier.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 5.dp)).background(QinblyBrand.Accent).padding(horizontal = 14.dp, vertical = 9.dp)) {
+                        else Box(Modifier.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 5.dp)).background(QinblyBrand.ChatAccent).padding(horizontal = 14.dp, vertical = 9.dp)) {
                             Text("Vi sim, ficou muito bom", color = Color.White, fontSize = 15.sp)
                         }
                     }
@@ -151,7 +151,7 @@ internal fun QinblyBubblePickerScreen(
                                 Box(
                                     Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(14.dp))
                                         .background(QiblyTheme.soft)
-                                        .border(2.dp, if (isSel) QinblyBrand.Accent else Color.Transparent, RoundedCornerShape(14.dp))
+                                        .border(2.dp, if (isSel) QinblyBrand.ChatAccent else Color.Transparent, RoundedCornerShape(14.dp))
                                         .clickable { selected = key },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -160,7 +160,7 @@ internal fun QinblyBubblePickerScreen(
                                         Text(opt?.label ?: "Padrão", color = QiblyTheme.text, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                                     }
                                     if (isSel) {
-                                        Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp).clip(CircleShape).background(QinblyBrand.Accent), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp).clip(CircleShape).background(QinblyBrand.ChatAccent), contentAlignment = Alignment.Center) {
                                             Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
                                         }
                                     }
@@ -175,9 +175,9 @@ internal fun QinblyBubblePickerScreen(
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text("Só os seus balões mudam. Quem conversa com você vê essa cor em tudo que você enviar.", color = label, fontSize = 12.sp, lineHeight = 17.sp)
                 Box(
-                    Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(QinblyBrand.Accent).clickable { onSave(selected) },
+                    Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(QinblyBrand.ChatAccent).clickable { onSave(selected) },
                     contentAlignment = Alignment.Center,
-                ) { Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                ) { Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
             }
         }
     }

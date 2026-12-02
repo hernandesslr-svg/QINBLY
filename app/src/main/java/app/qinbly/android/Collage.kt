@@ -198,7 +198,7 @@ internal fun QinblyCollagePicker(current: Uri, onDone: (Uri) -> Unit, onDismiss:
                         qinblyBuildCollageLayout(context, layout, photos.take(QINBLY_COLLAGE_LAYOUTS[layout].size)) { made -> busy = false; if (made != null) onDone(made) else onDismiss() }
                     },
                 contentAlignment = Alignment.Center
-            ) { Text(if (busy) "Montando…" else "Avançar", color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text(if (busy) "Montando…" else "Avançar", color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
         }
     }
 }

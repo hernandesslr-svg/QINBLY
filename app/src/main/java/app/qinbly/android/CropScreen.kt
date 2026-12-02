@@ -69,7 +69,7 @@ internal fun QinblyCropScreen(
     val firstUse = remember { booleanArrayOf(true) }
     val density = LocalDensity.current
     Column(Modifier.fillMaxSize().background(Color(0xFF0B0D12)).statusBarsPadding().navigationBarsPadding()) {
-        Text("Recortar", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 10.dp))
+        Text("Recortar", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 10.dp))
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             val areaW = with(density) { maxWidth.toPx() }
             val areaH = with(density) { maxHeight.toPx() }
@@ -208,19 +208,19 @@ internal fun QinblyCropScreen(
                 Column(Modifier.weight(1f).clickable(enabled = !busy) { ratioName = r }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Canvas(Modifier.size(34.dp)) { drawRatioGlyph(r, if (sel) Color.White else Color(0xFFAAAAB2)) }
                     Spacer(Modifier.height(5.dp))
-                    Text(r, color = if (sel) Color.White else Color(0xFFAAAAB2), fontSize = 13.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+                    Text(r, color = if (sel) Color.White else Color(0xFFAAAAB2), fontSize = 13.sp, fontWeight = if (sel) FontWeight.Medium else FontWeight.Medium, maxLines = 1)
                 }
             }
         }
         // Rodapé: Cancelar à esquerda, girar/inverter no meio, Salvar à direita.
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Cancelar", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onCancel() }.padding(vertical = 10.dp, horizontal = 2.dp))
+            Text("Cancelar", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable { onCancel() }.padding(vertical = 10.dp, horizontal = 2.dp))
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(52.dp).clickable(enabled = !busy) { onRotateLeft() }, contentAlignment = Alignment.Center) { Canvas(Modifier.size(34.dp)) { drawRotateGlyph(false) } }
             Box(Modifier.size(52.dp).clickable(enabled = !busy) { onMirror() }, contentAlignment = Alignment.Center) { Canvas(Modifier.size(34.dp)) { drawFlipGlyph() } }
             Box(Modifier.size(52.dp).clickable(enabled = !busy) { onRotateRight() }, contentAlignment = Alignment.Center) { Canvas(Modifier.size(34.dp)) { drawRotateGlyph(true) } }
             Spacer(Modifier.weight(1f))
-            Text("Salvar", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+            Text("Salvar", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier.clickable(enabled = !busy) { SaveBridge.current() }.padding(vertical = 10.dp, horizontal = 2.dp))
         }
     }

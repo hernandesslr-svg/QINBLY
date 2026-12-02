@@ -358,7 +358,7 @@ internal fun QinblyPhotoVideoEditor(
         }
         if (busy) {
             Box(Modifier.fillMaxSize().background(Color(0xB3000000)).clickable { }, contentAlignment = Alignment.Center) {
-                Text("Criando o vídeo…", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Criando o vídeo…", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -368,7 +368,7 @@ internal fun QinblyPhotoVideoEditor(
 private fun PvChip(label: String, active: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.clip(RoundedCornerShape(16.dp)).background(if (active) PvBlue else Color(0xFF2B2F36)).clickable { onClick() }.padding(horizontal = 14.dp, vertical = 8.dp)
-    ) { Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
 }
 
 @Composable

@@ -271,7 +271,7 @@ internal fun QinblyFullScreen(
                         drawPath(path, contentColor, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.1f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
                     }
                 }
-                Text(title, color = contentColor, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
+                Text(title, color = contentColor, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
             }
             val body = Modifier.weight(1f).fillMaxWidth()
             val bottom = if (imeOpen) 0.dp else nav
@@ -292,7 +292,7 @@ internal fun QinblyBottomPanel(title: String, onDismiss: () -> Unit, content: @C
 @Composable
 private fun BigButton(text: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(modifier.clip(RoundedCornerShape(28.dp)).background(color).clickable { onClick() }.padding(vertical = 17.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -309,7 +309,7 @@ internal fun QinblyPillField(value: String, onChange: (String) -> Unit, hint: St
 
 @Composable
 private fun Chip(text: String, selected: Boolean, accent: Color = QinblyBrand.Accent, onClick: () -> Unit) {
-    Text(text, color = if (selected) Color.White else Ink, fontSize = 16.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+    Text(text, color = if (selected) Color.White else Ink, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
         modifier = Modifier.clip(RoundedCornerShape(22.dp)).background(if (selected) accent else FieldBg).clickable { onClick() }.padding(horizontal = 18.dp, vertical = 11.dp))
 }
 
@@ -383,10 +383,10 @@ internal fun QinblyStickerPacksDialog(accent: Color, onDismiss: () -> Unit, onNo
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(FieldBg).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(p.name, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                        Text(p.name, color = Ink, fontWeight = FontWeight.Medium, fontSize = 18.sp)
                         Text("por @${p.owner} • ${p.paths.size} figurinhas", color = Ink, fontSize = 14.sp)
                     }
-                    Text("Adicionar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(accent).clickable { add(p) }.padding(horizontal = 16.dp, vertical = 10.dp))
+                    Text("Adicionar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(accent).clickable { add(p) }.padding(horizontal = 16.dp, vertical = 10.dp))
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(p.paths.take(8)) { path -> AsyncImage(model = STICKER_BASE + path, contentDescription = null, modifier = Modifier.size(64.dp)) }
@@ -438,7 +438,7 @@ internal fun QinblyNeighborhoodBoard(lat: Double, lng: Double, place: String, te
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Mural de avisos", fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = textColor)
+                Text("Mural de avisos", fontWeight = FontWeight.Medium, fontSize = 20.sp, color = textColor)
                 Text(if (place.isNotBlank()) "Perto de $place • avisos somem em 48 h" else "Avisos de até ~5 km • somem em 48 h", color = secondary, fontSize = 12.sp)
             }
         }
@@ -451,7 +451,7 @@ internal fun QinblyNeighborhoodBoard(lat: Double, lng: Double, place: String, te
                 Text("${draft.length}/500", color = Hint, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
                 Spacer(Modifier.weight(1f))
                 val ready = draft.isNotBlank() && !posting
-                Text(if (posting) "Enviando…" else "Publicar", color = if (ready) Color.White else Hint, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                Text(if (posting) "Enviando…" else "Publicar", color = if (ready) Color.White else Hint, fontWeight = FontWeight.Medium, fontSize = 14.sp,
                     modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (ready) QinblyBrand.Accent else QiblyTheme.border).clickable(enabled = ready) { post() }.padding(horizontal = 20.dp, vertical = 9.dp))
             }
         }
@@ -467,7 +467,7 @@ internal fun QinblyNeighborhoodBoard(lat: Double, lng: Double, place: String, te
                 val p = n.optJSONObject("profiles")
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(FieldBg).clickable { openNotice = n }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text((p?.optString("display_name").orEmpty().ifBlank { p?.optString("username").orEmpty() }) + " • " + qinblyAgo(n.optString("created_at")), color = QinblyBrand.AccentLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text((p?.optString("display_name").orEmpty().ifBlank { p?.optString("username").orEmpty() }) + " • " + qinblyAgo(n.optString("created_at")), color = QinblyBrand.AccentLight, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         if (n.optString("user_id") == myId) Text("Apagar", color = Color(0xFFE0457B), fontSize = 12.sp, modifier = Modifier.clickable {
                             val id = n.optString("id"); val token = prefs.getString("token", null) ?: return@clickable
                             notices = notices?.filterNot { it.optString("id") == id }
@@ -478,7 +478,7 @@ internal fun QinblyNeighborhoodBoard(lat: Double, lng: Double, place: String, te
                         Text(n.optString("body"), color = Ink, fontSize = 16.sp, maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     }
                     val cnt = n.optJSONArray("neighborhood_comments")?.optJSONObject(0)?.optInt("count") ?: 0
-                    Row(verticalAlignment = Alignment.CenterVertically) { QinblyIconOf(QinblyIcon.ChatBubbleOutline, secondary, 16.dp); Text(if (cnt == 0) "  Comentar" else if (cnt == 1) "  1 comentário" else "  $cnt comentários", color = secondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { QinblyIconOf(QinblyIcon.ChatBubbleOutline, secondary, 16.dp); Text(if (cnt == 0) "  Comentar" else if (cnt == 1) "  1 comentário" else "  $cnt comentários", color = secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                 }
             }
         }
@@ -494,7 +494,7 @@ private fun mentionText(body: String, color: Color): androidx.compose.ui.text.An
     val end = if (body.startsWith("@")) body.indexOfFirst { it.isWhitespace() }.let { if (it < 0) body.length else it } else 0
     return androidx.compose.ui.text.buildAnnotatedString {
         append(body)
-        if (end > 1) addStyle(androidx.compose.ui.text.SpanStyle(color = color, fontWeight = FontWeight.SemiBold), 0, end)
+        if (end > 1) addStyle(androidx.compose.ui.text.SpanStyle(color = color, fontWeight = FontWeight.Medium), 0, end)
     }
 }
 
@@ -504,7 +504,7 @@ private fun mentionDisplay(body: String, color: Color): androidx.compose.ui.text
     val end = body.indexOfFirst { it.isWhitespace() }.let { if (it < 0) body.length else it }
     return androidx.compose.ui.text.buildAnnotatedString {
         append(body.substring(1))
-        if (end > 1) addStyle(androidx.compose.ui.text.SpanStyle(color = color, fontWeight = FontWeight.SemiBold), 0, end - 1)
+        if (end > 1) addStyle(androidx.compose.ui.text.SpanStyle(color = color, fontWeight = FontWeight.Medium), 0, end - 1)
     }
 }
 
@@ -584,12 +584,12 @@ private fun NoticeDetail(n: JSONObject, myId: String?, prefs: android.content.Sh
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text((p?.optString("display_name").orEmpty().ifBlank { p?.optString("username").orEmpty() }) + " • " + qinblyAgo(n.optString("created_at")), color = QinblyBrand.AccentLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
+                    Text((p?.optString("display_name").orEmpty().ifBlank { p?.optString("username").orEmpty() }) + " • " + qinblyAgo(n.optString("created_at")), color = QinblyBrand.AccentLight, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 8.dp))
                 }
                 Text(n.optString("body"), color = Ink, fontSize = 16.sp)
                 val all = comments
                 val tops = all?.filter { it.optString("parent_id").let { x -> x.isBlank() || x == "null" } }.orEmpty()
-                Text(if (all == null) "Carregando comentários…" else if (all.isEmpty()) "Nenhum comentário ainda. Seja o primeiro." else "${all.size} comentário" + (if (all.size > 1) "s" else ""), color = QiblyTheme.hint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (all == null) "Carregando comentários…" else if (all.isEmpty()) "Nenhum comentário ainda. Seja o primeiro." else "${all.size} comentário" + (if (all.size > 1) "s" else ""), color = QiblyTheme.hint, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 @Composable fun Bubble(c: JSONObject, small: Boolean) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         QiblyAccountAvatar(handleOf(c), c.optJSONObject("profiles")?.optString("avatar_path").orEmpty().let { if (it.isBlank() || it.startsWith("http")) it else "" }, if (small) 24.dp else 30.dp, displayName = nameOf(c)) { }
@@ -601,8 +601,8 @@ private fun NoticeDetail(n: JSONObject, myId: String?, prefs: android.content.Sh
                                 .pointerInput(c.optString("id"), canMenu) { if (canMenu) detectTapGestures(onLongPress = { menuFor = c.optString("id") }) }
                                 .padding(horizontal = 12.dp, vertical = 8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(nameOf(c), color = QinblyBrand.AccentLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                    if (c.optString("user_id") == noticeOwner) Text("autor", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).background(QinblyBrand.Accent).padding(horizontal = 6.dp, vertical = 1.dp))
+                                    Text(nameOf(c), color = QinblyBrand.AccentLight, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    if (c.optString("user_id") == noticeOwner) Text("autor", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).background(QinblyBrand.Accent).padding(horizontal = 6.dp, vertical = 1.dp))
                                     Text(" • " + qinblyAgo(c.optString("created_at")), color = Hint, fontSize = 11.sp)
                                 }
                                 Text(mentionDisplay(c.optString("body"), QinblyBrand.AccentLight), color = Ink, fontSize = 14.sp)
@@ -618,7 +618,7 @@ private fun NoticeDetail(n: JSONObject, myId: String?, prefs: android.content.Sh
                             }
                             }
                             Row(Modifier.padding(start = 8.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                Text("Responder", color = Hint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { startReply(c) }.padding(vertical = 4.dp))
+                                Text("Responder", color = Hint, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable { startReply(c) }.padding(vertical = 4.dp))
                             }
                         }
                     }
@@ -628,14 +628,14 @@ private fun NoticeDetail(n: JSONObject, myId: String?, prefs: android.content.Sh
                     val replies = all.orEmpty().filter { it.optString("parent_id") == c.optString("id") }
                     if (replies.isNotEmpty()) {
                         val open = c.optString("id") in expanded
-                        Text(if (open) "Ocultar respostas ▴" else "Ver ${replies.size} resposta" + (if (replies.size > 1) "s" else "") + " ▾", color = Hint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        Text(if (open) "Ocultar respostas ▴" else "Ver ${replies.size} resposta" + (if (replies.size > 1) "s" else "") + " ▾", color = Hint, fontSize = 12.sp, fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(start = 38.dp).clickable { expanded = if (open) expanded - c.optString("id") else expanded + c.optString("id") }.padding(vertical = 4.dp))
                         if (open) Column(Modifier.padding(start = 38.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { for (r in replies) Bubble(r, true) }
                     }
                 }
             }
             if (editing != null) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Editando comentário", color = QinblyBrand.AccentLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text("Editando comentário", color = QinblyBrand.AccentLight, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 QinblyCloseIcon(QiblyTheme.hint, 18.dp, Modifier.clickable { editing = null; input = androidx.compose.ui.text.input.TextFieldValue("") })
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

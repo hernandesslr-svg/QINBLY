@@ -99,12 +99,12 @@ private fun QinblyBgTile(label: String, selected: Boolean, onClick: () -> Unit, 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(0.9f).clip(RoundedCornerShape(12.dp))
-                .border(2.dp, if (selected) QinblyBrand.Accent else QiblyTheme.border, RoundedCornerShape(12.dp))
+                .border(2.dp, if (selected) QinblyBrand.ChatAccent else QiblyTheme.border, RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick),
         ) {
             content()
             if (selected) {
-                Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape).background(QinblyBrand.Accent), contentAlignment = Alignment.Center) {
+                Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape).background(QinblyBrand.ChatAccent), contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                 }
             }
@@ -136,7 +136,7 @@ internal fun QinblyBackgroundPickerScreen(current: String, onSave: (String) -> U
         Column(Modifier.fillMaxSize().background(QiblyTheme.background).statusBarsPadding().padding(bottom = nav)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                Text("Plano de fundo", color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text("Plano de fundo", color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.Medium)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 Text("PRÉVIA", color = label, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -154,7 +154,7 @@ internal fun QinblyBackgroundPickerScreen(current: String, onSave: (String) -> U
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            Box(Modifier.clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp)).background(QinblyBrand.Accent).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Box(Modifier.clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp)).background(QinblyBrand.ChatAccent).padding(horizontal = 12.dp, vertical = 8.dp)) {
                                 Text("Tudo! E você?", color = Color.White, fontSize = 15.sp)
                             }
                         }
@@ -186,9 +186,9 @@ internal fun QinblyBackgroundPickerScreen(current: String, onSave: (String) -> U
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text("Quem mudar por último vale. A outra pessoa vê um aviso: \"mudou o plano de fundo\".", color = label, fontSize = 12.sp, lineHeight = 17.sp)
                 Box(
-                    Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(QinblyBrand.Accent).clickable { onSave(selected) },
+                    Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(QinblyBrand.ChatAccent).clickable { onSave(selected) },
                     contentAlignment = Alignment.Center,
-                ) { Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                ) { Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
             }
         }
     }
