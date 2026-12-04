@@ -1338,3 +1338,19 @@ Pedido: tirar tudo de live do app. Removidos: `Live.kt`, `LiveUi.kt`, `LiveComme
 - Foto, rosto e quadro de vídeo usam `placeholderMemoryCacheKey`: se a imagem já estava na memória, ela aparece no lugar na hora, sem ficar vazio e piscar ao rolar ou trocar de tela.
 - Cache de imagens em memória de 25% para 33% da RAM.
 - Vídeos: o começo adiantado passou de 1,2 MB para 2,5 MB e o pager adianta os 3 próximos (antes 2).
+
+## O que fica no celular e o que fica no servidor (como Instagram e Facebook)
+Regra: o servidor é a verdade; o celular guarda a última cópia vista e mostra na hora, e a atualização chega por trás.
+
+No celular (abre na hora, depois atualiza):
+- Imagens e rostos: cache em memória (33% da RAM) e em disco (256 MB) — Coil.
+- Vídeos: cache em disco de 512 MB; o começo dos próximos é baixado antes (`VideoCache.kt`).
+- Feed (últimas publicações), faixa de stories, meu perfil, lista de rostos (avatares).
+- Novos neste envio (`JsonStore.kt`, por conta, apagados ao sair da conta): lista de conversas, mensagens de cada conversa, notificações, comentários de cada publicação e perfil de outras pessoas (dados + publicações).
+- Preferências, tema, rascunhos, histórico de emojis e quem você segue/silencia: já ficam só no aparelho.
+
+No servidor (sempre a fonte oficial):
+- Contas, sessão, publicações, mensagens, curtidas, comentários, seguidores, notificações, denúncias e bloqueios.
+- Os dados guardados no celular nunca substituem o servidor: toda tela busca de novo ao abrir e troca a cópia antiga.
+
+Pesquisa: o Instagram usa cache em disco para imagens, vídeos e textos e adianta conteúdo ainda não visto em segundo plano; o Facebook e o Instagram adiantam só o vídeo atual e os vizinhos (Media3 PreloadManager).

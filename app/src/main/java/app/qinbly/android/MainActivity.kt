@@ -2871,8 +2871,9 @@ private fun NotificationsPage(
     onNotice: (String) -> Unit,
     onOpenProfile: (String) -> Unit = {}
 ) {
-    var notifications by remember { mutableStateOf<List<QinblyApi.NotificationSummary>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
+    val cachedNotifications = remember { QinblyApi.getCachedNotifications() }
+    var notifications by remember { mutableStateOf(cachedNotifications) }
+    var loading by remember { mutableStateOf(cachedNotifications.isEmpty()) }
     var selectedFilter by remember { mutableStateOf("Todas") }
     val notifContext = androidx.compose.ui.platform.LocalContext.current
     val notifPrefs = remember { notifContext.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
@@ -4616,6 +4617,7 @@ private object QinblyCache {
     /** Ao trocar/sair de conta, nada da conta anterior pode aparecer na próxima. */
     fun clear(context: android.content.Context) {
         feed = emptyList(); feedAt = 0L
+        QinblyJsonStore.clear(context)
         inbox = emptyList()
         own = null
         QinblyAvatarCache.clear()
@@ -5550,7 +5552,7 @@ private fun QinblyCommentsDialog(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val me = currentUsername.removePrefix("@")
-    var comments by remember(post.id) { mutableStateOf<List<QinblyApi.CommentSummary>>(emptyList()) }
+    var comments by remember(post.id) { mutableStateOf(QinblyApi.getCachedComments(post.id)) }
     var commentsLoading by remember(post.id) { mutableStateOf(true) }
     var commentDraft by remember(post.id) { mutableStateOf("") }
     var replyTo by remember(post.id) { mutableStateOf<QinblyApi.CommentSummary?>(null) }
@@ -10022,7 +10024,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
         if (granted) recordingVoice = true else onNotice("Permita o microfone para enviar mensagens de voz.")
     }
     var messages by remember { mutableStateOf<List<QinblyApi.MessageSummary>>(emptyList()) }
-    var inbox by remember { mutableStateOf(QinblyCache.inbox) }
+    var inbox by remember { mutableStateOf(QinblyCache.inbox.ifEmpty { QinblyApi.getCachedInbox() }) }
     var loadingInbox by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
@@ -10441,7 +10443,10 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             if (token.isNullOrBlank()) {
                 onNotice("Entre na sua conta para abrir mensagens.")
             } else {
-                loading = true
+                // Conversa já vista: mostra na hora o que estava guardado no aparelho e atualiza por trás.
+                val cachedMsgs = if (messages.isEmpty()) QinblyApi.getCachedMessages(recipientUsername) else emptyList()
+                if (cachedMsgs.isNotEmpty()) messages = cachedMsgs
+                loading = messages.isEmpty()
                 var firstLoad = true
                 while (true) {
                     try {
@@ -13126,7 +13131,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
     var reloadKey by remember { mutableIntStateOf(0) }
-    val cachedProfile = remember(username) { QinblyCache.profiles[QinblyCache.profileKey(username)] }
+    val cachedProfile = remember(username) { QinblyCache.profiles[QinblyCache.profileKey(username)] ?: QinblyApi.getCachedPublicProfile(username) }
     var user by remember(username) { mutableStateOf(cachedProfile?.first ?: org.json.JSONObject()) }
     var loading by remember(username) { mutableStateOf(cachedProfile == null) }
     var profileLoadError by remember(username) { mutableStateOf<String?>(null) }
@@ -13186,7 +13191,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
         profileLoadError = null
         Thread {
             try {
-                val response = QinblyApi.getPublicProfile(username, prefs.getString("token", null))
+                val response = QinblyApi.getPublicProfile(username, prefs.getString("token", null), save = true)
                 val found = response.optJSONObject("user") ?: response.optJSONObject("profile") ?: response
                 val resolvedUsername = found.optString("username").ifBlank { username.removePrefix("@") }
                 // O endpoint de perfil já devolve TODAS as publicações públicas do usuário.

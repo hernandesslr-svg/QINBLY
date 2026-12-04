@@ -1251,6 +1251,22 @@ object QinblyApi {
 
     fun getComments(postId: String): List<CommentSummary> {
         val response = request("GET", "/api/posts/" + postId + "/comments", null, storedAccessToken())
+        saveJson("comments:$postId", response)
+        return parseComments(response)
+    }
+
+    /** Comentários vistos da última vez (guardados no aparelho), para a lista abrir na hora. */
+    fun getCachedComments(postId: String): List<CommentSummary> =
+        savedJson("comments:$postId")?.let { runCatching { parseComments(it) }.getOrNull() } ?: emptyList()
+
+    // ---- Última resposta de cada tela guardada no aparelho (por conta) ----
+    private fun jsonKey(name: String): String = name + "|" + (userIdFromToken(storedAccessToken()) ?: "anon")
+    private fun saveJson(name: String, response: JSONObject) { applicationContext?.let { QinblyJsonStore.put(it, jsonKey(name), response.toString()) } }
+    private fun savedJson(name: String): JSONObject? = try {
+        applicationContext?.let { c -> QinblyJsonStore.get(c, jsonKey(name))?.let { JSONObject(it) } }
+    } catch (_: Exception) { null }
+
+    private fun parseComments(response: JSONObject): List<CommentSummary> {
         val comments = response.optJSONArray("comments") ?: org.json.JSONArray()
         return (0 until comments.length()).mapNotNull { index ->
             val comment = comments.optJSONObject(index) ?: return@mapNotNull null
@@ -1296,6 +1312,13 @@ object QinblyApi {
 
     fun getInbox(token: String): List<InboxSummary> {
         val response = request("GET", "/api/inbox", null, token)
+        saveJson("inbox", response)
+        return parseInbox(response)
+    }
+
+    fun getCachedInbox(): List<InboxSummary> = savedJson("inbox")?.let { runCatching { parseInbox(it) }.getOrNull() } ?: emptyList()
+
+    private fun parseInbox(response: JSONObject): List<InboxSummary> {
         val items = response.optJSONArray("conversations") ?: org.json.JSONArray()
         return (0 until items.length()).mapNotNull { index ->
             val item = items.optJSONObject(index) ?: return@mapNotNull null
@@ -1327,6 +1350,16 @@ object QinblyApi {
     fun getMessages(token: String, username: String, peek: Boolean = false): List<MessageSummary> {
         val name = java.net.URLEncoder.encode(username.trim().removePrefix("@").lowercase(), "UTF-8")
         val response = request("GET", "/api/messages/" + name + if (peek) "?peek=1" else "", null, token)
+        saveJson("messages:$name", response)
+        return parseMessages(response)
+    }
+
+    fun getCachedMessages(username: String): List<MessageSummary> {
+        val name = java.net.URLEncoder.encode(username.trim().removePrefix("@").lowercase(), "UTF-8")
+        return savedJson("messages:$name")?.let { runCatching { parseMessages(it) }.getOrNull() } ?: emptyList()
+    }
+
+    private fun parseMessages(response: JSONObject): List<MessageSummary> {
         val items = response.optJSONArray("messages") ?: org.json.JSONArray()
         return (0 until items.length()).mapNotNull { index ->
             val item = items.optJSONObject(index) ?: return@mapNotNull null
@@ -1370,6 +1403,13 @@ object QinblyApi {
 
     fun getNotifications(token: String): List<NotificationSummary> {
         val response = request("GET", "/api/notifications", null, token)
+        saveJson("notifications", response)
+        return parseNotifications(response)
+    }
+
+    fun getCachedNotifications(): List<NotificationSummary> = savedJson("notifications")?.let { runCatching { parseNotifications(it) }.getOrNull() } ?: emptyList()
+
+    private fun parseNotifications(response: JSONObject): List<NotificationSummary> {
         val items = response.optJSONArray("notifications") ?: org.json.JSONArray()
         return (0 until items.length()).mapNotNull { index ->
             val item = items.optJSONObject(index) ?: return@mapNotNull null
@@ -1485,9 +1525,22 @@ object QinblyApi {
     fun heartbeatPresence(token: String): Int =
         request("POST", "/api/presence/heartbeat", JSONObject(), token).optInt("onlineCount", -1)
 
-    fun getPublicProfile(username: String, token: String? = null): JSONObject {
+    fun getPublicProfile(username: String, token: String? = null, save: Boolean = false): JSONObject {
         val name = java.net.URLEncoder.encode(username.trim().removePrefix("@").lowercase(), "UTF-8")
-        return request("GET", "/api/users/" + name, null, token ?: storedAccessToken())
+        val response = request("GET", "/api/users/" + name, null, token ?: storedAccessToken())
+        if (save) saveJson("profile:$name", response)
+        return response
+    }
+
+    /** Perfil de outra pessoa visto da última vez (guardado no aparelho): dados e publicações para abrir na hora. */
+    fun getCachedPublicProfile(username: String): Pair<JSONObject, List<PostSummary>>? {
+        return try {
+            val name = java.net.URLEncoder.encode(username.trim().removePrefix("@").lowercase(), "UTF-8")
+            val response = savedJson("profile:$name") ?: return null
+            val found = response.optJSONObject("user") ?: response.optJSONObject("profile") ?: response
+            if (!found.has("username")) found.put("username", username.removePrefix("@"))
+            found to parsePosts(response.optJSONArray("posts"), found)
+        } catch (_: Exception) { null }
     }
 
     fun getConnections(username: String, type: String): List<UserSummary> {
