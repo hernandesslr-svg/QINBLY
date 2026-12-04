@@ -2437,7 +2437,7 @@ private fun QinblyApp() {
                         unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
                     )
                     NavigationBarItem(selected = tab == 0 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { Box(Modifier.size(navSlot), contentAlignment = Alignment.Center) { if (videoChrome) Icon(Icons.Default.Home, contentDescription = "Início", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(29.dp), tint = navInk); QinblyNavUnderline(tab == 0 && !showNotifications && !showSearchDialog, navInk, videoChrome) } }, colors = navColors)
-                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; showSearchDialog = true }, icon = { Box(Modifier.size(navSlot), contentAlignment = Alignment.Center) { if (videoChrome) Icon(Icons.Default.Search, contentDescription = "Buscar", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavSearchLine, contentDescription = "Buscar", modifier = Modifier.size(35.dp), tint = navInk); QinblyNavUnderline(showSearchDialog, navInk, videoChrome) } }, colors = navColors)
+                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; showSearchDialog = true }, icon = { Box(Modifier.size(navSlot), contentAlignment = Alignment.Center) { if (videoChrome) Icon(Icons.Default.Search, contentDescription = "Buscar", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavSearchLine, contentDescription = "Buscar", modifier = Modifier.size(31.dp), tint = navInk); QinblyNavUnderline(showSearchDialog, navInk, videoChrome) } }, colors = navColors)
                     NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; createEntryMode = "camera"; tab = 2 }, icon = {
                         // Botão do meio: círculo com contorno (esboço); 38dp no Início e 34dp nos vídeos.
                         Box(
@@ -2479,7 +2479,7 @@ private fun QinblyApp() {
                         },
                         colors = navColors
                     )
-                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { Box(Modifier.size(navSlot), contentAlignment = Alignment.Center) { if (loggedInUser.isBlank()) Icon(Icons.Default.Person, contentDescription = "Perfil", tint = navInk) else QiblyAccountAvatar(loggedInUser, "", if (videoChrome) 30.dp else 33.dp) { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }; QinblyNavUnderline(tab == 4 && !showNotifications, navInk, videoChrome) } }, colors = navColors)
+                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { Box(Modifier.size(navSlot), contentAlignment = Alignment.Center) { if (loggedInUser.isBlank()) Icon(Icons.Default.Person, contentDescription = "Perfil", tint = navInk) else QiblyAccountAvatar(loggedInUser, "", if (videoChrome) 30.dp else 33.dp, backdrop = if (navInk == Color.White) Color(0xFFF2F2F7) else null) { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }; QinblyNavUnderline(tab == 4 && !showNotifications, navInk, videoChrome) } }, colors = navColors)
                 }
             }
             }
@@ -11474,7 +11474,7 @@ private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String
 
 
 @Composable
-internal fun QiblyAccountAvatar(username: String, fallbackUrl: String, diameter: Dp, storyRing: Boolean = false, displayName: String = "", onClick: () -> Unit) {
+internal fun QiblyAccountAvatar(username: String, fallbackUrl: String, diameter: Dp, storyRing: Boolean = false, displayName: String = "", backdrop: Color? = null, onClick: () -> Unit) {
     val avatarVersion = qiblyAvatarRefreshVersion.intValue
     val avatarContext = androidx.compose.ui.platform.LocalContext.current
     QinblyAvatarCache.init(avatarContext)
@@ -11509,7 +11509,7 @@ internal fun QiblyAccountAvatar(username: String, fallbackUrl: String, diameter:
         if (tray != null) QinblyStoryRings.openRequest = tray else onClick()
     }, contentAlignment = Alignment.Center) {
         if (ringOn) Box(Modifier.size(diameter).border(2.dp, if (ringUnseen && QinblyStoryRings.entries[key]?.favorite == true) androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing) else if (ringUnseen) QinblyBrand.RingBrush else androidx.compose.ui.graphics.SolidColor(Color(0xFF4A4066)), CircleShape))
-        Box(Modifier.size(if (ringOn) diameter - 8.dp else diameter).clip(CircleShape).background(QiblyTheme.card)) {
+        Box(Modifier.size(if (ringOn) diameter - 8.dp else diameter).clip(CircleShape).background(backdrop ?: QiblyTheme.card)) {
             if (resolvedUrl.isNotBlank()) AsyncImage(model = coil.request.ImageRequest.Builder(avatarContext).data(resolvedUrl).memoryCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").diskCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").placeholderMemoryCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").build(), contentDescription = "Foto de @$username", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else QinblyInitialAvatar(displayName.ifBlank { username }, username)
         }
