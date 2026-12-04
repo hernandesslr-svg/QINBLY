@@ -4248,7 +4248,7 @@ private fun QinblyFullscreenVideo(url: String, modifier: Modifier = Modifier, sh
             }
         }
         QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
-        if (thinProgress) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f))) {
+        if (thinProgress) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 50.dp).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(position.coerceIn(0f, 1f)).background(Color.White))
         }
         if (showProgress) Row(
@@ -6360,7 +6360,7 @@ private fun QinblyPostCard(
                     LocalQinblyActionTextSize provides 15.sp,
                     LocalQinblyActionHPad provides 6.dp
                 ) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, QinblyTone.Feed, false)
                         QinblyCommentButton(post.comments, { onComment(post) }, QinblyTone.Feed, false)
                         QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, QinblyTone.Feed, false)
@@ -17252,7 +17252,7 @@ private fun QinblyVideoActionRow(post: QinblyApi.PostSummary, prefs: android.con
     }
     val yellow = Color(0xFFFFD54F)
     Row(modifier, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
             item(if (liked) "Descurtir" else "Curtir", qinblyCount(QinblyEngagement.likeCount(post)), { QinblyEngagement.toggleLike(prefs, post, onNotice) }) { c ->
                 val on = liked && c != Color.Black
                 QinblyThinIcon("M12 20.5l-1.1-1C5.7 14.9 3 12.4 3 9a4.6 4.6 0 0 1 4.6-4.6c1.7 0 3.4.9 4.4 2.3 1-1.4 2.7-2.3 4.4-2.3A4.6 4.6 0 0 1 21 9c0 3.4-2.7 5.9-7.9 10.5l-1.1 1z",
@@ -17269,7 +17269,7 @@ private fun QinblyVideoActionRow(post: QinblyApi.PostSummary, prefs: android.con
                 QinblyThinIcon("M2.5 20.5C3 12 7 8 13 8V2.8L22 12L13 21.2V16.8C8.5 16.6 5.5 17.8 2.5 20.5Z", tint = c, iconSize = 30.dp, strokeWidth = 2f, modifier = Modifier.requiredSize(30.dp))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
             item(if (saved) "Remover dos salvos" else "Salvar publicação", null, { QinblyEngagement.toggleSaved(prefs, post, onNotice) }) { c ->
                 val on = saved && c != Color.Black
                 QinblyThinIcon("M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z", tint = if (on) yellow else c, iconSize = 30.dp, fill = if (on) yellow else null, strokeWidth = 1.9f, modifier = Modifier.requiredSize(30.dp))
