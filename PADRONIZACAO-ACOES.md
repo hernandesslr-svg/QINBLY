@@ -1354,3 +1354,10 @@ No servidor (sempre a fonte oficial):
 - Os dados guardados no celular nunca substituem o servidor: toda tela busca de novo ao abrir e troca a cópia antiga.
 
 Pesquisa: o Instagram usa cache em disco para imagens, vídeos e textos e adianta conteúdo ainda não visto em segundo plano; o Facebook e o Instagram adiantam só o vídeo atual e os vizinhos (Media3 PreloadManager).
+
+## Início no estilo do esboço aprovado
+- Topo: linha só com lápis (escrever) e sino (notificações) à direita; embaixo, as quatro abas (ativa em negrito com traço azul, as outras em roxo claro). A barra "Escrever algo..." saiu.
+- Stories: anel laranja → rosa → roxo; "Seu story" sem o botão +.
+- Cartão: foto com margem e cantos arredondados, nome em negrito com "há ..." azul embaixo, legenda embaixo da foto e botões juntos na esquerda: curtir, comentar, recompartilhar (laço com setas nas laterais) e enviar (seta curva só contorno); salvar sozinho na ponta.
+- Os ícones de recompartilhar e de enviar valem para o app todo (feed, vídeos e demais telas).
+- Barra de baixo: sem nomes, mais baixa (64 dp), + num quadradinho de contorno no meio, traço azul embaixo do ícone selecionado e a foto da pessoa no lugar do ícone de Perfil.
