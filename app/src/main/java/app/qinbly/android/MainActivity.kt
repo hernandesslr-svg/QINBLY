@@ -10516,7 +10516,6 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             }
                         }
                     }
-                    if (selectedFilter == "Todas" && inboxSearch.isBlank()) suggestionItems()
                 }
                 else -> LazyColumn(Modifier.fillMaxSize(), state = inboxListState) { item { Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -10527,7 +10526,6 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         if (selectedFilter == "Não lidas") Text("Você não tem mensagens não lidas.", color = RemoteAppearance.screenSecondaryTextColor, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 } }
-                    if (selectedFilter == "Todas" && inboxSearch.isBlank()) suggestionItems()
                 }
             }
         } else {
