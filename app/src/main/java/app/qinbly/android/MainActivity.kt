@@ -1883,7 +1883,7 @@ internal object QiblyTheme {
     var reduceMotion by androidx.compose.runtime.mutableStateOf(false)
     // Tema escuro "azul-noite": fundo azul bem escuro, cartões um tom mais claros e texto sempre legível.
     // Claro: fundo branco único em todas as abas; cartões cinza bem claro; diálogos/folhas brancos; texto de apoio legível.
-    val background: Color get() = QinblyChatChrome.color ?: if (dark) Color(0xFF080C0F) else Color.White
+    val background: Color get() = QinblyChatChrome.color ?: if (dark) Color(0xFF0E1114) else Color.White
     val card: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.06f) else mix(it, Color.Black, 0.035f) } ?: if (dark) Color(0xFF171717) else Color(0xFFF5F5F5)
     val dialog: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.10f) else mix(it, Color.White, 0.55f) } ?: if (dark) Color(0xFF171717) else Color.White
     val hint: Color get() = if (dark) Color(0xFF8E8E8E) else Color(0xFF767676)
