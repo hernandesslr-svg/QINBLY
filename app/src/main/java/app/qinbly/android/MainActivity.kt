@@ -2944,7 +2944,8 @@ private fun NotificationsPage(
                         }
                         Switch(
                             checked = if (inverted) !stored else stored,
-                            onCheckedChange = { on -> stored = if (inverted) !on else on; notifPrefs.edit().putBoolean(key, stored).apply() }
+                            onCheckedChange = { on -> stored = if (inverted) !on else on; notifPrefs.edit().putBoolean(key, stored).apply() },
+                            colors = qinblySwitchColors()
                         )
                     }
                 }
@@ -13114,6 +13115,15 @@ private fun SettingsLink(title: String, subtitle: String, icon: androidx.compose
 }
 
 
+/** Cores de todos os botões liga/desliga do app: azul com a bolinha branca quando ligado. */
+@Composable
+private fun qinblySwitchColors() = SwitchDefaults.colors(
+    checkedTrackColor = Color(0xFF1F5CFF), checkedThumbColor = Color.White, checkedBorderColor = Color(0xFF1F5CFF),
+    uncheckedTrackColor = if (QiblyTheme.dark) Color(0xFF3A434A) else Color(0xFFC9CED6),
+    uncheckedThumbColor = if (QiblyTheme.dark) Color(0xFF9AA1A8) else Color.White,
+    uncheckedBorderColor = Color.Transparent
+)
+
 @Composable
 private fun SettingSwitch(title: String, description: String, checked: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector, onChange: (Boolean) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -13126,7 +13136,7 @@ private fun SettingSwitch(title: String, description: String, checked: Boolean, 
                 Text(title, fontWeight = FontWeight.Medium, color = QiblyTheme.text, fontSize = 16.sp)
                 Text(description, color = Muted, fontSize = 12.sp, lineHeight = 16.sp)
             }
-            Switch(checked = checked, onCheckedChange = onChange, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = QinblyBrand.Accent, checkedThumbColor = Color.White, uncheckedTrackColor = if (QiblyTheme.dark) Color(0xFF3A4458) else Color(0xFFC9CED6)))
+            Switch(checked = checked, onCheckedChange = onChange, colors = qinblySwitchColors())
         }
         androidx.compose.material3.HorizontalDivider(color = QiblyTheme.border, thickness = 0.5.dp)
     }
@@ -13944,10 +13954,7 @@ private fun QinblyPublishRow(icon: androidx.compose.ui.graphics.vector.ImageVect
         if (checked != null) {
             Switch(
                 checked = checked, onCheckedChange = { onChecked(it) },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White, checkedTrackColor = QinblyBrand.Accent,
-                    uncheckedThumbColor = Color.White, uncheckedTrackColor = Color(0xFFB8C0CC), uncheckedBorderColor = Color.Transparent
-                )
+                colors = qinblySwitchColors()
             )
         } else {
             if (value.isNotEmpty()) Text(value, color = Muted, fontSize = 12.sp)
@@ -15031,11 +15038,11 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Permitir múltiplas respostas", modifier = Modifier.weight(1f), color = QiblyTheme.text)
-                    Switch(checked = pollMultipleAnswers, onCheckedChange = { pollMultipleAnswers = it })
+                    Switch(checked = pollMultipleAnswers, onCheckedChange = { pollMultipleAnswers = it }, colors = qinblySwitchColors())
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Mostrar resultados ao votar", modifier = Modifier.weight(1f), color = QiblyTheme.text)
-                    Switch(checked = pollShowResults, onCheckedChange = { pollShowResults = it })
+                    Switch(checked = pollShowResults, onCheckedChange = { pollShowResults = it }, colors = qinblySwitchColors())
                 }
                 Text("Os votos são anônimos. A enquete continua no feed depois de encerrar.", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
              }
@@ -17468,7 +17475,7 @@ private fun QinblyVideoMoreSheet(
                     }
                     row(Icons.Default.Fullscreen, "Limpar tela") { onDismiss(); onCleanScreen() }
                     row(Icons.Default.Repeat, "Rolagem automática", trailing = {
-                        androidx.compose.material3.Switch(checked = autoNext, onCheckedChange = { onAutoNext(it) }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = QinblyBrand.Accent))
+                        androidx.compose.material3.Switch(checked = autoNext, onCheckedChange = { onAutoNext(it) }, colors = qinblySwitchColors())
                     }) { onAutoNext(!autoNext) }
                     if (longPress) row(Icons.Default.Link, "Copiar link") { copyLink() }
                 }
@@ -17822,7 +17829,7 @@ private fun QinblyChatInfoScreen(
                 }) { QinblyInfoIcon("bubble", QinblyBrand.Accent, 24.dp) }
                 optRow("Plano de fundo", onClick = onBackground, trailing = chevron) { QinblyInfoIcon("wall", QinblyBrand.Accent, 24.dp) }
                 optRow("Silenciar mensagens", onClick = { onMuted(!muted) }, trailing = {
-                    androidx.compose.material3.Switch(checked = muted, onCheckedChange = { onMuted(it) }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = QinblyBrand.Accent))
+                    androidx.compose.material3.Switch(checked = muted, onCheckedChange = { onMuted(it) }, colors = qinblySwitchColors())
                 }) { Icon(Icons.Outlined.NotificationsOff, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(22.dp)) }
                 optRow("Silenciar stories", onClick = {
                     storiesMuted = !storiesMuted
@@ -17831,7 +17838,7 @@ private fun QinblyChatInfoScreen(
                     androidx.compose.material3.Switch(checked = storiesMuted, onCheckedChange = {
                         storiesMuted = it
                         if (it) QinblyStoryMute.mute(prefs, username) else QinblyStoryMute.unmute(prefs, username)
-                    }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = QinblyBrand.Accent))
+                    }, colors = qinblySwitchColors())
                 }) { QinblyInfoIcon("stories", QinblyBrand.Accent, 24.dp) }
                 optRow("Limpar conversa", chip = Color(0xFFE5484D).copy(alpha = 0.14f), onClick = onClear) { QinblyInfoIcon("clean", Color(0xFFE5484D), 24.dp) }
                 optRow("Bloquear", chip = Color(0xFFE5484D).copy(alpha = 0.14f), onClick = onBlock) { Icon(Icons.Outlined.Block, contentDescription = null, tint = Color(0xFFE5484D), modifier = Modifier.size(22.dp)) }
