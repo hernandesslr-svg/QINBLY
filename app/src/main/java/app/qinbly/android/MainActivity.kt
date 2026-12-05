@@ -2147,6 +2147,8 @@ private fun QinblyApp() {
     var showAccountSwitcher by remember { mutableStateOf(false) }
     var accountSessionVersion by remember { mutableIntStateOf(0) }
     var showSearchDialog by remember { mutableStateOf(false) }
+    // A lupa da barra de baixo abre sempre a busca completa; só a barra de busca da própria tela de Mensagens busca nos contatos.
+    var searchFromNav by remember { mutableStateOf(false) }
     var publicProfileUsername by remember { mutableStateOf("") }
     var messageRecipient by remember { mutableStateOf("") }
     LaunchedEffect(tab) { if (tab != 1 && messageRecipient.isNotEmpty()) messageRecipient = "" }
@@ -2437,7 +2439,7 @@ private fun QinblyApp() {
                         unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
                     )
                     NavigationBarItem(selected = tab == 0 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { QinblyNavPill(tab == 0 && !showNotifications && !showSearchDialog, videoChrome) { if (videoChrome) Icon(Icons.Default.Home, contentDescription = "Início", modifier = Modifier.size(24.dp), tint = navInk) else Icon(if (tab == 0 && !showNotifications && !showSearchDialog) QinblyNavHomeFilled else QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(29.dp), tint = navInk) } }, colors = navColors)
-                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; showSearchDialog = true }, icon = { QinblyNavPill(showSearchDialog, videoChrome) { if (videoChrome) Icon(Icons.Default.Search, contentDescription = "Buscar", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavSearchLine, contentDescription = "Buscar", modifier = Modifier.size(31.dp), tint = navInk) } }, colors = navColors)
+                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; searchFromNav = true; showSearchDialog = true }, icon = { QinblyNavPill(showSearchDialog, videoChrome) { if (videoChrome) Icon(Icons.Default.Search, contentDescription = "Buscar", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavSearchLine, contentDescription = "Buscar", modifier = Modifier.size(31.dp), tint = navInk) } }, colors = navColors)
                     NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; createEntryMode = "camera"; tab = 2 }, icon = {
                         // Botão do meio: círculo com contorno (esboço); 38dp no Início e 34dp nos vídeos.
                         QinblyNavPill(tab == 2 && !showNotifications && !showSearchDialog, videoChrome) {
@@ -2502,7 +2504,7 @@ private fun QinblyApp() {
                         QinblyMessagesSwitch(selected = 1, onSelect = { QinblyResume.clear(); navTopRequest++; tab = it })
                         Row(
                             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp).height(46.dp).clip(RoundedCornerShape(23.dp))
-                                .background(QiblyTheme.text.copy(alpha = 0.08f)).clickable { showSearchDialog = true }.padding(horizontal = 16.dp),
+                                .background(QiblyTheme.text.copy(alpha = 0.08f)).clickable { searchFromNav = false; showSearchDialog = true }.padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(Icons.Default.Search, contentDescription = null, tint = QiblyTheme.text.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
@@ -2652,7 +2654,7 @@ private fun QinblyApp() {
                     }
                 } else androidx.compose.runtime.key(accountSessionVersion) { QinblyPullRefresh(enabled = tab != 0 && tab != 2) { when (tab) {
                     0 -> FeedPage(scrollToTopRequest = navTopRequest, onlineUsers = onlineUsers, currentUsername = loggedInUser, photoRefreshKey = profilePhotoRefreshKey, nameFontStyle = nameFontStyle, onNotice = { notice = it }, onOpenProfile = { publicProfileUsername = it }, onAddStory = { QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 }, onSearch = { showSearchDialog = true }, onNotifications = { showNotifications = true }, onCreateWith = { mode, seed -> QinblyComposeSeed.text = seed; createEntryMode = mode; tab = 2 }, onOpenConversation = { u -> messageRecipient = u; tab = 1 }, onGoTab = { tab = it }, onSettings = { showSettings = true })
-                    1 -> MessagesPage(scrollToTopRequest = navTopRequest, recipientUsername = messageRecipient, onSearch = { showSearchDialog = true }, onOpenConversation = { messageRecipient = it }, onConversationRead = { n -> unreadMessages = (unreadMessages - n).coerceAtLeast(0) }, onOpenProfile = { publicProfileUsername = it }, onNotice = { notice = it }, onAddStory = { QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 })
+                    1 -> MessagesPage(scrollToTopRequest = navTopRequest, recipientUsername = messageRecipient, onSearch = { searchFromNav = false; showSearchDialog = true }, onOpenConversation = { messageRecipient = it }, onConversationRead = { n -> unreadMessages = (unreadMessages - n).coerceAtLeast(0) }, onOpenProfile = { publicProfileUsername = it }, onNotice = { notice = it }, onAddStory = { QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 })
                     2 -> PostPage(onNotice = { notice = it }, onCameraCancelled = { tab = 0 }, initialMode = createEntryMode, onSwitchMode = { createEntryMode = it })
                     3 -> CommunitiesPage(onNotice = { notice = it })
                     else -> if (showAuth) {
@@ -2717,7 +2719,7 @@ private fun QinblyApp() {
                 Modifier.fillMaxSize().then(if (keyboardOpen) Modifier.padding(top = pad.calculateTopPadding()).imePadding() else Modifier.padding(pad))
             ) {
             SearchUsersDialog(
-                searchContext = when (tab) { 0 -> "home"; 1 -> "messages"; else -> "people" },
+                searchContext = if (searchFromNav) "home" else when (tab) { 0 -> "home"; 1 -> "messages"; else -> "people" },
                 onDismiss = { showSearchDialog = false; QinblyKeep.clearPrefix("search.") },
                 onOpenProfile = { username ->
                     QinblyResume.push { showSearchDialog = true }
@@ -2820,7 +2822,7 @@ private fun QinblyApp() {
                         onBack = { profileStat = "" },
                         onOpenProfile = { u -> val statBefore = profileStat; QinblyResume.push { profileStat = statBefore }; publicProfileUsername = u; profileStat = "" },
                         onMessage = { u -> profileStat = ""; messageRecipient = u; tab = 1 },
-                        onAddPerson = { profileStat = ""; showSearchDialog = true },
+                        onAddPerson = { profileStat = ""; searchFromNav = false; showSearchDialog = true },
                         onNotice = { notice = it }
                     )
                 }
