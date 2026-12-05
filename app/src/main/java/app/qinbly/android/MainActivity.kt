@@ -3437,17 +3437,41 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                 .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Fale o que quer pesquisar"))
         } catch (_: Exception) { onError("A pesquisa por voz não está disponível neste aparelho.") }
     }
-    // Pesquisas em alta (palavras normais): por enquanto, as palavras mais repetidas nas legendas do feed carregado.
-    val feedTerms = remember(QinblyCache.feed) {
-        val stop = setOf("para", "com", "que", "uma", "uns", "umas", "dos", "das", "mais", "muito", "isso", "esse", "essa", "este", "esta", "você", "voce", "como", "mas", "por", "não", "nao", "hoje", "está", "esta", "foi", "tem", "ser", "seu", "sua", "nos", "nas", "aqui", "tudo", "todos", "vamos", "pra", "pro", "bom", "dia")
-        QinblyCache.feed.flatMap { post ->
-            post.caption.lowercase().replace(Regex("[#@][\\p{L}\\p{N}_]+"), " ").split(Regex("[^\\p{L}\\p{N}]+"))
-                .filter { it.length >= 4 && it !in stop }.distinct()
-        }.groupingBy { it }.eachCount().entries.filter { it.value >= 1 }.sortedByDescending { it.value }.take(6).map { it.key }
+    // Comunidades: sugeridas na abertura da busca e usadas nos resultados (filtradas pelo texto).
+    var comms by remember { mutableStateOf<List<QinblyApi.CommunitySummary>>(emptyList()) }
+    var suggestedComms by remember { mutableStateOf<List<QinblyApi.CommunitySummary>>(emptyList()) }
+    val commScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        if (searchContext == "messages") return@LaunchedEffect
+        val token = prefs.getString("token", null)
+        val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val found = runCatching { QinblyApi.getCommunities("discover", token) }.getOrDefault(emptyList())
+            val mine = runCatching { QinblyApi.getCommunities("mine", token) }.getOrDefault(emptyList())
+            (found + mine).distinctBy { it.id }
+        }
+        comms = loaded
+        suggestedComms = loaded.filter { !it.joined && !it.pending }.take(4)
     }
-    var serverTerms by remember { mutableStateOf<List<String>>(emptyList()) }
-    LaunchedEffect(Unit) { serverTerms = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getTrendingSearches() } }
-    val hotTerms = remember(serverTerms, feedTerms) { (serverTerms + feedTerms).distinct().take(6) }
+    val joinCommunity: (QinblyApi.CommunitySummary) -> Unit = { c ->
+        val token = prefs.getString("token", null)
+        if (token.isNullOrBlank()) onError("Entre na sua conta para participar de comunidades.")
+        else commScope.launch {
+            try {
+                val (joined, members, pending) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.toggleCommunityJoin(token, c.id) }
+                if (pending) onError("Pedido enviado. O dono precisa aprovar.")
+                val upd: (QinblyApi.CommunitySummary) -> QinblyApi.CommunitySummary = { if (it.id == c.id) it.copy(joined = joined, members = members, pending = pending) else it }
+                comms = comms.map(upd)
+                suggestedComms = suggestedComms.map(upd)
+                QinblyCache.communities.clear()
+            } catch (e: Exception) { onError(e.message ?: "Não foi possível entrar.") }
+        }
+    }
+    val commMatches = remember(comms, query) {
+        val q = query.trim().removePrefix("@").removePrefix("#").lowercase()
+        if (q.length < 2) emptyList() else comms.filter { it.name.lowercase().contains(q) || it.description.lowercase().contains(q) }
+    }
+    // Fotos e vídeos sugeridos na abertura da busca: publicações do feed já carregado.
+    val suggestedPosts = remember(QinblyCache.feed) { QinblyCache.feed.filter { it.mediaUrl.isNotBlank() }.take(12) }
     val openTag: (String) -> Unit = { tag -> saveHistory("#$tag"); onDismiss(); QinblyTagNav.tag = tag }
     val openUser: (String) -> Unit = { username -> saveHistory("@$username"); onOpenProfile(username) }
 
@@ -3531,7 +3555,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
         userStats = loaded.mapValues { it.value.second }
     }
     // Vídeos de todos os lugares da busca (para abrir no visor e para listar os sons).
-    val viewerPool = remember(videoAll, userPosts) { (videoAll + userPosts.values.flatten().filter { it.mediaType.equals("video", true) }).distinctBy { it.id } }
+    val viewerPool = remember(videoAll, userPosts, suggestedPosts) { (videoAll + userPosts.values.flatten().filter { it.mediaType.equals("video", true) } + suggestedPosts.filter { it.mediaType.equals("video", true) }).distinctBy { it.id } }
     val soundList = remember(viewerPool) { qinblySounds(viewerPool) }
     var soundPostId by remember { mutableStateOf<String?>(null) }
     // Lugares: cidades que combinam com o texto, com uma foto de publicação de lá.
@@ -3552,8 +3576,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
             }
         } finally { placesLoading = false }
     }
-    val tabNames = listOf("Todos", "Usuários", "Vídeos", "Fotos", "Hashtags", "Sons", "Lugares")
-    val subjects = listOf("Música" to Icons.Default.MusicNote, "Comida" to Icons.Default.Restaurant, "Viagem" to Icons.Default.Flight, "Esportes" to Icons.Default.SportsSoccer, "Humor" to Icons.Default.EmojiEmotions, "Moda" to Icons.Default.Checkroom)
+    val tabNames = listOf("Todos", "Usuários", "Comunidades", "Vídeos", "Fotos", "Hashtags", "Sons", "Lugares")
 
     Box(Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }, color = Night, shape = RoundedCornerShape(0.dp)) {
@@ -3605,7 +3628,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                 }
                 if (!searching) {
                     if (searchContext != "messages") LazyRow(Modifier.padding(top = 14.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(listOf("Tudo" to "Todos", "Pessoas" to "Usuários", "Publicações" to "Fotos", "Vídeos" to "Vídeos", "Hashtags" to "Hashtags")) { (label, target) ->
+                        items(listOf("Tudo" to "Todos", "Pessoas" to "Usuários", "Comunidades" to "Comunidades", "Publicações" to "Fotos", "Vídeos" to "Vídeos", "Hashtags" to "Hashtags")) { (label, target) ->
                             val on = activeTab == target
                             Box(
                                 Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) QinblyBrand.Accent else QiblyTheme.text.copy(alpha = 0.08f))
@@ -3654,30 +3677,33 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                             }
                         }
                         if (searchContext != "messages") {
-                            if (hotTerms.isNotEmpty()) {
-                                item { Text("Pesquisas em alta", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 6.dp)) }
-                                items(hotTerms.size) { i ->
-                                    val term = hotTerms[i]
-                                    Row(
-                                        Modifier.fillMaxWidth().clickable { query = term; saveHistory(term) }.padding(horizontal = 20.dp, vertical = 9.dp),
-                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
-                                    ) {
-                                        QinblyAccentText("${i + 1}", fontWeight = FontWeight.Medium, fontSize = 16.sp, modifier = Modifier.width(22.dp))
-                                        Text(term, color = QiblyTheme.text, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1)
-                                        QinblyAccentIcon(QinblyCameraIcons.trend, contentDescription = null, modifier = Modifier.size(20.dp))
+                            val myName = prefs.getString("username", "").orEmpty().removePrefix("@")
+                            val suggestedPeople = suggested.filter { !it.username.equals(myName, ignoreCase = true) }.take(4)
+                            item(key = "sg-two") {
+                                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Pessoas", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
+                                        suggestedPeople.forEach { u -> QinblySearchPersonCompact(u, prefs, openUser, onError) }
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Comunidades", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
+                                        suggestedComms.forEach { c -> QinblySearchCommunityRow(c, compact = true, onJoin = { joinCommunity(c) }) }
                                     }
                                 }
                             }
-                            item { Text("Explorar por assunto", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 6.dp)) }
-                            items(subjects.size) { i ->
-                                val (topic, icon) = subjects[i]
-                                Row(
-                                    Modifier.fillMaxWidth().clickable { query = topic; saveHistory(topic) }.padding(horizontal = 20.dp, vertical = 11.dp),
-                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
-                                ) {
-                                    Icon(icon, contentDescription = null, tint = Muted, modifier = Modifier.size(22.dp))
-                                    Text(topic, color = QiblyTheme.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp))
+                            if (suggestedPosts.isNotEmpty()) {
+                                item(key = "sg-title") { Text("Fotos e vídeos para você", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp)) }
+                                val rows = suggestedPosts.chunked(3)
+                                items(rows.size, key = { "sg-row-$it" }) { r ->
+                                    Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        rows[r].forEach { p ->
+                                            Box(Modifier.weight(1f).aspectRatio(3f / 4f).background(Color(0xFF1B1B22)).clickable { if (p.mediaType.equals("video", true)) videoViewerId = p.id else postOpen = p }) {
+                                                QinblyPostThumb(p, Modifier.fillMaxSize())
+                                                if (p.mediaType.equals("video", true)) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp))
+                                            }
+                                        }
+                                        repeat(3 - rows[r].size) { Spacer(Modifier.weight(1f)) }
+                                    }
                                 }
                             }
                         }
@@ -3739,6 +3765,12 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                             }
                         }
                     }
+                    activeTab == "Comunidades" -> {
+                        if (commMatches.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text("Nenhuma comunidade encontrada para essa pesquisa.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = bottomPad)) {
+                            items(commMatches, key = { "cm-" + it.id }) { c -> QinblySearchCommunityRow(c, compact = false, onJoin = { joinCommunity(c) }) }
+                        }
+                    }
                     activeTab == "Vídeos" || activeTab == "Fotos" -> {
                         val isVideos = activeTab == "Vídeos"
                         val list = if (isVideos) videoAll else photoMatches
@@ -3790,7 +3822,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                     }
                     else -> {
                         // Todos: cada perfil com o nome parecido (foto, seguir e as publicações numa lista lateral), depois as publicações sobre o nome.
-                        if (searched && results.isEmpty() && postResults.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text("Nada encontrado para essa pesquisa.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        if (searched && results.isEmpty() && postResults.isEmpty() && commMatches.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text("Nada encontrado para essa pesquisa.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                         else {
                             val todosState = androidx.compose.foundation.lazy.rememberLazyListState()
                             val blockUsers = results.take(5)
@@ -3808,6 +3840,10 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                     QinblyPersonBlock(user, userPosts[user.username.lowercase()].orEmpty(), userStats[user.username.lowercase()], prefs, active = activeBlock == "blk-" + user.id,
                                         soundPostId = soundPostId, onSound = { soundPostId = if (soundPostId == it) null else it },
                                         onProfile = openUser, onOpenPost = { p -> saveHistory(query); if (p.mediaType.equals("video", true)) videoViewerId = p.id else postOpen = p }, onError = onError)
+                                }
+                                if (commMatches.isNotEmpty()) {
+                                    item(key = "cm-title") { Text("Comunidades", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 16.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 2.dp)) }
+                                    items(commMatches.take(3), key = { "cmt-" + it.id }) { c -> QinblySearchCommunityRow(c, compact = false, onJoin = { joinCommunity(c) }) }
                                 }
                                 if (postResults.isNotEmpty()) {
                                     item(key = "about-title") {
@@ -3848,6 +3884,59 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                 onCountChanged = { postId, count -> postResults = postResults.map { if (it.id == postId) it.copy(comments = count) else it } }
             )
         }
+    }
+}
+
+/** Botãozinho da busca (Seguir / Entrar): cheio com a cor do app, ou só com contorno quando já segue / já é membro. */
+@Composable
+private fun QinblyMiniAction(label: String, filled: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.height(26.dp).clip(RoundedCornerShape(13.dp))
+            .then(if (filled) Modifier.background(qinblyAccentBrush()) else Modifier.border(1.dp, Muted.copy(alpha = 0.4f), RoundedCornerShape(13.dp)))
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 11.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(label, color = if (filled) Color.White else Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+}
+
+/** Pessoa sugerida na abertura da busca (linha estreita: foto redonda, nome, @ e botão Seguir na frente). */
+@Composable
+private fun QinblySearchPersonCompact(user: QinblyApi.UserSummary, prefs: android.content.SharedPreferences, onProfile: (String) -> Unit, onError: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.weight(1f).clickable { onProfile(user.username) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
+                if (user.avatarUrl.isNotBlank()) AsyncImage(model = user.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                else Text(user.displayName.ifBlank { user.username }.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 13.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("@" + user.username, color = Muted.copy(alpha = 0.7f), fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+        }
+        val following = QinblyEngagement.isFollowing(prefs, user.username, user.isFollowing)
+        QinblyMiniAction(if (following) "Seguindo" else "Seguir", filled = !following, enabled = !QinblyEngagement.isFollowBusy(user.username)) {
+            QinblyEngagement.toggleFollow(prefs, user.username, user.id, user.displayName, onError, notifySuccess = false)
+        }
+    }
+}
+
+/** Comunidade na busca: foto quadradinha, nome, número de membros e botão Entrar na frente. [compact] é a versão estreita da abertura da busca. */
+@Composable
+private fun QinblySearchCommunityRow(c: QinblyApi.CommunitySummary, compact: Boolean, onJoin: () -> Unit) {
+    val size = if (compact) 36.dp else 46.dp
+    Row(
+        Modifier.fillMaxWidth().then(if (compact) Modifier.padding(vertical = 8.dp) else Modifier.padding(horizontal = 20.dp, vertical = 8.dp)),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 12.dp)
+    ) {
+        Box(Modifier.size(size).clip(RoundedCornerShape(if (compact) 10.dp else 13.dp)).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
+            if (c.avatarUrl.isNotBlank()) AsyncImage(model = c.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Text(c.emoji, fontSize = if (compact) 16.sp else 21.sp)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(c.name, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = if (compact) 13.5.sp else 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(qinblyCount(c.members) + (if (c.members == 1) " membro" else " membros"), color = Muted.copy(alpha = 0.7f), fontSize = if (compact) 11.sp else 13.sp, maxLines = 1)
+        }
+        val member = c.joined || c.pending
+        QinblyMiniAction(if (c.pending) (if (compact) "Pedido" else "Pedido enviado") else if (c.joined) "Membro" else "Entrar", filled = !member, enabled = !member, onClick = onJoin)
     }
 }
 
