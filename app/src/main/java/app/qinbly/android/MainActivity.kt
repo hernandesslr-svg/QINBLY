@@ -2436,10 +2436,11 @@ private fun QinblyApp() {
                         unselectedIconColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor,
                         unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
                     )
-                    NavigationBarItem(selected = tab == 0 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { Box(Modifier.size(navSlot), contentAlignment = Alignment.Center) { if (videoChrome) Icon(Icons.Default.Home, contentDescription = "Início", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(29.dp), tint = navInk); QinblyNavUnderline(tab == 0 && !showNotifications && !showSearchDialog, navInk, videoChrome) } }, colors = navColors)
-                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; showSearchDialog = true }, icon = { Box(Modifier.size(navSlot), contentAlignment = Alignment.Center) { if (videoChrome) Icon(Icons.Default.Search, contentDescription = "Buscar", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavSearchLine, contentDescription = "Buscar", modifier = Modifier.size(31.dp), tint = navInk); QinblyNavUnderline(showSearchDialog, navInk, videoChrome) } }, colors = navColors)
+                    NavigationBarItem(selected = tab == 0 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { QinblyNavPill(tab == 0 && !showNotifications && !showSearchDialog, videoChrome) { if (videoChrome) Icon(Icons.Default.Home, contentDescription = "Início", modifier = Modifier.size(24.dp), tint = navInk) else Icon(if (tab == 0 && !showNotifications && !showSearchDialog) QinblyNavHomeFilled else QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(29.dp), tint = navInk) } }, colors = navColors)
+                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; showSearchDialog = true }, icon = { QinblyNavPill(showSearchDialog, videoChrome) { if (videoChrome) Icon(Icons.Default.Search, contentDescription = "Buscar", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavSearchLine, contentDescription = "Buscar", modifier = Modifier.size(31.dp), tint = navInk) } }, colors = navColors)
                     NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; createEntryMode = "camera"; tab = 2 }, icon = {
                         // Botão do meio: círculo com contorno (esboço); 38dp no Início e 34dp nos vídeos.
+                        QinblyNavPill(tab == 2 && !showNotifications && !showSearchDialog, videoChrome) {
                         Box(
                             Modifier.size(if (videoChrome) 34.dp else 38.dp).clip(CircleShape).border(2.dp, navInk, CircleShape),
                             contentAlignment = Alignment.Center
@@ -2447,19 +2448,19 @@ private fun QinblyApp() {
                             if (videoChrome) Icon(Icons.Default.Add, contentDescription = "Criar publicação", modifier = Modifier.size(22.dp), tint = navInk)
                             else Icon(QinblyNavPlusLine, contentDescription = "Criar publicação", modifier = Modifier.size(24.dp), tint = navInk)
                         }
+                        }
                     }, colors = navColors)
                     NavigationBarItem(
                         selected = (tab == 1 || tab == 3) && !showNotifications && !showSearchDialog,
                         onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
                         icon = {
-                            Box(Modifier.size(navSlot), contentAlignment = Alignment.Center) {
-                                QinblyNavUnderline((tab == 1 || tab == 3) && !showNotifications, navInk, videoChrome)
+                            QinblyNavPill((tab == 1 || tab == 3) && !showNotifications && !showSearchDialog, videoChrome) {
                                 if (videoChrome) Icon(QinblyMessagesNavIcon, contentDescription = "Mensagens", modifier = Modifier.size(24.dp), tint = navInk)
-                                else Icon(QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
+                                else Icon(if ((tab == 1 || tab == 3) && !showNotifications && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
                                 if (unreadMessages > 0) {
                                     Box(
                                         Modifier.align(Alignment.TopEnd)
-                                            .offset(x = 7.dp, y = if (videoChrome) (-5).dp else 3.dp)
+                                            .offset(x = if (videoChrome) (-15).dp else (-17).dp, y = if (videoChrome) (-3).dp else 5.dp)
                                             .sizeIn(minWidth = 18.dp, minHeight = 18.dp)
                                             .clip(CircleShape)
                                             .background(QinblyBrand.Notify)
@@ -2479,7 +2480,7 @@ private fun QinblyApp() {
                         },
                         colors = navColors
                     )
-                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { Box(Modifier.size(navSlot), contentAlignment = Alignment.Center) { if (loggedInUser.isBlank()) Icon(Icons.Default.Person, contentDescription = "Perfil", tint = navInk) else QiblyAccountAvatar(loggedInUser, "", if (videoChrome) 30.dp else 33.dp, backdrop = if (navInk == Color.White) Color(0xFFF2F2F7) else null) { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }; QinblyNavUnderline(tab == 4 && !showNotifications, navInk, videoChrome) } }, colors = navColors)
+                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { QinblyNavPill(tab == 4 && !showNotifications && !showSearchDialog, videoChrome) { if (loggedInUser.isBlank()) Icon(Icons.Default.Person, contentDescription = "Perfil", tint = navInk) else QiblyAccountAvatar(loggedInUser, "", if (videoChrome) 30.dp else 33.dp, backdrop = if (navInk == Color.White) Color(0xFFF2F2F7) else null) { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 } } }, colors = navColors)
                 }
             }
             }
@@ -7713,7 +7714,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         if (back != null) { selectedFeedTab = "Descobrir"; QinblyStoryReturn.index = QinblyFeedJump.returnIndex; QinblyStoryReturn.entry = back }
     }
     // Deslizar para os lados troca as abas de cima (Para você, Vídeos, Explorar, Seguindo); a barra de baixo não muda por gesto.
-    val feedTabOrder = listOf("Descobrir", "Vídeos", "Em alta", "Seguindo")
+    val feedTabOrder = listOf("Descobrir", "Vídeos", "Seguindo", "Em alta")
     // Aba Vídeos: tela cheia, um vídeo por tela, com o cabeçalho transparente por cima.
     val onVideoTab = selectedFeedTab == "Vídeos"
     val hdrText = if (onVideoTab) Color.White else RemoteAppearance.headerTextColor
@@ -7829,7 +7830,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
             }
         }
         Row(Modifier.fillMaxWidth().then(if (onVideoTab) Modifier else Modifier.padding(start = 24.dp, end = 24.dp, bottom = 6.dp)), horizontalArrangement = if (onVideoTab) Arrangement.Start else Arrangement.SpaceBetween) {
-            listOf("Descobrir", "Vídeos", "Em alta", "Seguindo").forEach { feedTab ->
+            listOf("Descobrir", "Vídeos", "Seguindo", "Em alta").forEach { feedTab ->
                 val selected = selectedFeedTab == feedTab
                 val labelTint = if (onVideoTab) (if (selected) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.4f)) else if (selected) QinblyBrand.TextAccent else QinblyBrand.TabIdle
                 // Nomes na tela; os códigos internos (Descobrir) continuam os mesmos.
@@ -13654,10 +13655,37 @@ private val QinblyNavSearchLine by lazy { qinblyLineVector("nav_busca", "M18 10.
 private val QinblyNavPlusLine by lazy { qinblyLineVector("nav_mais", "M12 6v12M6 12h12", 2.4f) }
 private val QinblyNavMessageLine by lazy { qinblyLineVector("nav_mensagens", "M6.5 2.5H17.5A5 5 0 0 1 22.5 7.5V12A5 5 0 0 1 17.5 17H11.5L5 22V16.77A5 5 0 0 1 1.5 12V7.5A5 5 0 0 1 6.5 2.5ZM7 8h10M7 12h6.5", 1.9f) }
 
+private fun qinblyFilledVector(name: String, path: String, stroke: Float, evenOdd: Boolean = false): androidx.compose.ui.graphics.vector.ImageVector =
+    androidx.compose.ui.graphics.vector.ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+        addPath(
+            pathData = androidx.compose.ui.graphics.vector.PathParser().parsePathString(path).toNodes(),
+            fill = androidx.compose.ui.graphics.SolidColor(Color.Black),
+            pathFillType = if (evenOdd) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
+            stroke = androidx.compose.ui.graphics.SolidColor(Color.Black),
+            strokeLineWidth = stroke,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+            strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
+    }.build()
+private val QinblyNavHomeFilled by lazy { qinblyFilledVector("nav_inicio_cheio", "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", 2f) }
+private val QinblyNavMessageFilled by lazy { qinblyFilledVector("nav_mensagens_cheio", "M6.5 2.5H17.5A5 5 0 0 1 22.5 7.5V12A5 5 0 0 1 17.5 17H11.5L5 22V16.77A5 5 0 0 1 1.5 12V7.5A5 5 0 0 1 6.5 2.5ZM7 7.05h10v1.9H7ZM7 11.05h6.5v1.9H7Z", 1.9f, evenOdd = true) }
+
 /** Traço embaixo do ícone selecionado da barra: preto no Início (34x3), branco nos vídeos (24x3). */
 @Composable
 private fun BoxScope.QinblyNavUnderline(show: Boolean, color: Color, videoChrome: Boolean) {
-    if (RemoteAppearance.navigationUnderlineVisible && show) Box(Modifier.align(Alignment.BottomCenter).offset(y = if (videoChrome) 1.dp else 4.5.dp).width(if (videoChrome) 24.dp else 34.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(color))
+    // Sem tracinho embaixo do ícone: a aba aberta agora aparece com um fundinho oval (QinblyNavPill).
+}
+
+/** Fundinho oval cinza fraquinho atrás do ícone da aba aberta da barra de baixo. */
+@Composable
+private fun QinblyNavPill(selected: Boolean, videoChrome: Boolean, content: @Composable BoxScope.() -> Unit) {
+    val tint = if (QiblyTheme.dark || videoChrome) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
+    Box(
+        Modifier.size(width = if (videoChrome) 60.dp else 68.dp, height = if (videoChrome) 38.dp else 42.dp)
+            .clip(RoundedCornerShape(50)).background(if (selected) tint else Color.Transparent),
+        contentAlignment = Alignment.Center,
+        content = content
+    )
 }
 
 private object QinblyCameraIcons {
