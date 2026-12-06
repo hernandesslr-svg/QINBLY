@@ -3451,7 +3451,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
             (found + mine).distinctBy { it.id }
         }
         comms = loaded
-        suggestedComms = loaded.filter { !it.joined && !it.pending }.take(4)
+        suggestedComms = loaded.take(4)
     }
     val joinCommunity: (QinblyApi.CommunitySummary) -> Unit = { c ->
         val token = prefs.getString("token", null)
@@ -3909,7 +3909,7 @@ private fun QinblySearchPersonCompact(user: QinblyApi.UserSummary, prefs: androi
                 else Text(user.displayName.ifBlank { user.username }.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp)
             }
             Column(Modifier.weight(1f)) {
-                Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 13.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 13.5.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text("@" + user.username, color = Muted.copy(alpha = 0.7f), fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
@@ -3933,7 +3933,7 @@ private fun QinblySearchCommunityRow(c: QinblyApi.CommunitySummary, compact: Boo
             else Text(c.emoji, fontSize = if (compact) 16.sp else 21.sp)
         }
         Column(Modifier.weight(1f)) {
-            Text(c.name, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = if (compact) 13.5.sp else 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(c.name, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = if (compact) 13.5.sp else 15.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Text(qinblyCount(c.members) + (if (c.members == 1) " membro" else " membros"), color = Muted.copy(alpha = 0.7f), fontSize = if (compact) 11.sp else 13.sp, maxLines = 1)
         }
         val member = c.joined || c.pending
