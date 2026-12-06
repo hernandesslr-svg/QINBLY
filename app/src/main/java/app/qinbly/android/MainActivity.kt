@@ -3679,7 +3679,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                         }
                         if (searchContext != "messages") {
                             val myName = prefs.getString("username", "").orEmpty().removePrefix("@")
-                            val suggestedPeople = suggested.filter { !it.username.equals(myName, ignoreCase = true) }.take(4)
+                            val suggestedPeople = suggested.filter { !it.username.equals(myName, ignoreCase = true) && !it.username.equals("poplin.lr", ignoreCase = true) }.take(4)
                             item(key = "sg-two") {
                                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Column(Modifier.weight(1f)) {
