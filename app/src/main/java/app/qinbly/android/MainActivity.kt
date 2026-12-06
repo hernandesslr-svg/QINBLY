@@ -2482,7 +2482,7 @@ private fun QinblyApp() {
                         },
                         colors = navColors
                     )
-                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { QinblyNavPill(tab == 4 && !showNotifications && !showSearchDialog, videoChrome) { if (loggedInUser.isBlank()) Icon(Icons.Default.Person, contentDescription = "Perfil", tint = navInk) else QiblyAccountAvatar(loggedInUser, "", if (videoChrome) 30.dp else 33.dp, backdrop = if (navInk == Color.White) Color(0xFFF2F2F7) else null) { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 } } }, colors = navColors)
+                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { QinblyNavPill(tab == 4 && !showNotifications && !showSearchDialog, videoChrome) { Icon(if (tab == 4 && !showNotifications && !showSearchDialog) QinblyNavProfileFilled else QinblyNavProfileLine, contentDescription = "Perfil", modifier = Modifier.size(if (videoChrome) 24.dp else 29.dp), tint = navInk) } }, colors = navColors)
                 }
             }
             }
@@ -13767,6 +13767,8 @@ private fun qinblyFilledVector(name: String, path: String, stroke: Float, evenOd
         )
     }.build()
 private val QinblyNavHomeFilled by lazy { qinblyFilledVector("nav_inicio_cheio", "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", 2f) }
+private val QinblyNavProfileLine by lazy { qinblyLineVector("nav_perfil", "M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0zM4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6", 2f) }
+private val QinblyNavProfileFilled by lazy { qinblyFilledVector("nav_perfil_cheio", "M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0zM4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6", 2f) }
 private val QinblyNavMessageFilled by lazy { qinblyFilledVector("nav_mensagens_cheio", "M6.5 2.5H17.5A5 5 0 0 1 22.5 7.5V12A5 5 0 0 1 17.5 17H11.5L5 22V16.77A5 5 0 0 1 1.5 12V7.5A5 5 0 0 1 6.5 2.5ZM7 7.05h10v1.9H7ZM7 11.05h6.5v1.9H7Z", 1.9f, evenOdd = true) }
 
 /** Traço embaixo do ícone selecionado da barra: preto no Início (34x3), branco nos vídeos (24x3). */
