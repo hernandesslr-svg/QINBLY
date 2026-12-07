@@ -7286,8 +7286,23 @@ private fun QiblyShareCommunityDialog(
 
 private val qinblyWeeklyChallenges = listOf(
     "meucafe" to "Foto do seu café", "meupet" to "Foto do seu pet", "pordosol" to "Um pôr do sol perto de você",
-    "meuprato" to "O que você comeu de melhor", "meucantinho" to "Seu cantinho favorito", "diadetreino" to "Seu treino de hoje"
+    "meuprato" to "O que você comeu de melhor", "meucantinho" to "Seu cantinho favorito", "diadetreino" to "Seu treino de hoje",
+    "ceuhoje" to "O céu de hoje", "meuvisual" to "Seu visual do dia", "minhaplanta" to "Uma planta que você ama",
+    "caminhodiario" to "O caminho que você faz todo dia", "minhasobremesa" to "Sua sobremesa favorita", "janelaview" to "A vista da sua janela",
+    "meutenis" to "Seu calçado do dia", "meuinstrumento" to "Seu instrumento ou hobby", "cheirodechuva" to "Um dia de chuva",
+    "minhamusica" to "Onde você ouve música", "livrodavez" to "O livro ou filme da vez", "minhamesa" to "Sua mesa de trabalho ou estudo",
+    "ruadoseubairro" to "Um canto da sua rua", "meusorriso" to "Uma selfie sorrindo", "sombraeluz" to "Sombra e luz",
+    "meuamigo" to "Você com alguém especial", "fimdetarde" to "Seu fim de tarde", "meubairro" to "Algo bonito do seu bairro",
+    "cordodia" to "Uma cor que você achou hoje", "meucarro" to "Seu meio de transporte", "feitoamao" to "Algo que você fez com as mãos",
+    "meuolhar" to "Um detalhe que ninguém nota", "comidadecasa" to "Comida de casa", "saboresdaterra" to "Um sabor da sua cidade"
 )
+
+/** Desafio da semana: troca toda segunda-feira, seguindo a lista sem repetir até ela acabar. */
+private fun qinblyChallengeOfWeek(today: java.time.LocalDate): Pair<String, String> {
+    val firstMonday = java.time.LocalDate.of(2026, 1, 5)
+    val weeks = java.time.temporal.ChronoUnit.WEEKS.between(firstMonday, today).toInt().coerceAtLeast(0)
+    return qinblyWeeklyChallenges[weeks % qinblyWeeklyChallenges.size]
+}
 
 private fun qinblyPostAgeHours(createdAt: String): Long? = try {
     java.time.Duration.between(java.time.Instant.parse(createdAt), java.time.Instant.now()).toHours()
@@ -7300,7 +7315,7 @@ private fun QinblyHomeHeader(
     onCreateWith: (String, String) -> Unit
 ) {
     val today = java.time.LocalDate.now()
-    val challenge = qinblyWeeklyChallenges[(today.dayOfYear / 7) % qinblyWeeklyChallenges.size]
+    val challenge = qinblyChallengeOfWeek(today)
     val participants = remember(posts, challenge.first) { posts.filter { it.caption.contains("#" + challenge.first, ignoreCase = true) }.map { it.username.lowercase() }.distinct().size }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp).padding(horizontal = 14.dp)) {
         Row(
