@@ -362,7 +362,7 @@ internal object QinblyBrand {
     val RingBrush: Brush get() = Brush.linearGradient(listOf(Color(0xFFDBA2F8), Color(0xFFD08EF0)))
     /** Azul do traço embaixo da aba/ícone selecionado, e o roxo claro das abas de cima que não estão selecionadas. */
     val TabBlue = Color(0xFF1F5CFF)
-    val TabIdle: Color get() = Color(0xFF8E8E93)
+    val TabIdle: Color get() = if (QiblyTheme.dark) Color(0xFFE4E4E8) else Color(0xFF8E8E93)
     /** "há 6 d" embaixo do nome nas publicações. */
     val TimeBlue: Color get() = Color(0xFF8E8E93)
     /** Vermelho clássico do coração de curtida (preenchido). */
@@ -419,12 +419,13 @@ private fun QinblyCommentIcon(tint: Color, iconSize: Dp = 24.dp, flip: Boolean =
     // Balão redondo com 2 tracinhos dentro. Grade 24x24, contorno arredondado. Cheio: balão branco com os tracinhos vazados.
     androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize).then(if (filled) Modifier.graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen) else Modifier)) {
         val k = size.width / 24f
+        val plainBubble = !filled && !flip
         val bubble = androidx.compose.ui.graphics.vector.PathParser()
-            .parsePathString("M3 20l1.3-3.9C2 12.7 2.9 8.2 6.4 5.7c3.5-2.5 8.6-2.3 11.8.5 3.3 2.8 3.7 7.3 1 10.5-2.7 3.2-7.6 4.2-11.6 2.3L3 20")
+            .parsePathString(if (plainBubble) "M12 3.5a8.5 8.5 0 1 1-3.9 16L3.5 20.5l1.2-4.4A8.5 8.5 0 0 1 12 3.5z" else "M3 20l1.3-3.9C2 12.7 2.9 8.2 6.4 5.7c3.5-2.5 8.6-2.3 11.8.5 3.3 2.8 3.7 7.3 1 10.5-2.7 3.2-7.6 4.2-11.6 2.3L3 20")
             .toPath()
         val lines = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M8 10h8M8 13.5h5").toPath()
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-            width = 1.7f,
+            width = if (plainBubble) 1.9f else 1.7f,
             cap = androidx.compose.ui.graphics.StrokeCap.Round,
             join = androidx.compose.ui.graphics.StrokeJoin.Round
         )
@@ -434,7 +435,7 @@ private fun QinblyCommentIcon(tint: Color, iconSize: Dp = 24.dp, flip: Boolean =
         }) { drawPath(bubble, tint, style = if (filled) androidx.compose.ui.graphics.drawscope.Fill else stroke); if (filled) drawPath(bubble, tint, style = stroke) }
         withTransform({ scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
             if (filled) drawPath(lines, Color.Black, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.9f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round), blendMode = androidx.compose.ui.graphics.BlendMode.Clear)
-            else drawPath(lines, tint, style = stroke)
+            else if (!plainBubble) drawPath(lines, tint, style = stroke)
         }
     }
 }
@@ -444,9 +445,9 @@ private fun QinblyShareArrowIcon(tint: Color = Color.White, iconSize: Dp = 26.dp
     // Seta de enviar: curva, só contorno (grade 24x24), igual ao esboço do Início.
     androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize)) {
         val arrow = androidx.compose.ui.graphics.vector.PathParser()
-            .parsePathString("M2.5 20.5C3 12 7 8 13 8V2.8L22 12L13 21.2V16.8C8.5 16.6 5.5 17.8 2.5 20.5Z")
+            .parsePathString("M11.8 3.3L21.4 12.1 11.8 20.8V16.3C9.2 15.9 6 16.6 3.9 18.4Q3.1 19 3 17.8C3.1 13 6.8 8.6 11.8 7.7Z")
             .toPath()
-        withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
+        withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero); scale(0.89f, 0.89f, pivot = androidx.compose.ui.geometry.Offset(12f, 12f)) }) {
             drawPath(arrow, tint, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         }
     }
@@ -4645,7 +4646,7 @@ private fun qinblyIconTint(tone: QinblyTone): Color = when (tone) {
 }
 
 private fun qinblyCountColor(tone: QinblyTone): Color = when (tone) {
-    QinblyTone.Feed -> if (QiblyTheme.dark) RemoteAppearance.feedSecondaryTextColor else Color(0xFF555555)
+    QinblyTone.Feed -> if (QiblyTheme.dark) Color.White else Color(0xFF111113)
     QinblyTone.Screen -> RemoteAppearance.screenSecondaryTextColor
     QinblyTone.Overlay -> Color.White
 }
@@ -6455,8 +6456,8 @@ private fun QinblyPostCard(
             if (isMediaCard) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
             if (isMediaCard) {
                 androidx.compose.runtime.CompositionLocalProvider(
-                    LocalQinblyActionIconSize provides 28.dp,
-                    LocalQinblyActionTextSize provides 15.sp,
+                    LocalQinblyActionIconSize provides 24.dp,
+                    LocalQinblyActionTextSize provides 13.5.sp,
                     LocalQinblyActionHPad provides 6.dp
                 ) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
