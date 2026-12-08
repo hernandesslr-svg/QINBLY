@@ -13768,9 +13768,9 @@ private fun qinblyLineVector(name: String, path: String, stroke: Float): android
 private val QinblyFeedCreateIcon by lazy { qinblyLineVector("feed_criar", "M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5M17.5 3.5a2.1 2.1 0 0 1 3 3L11 16l-4 1 1-4z", 2.4f) }
 private val QinblyFeedBellIcon by lazy { qinblyLineVector("feed_sino", "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0", 2.4f) }
 private val QinblyNavHomeLine by lazy { qinblyLineVector("nav_inicio", "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", 2f) }
-private val QinblyNavSearchLine by lazy { qinblyLineVector("nav_busca", "M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0zM16.2 16.2L21 21", 2f) }
+private val QinblyNavSearchLine by lazy { qinblyLineVector("nav_busca", "M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0zM16.2 16.2L21 21", 2.3f) }
 private val QinblyNavPlusLine by lazy { qinblyLineVector("nav_mais", "M12 6v12M6 12h12", 2.4f) }
-private val QinblyNavMessageLine by lazy { qinblyLineVector("nav_mensagens", "M6.5 2.5H17.5A5 5 0 0 1 22.5 7.5V12A5 5 0 0 1 17.5 17H11.5L5 22V16.77A5 5 0 0 1 1.5 12V7.5A5 5 0 0 1 6.5 2.5ZM7 8h10M7 12h6.5", 1.9f) }
+private val QinblyNavMessageLine by lazy { qinblyLineVector("nav_mensagens", "M12 3.5a8.5 8.5 0 1 1-3.9 16L3.5 20.5l1.2-4.4A8.5 8.5 0 0 1 12 3.5z", 2.2f) }
 
 private fun qinblyFilledVector(name: String, path: String, stroke: Float, evenOdd: Boolean = false): androidx.compose.ui.graphics.vector.ImageVector =
     androidx.compose.ui.graphics.vector.ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
@@ -13785,9 +13785,9 @@ private fun qinblyFilledVector(name: String, path: String, stroke: Float, evenOd
         )
     }.build()
 private val QinblyNavHomeFilled by lazy { qinblyFilledVector("nav_inicio_cheio", "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", 2f) }
-private val QinblyNavProfileLine by lazy { qinblyLineVector("nav_perfil", "M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0zM4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6", 2f) }
-private val QinblyNavProfileFilled by lazy { qinblyFilledVector("nav_perfil_cheio", "M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0zM4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6", 2f) }
-private val QinblyNavMessageFilled by lazy { qinblyFilledVector("nav_mensagens_cheio", "M6.5 2.5H17.5A5 5 0 0 1 22.5 7.5V12A5 5 0 0 1 17.5 17H11.5L5 22V16.77A5 5 0 0 1 1.5 12V7.5A5 5 0 0 1 6.5 2.5ZM7 7.05h10v1.9H7ZM7 11.05h6.5v1.9H7Z", 1.9f, evenOdd = true) }
+private val QinblyNavProfileLine by lazy { qinblyLineVector("nav_perfil", "M15.8 7.5a3.8 3.8 0 1 1-7.6 0a3.8 3.8 0 1 1 7.6 0zM5 20.5v-.5a4.8 4.8 0 0 1 4.8-4.8h4.4A4.8 4.8 0 0 1 19 20v.5z", 2.2f) }
+private val QinblyNavProfileFilled by lazy { qinblyFilledVector("nav_perfil_cheio", "M15.8 7.5a3.8 3.8 0 1 1-7.6 0a3.8 3.8 0 1 1 7.6 0zM5 20.5v-.5a4.8 4.8 0 0 1 4.8-4.8h4.4A4.8 4.8 0 0 1 19 20v.5z", 2.2f) }
+private val QinblyNavMessageFilled by lazy { qinblyFilledVector("nav_mensagens_cheio", "M12 3.5a8.5 8.5 0 1 1-3.9 16L3.5 20.5l1.2-4.4A8.5 8.5 0 0 1 12 3.5z", 2.2f) }
 
 /** Traço embaixo do ícone selecionado da barra: preto no Início (34x3), branco nos vídeos (24x3). */
 @Composable
