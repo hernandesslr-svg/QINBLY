@@ -13804,9 +13804,9 @@ private fun qinblyNavLabel(text: String, selected: Boolean, videoChrome: Boolean
 /** Fundinho oval cinza fraquinho atrás do ícone da aba aberta da barra de baixo. */
 @Composable
 private fun QinblyNavPill(selected: Boolean, videoChrome: Boolean, content: @Composable BoxScope.() -> Unit) {
-    val tint = if (videoChrome) Color.White.copy(alpha = 0.14f) else Color.Transparent
+    val tint = if (QiblyTheme.dark || videoChrome) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
     Box(
-        Modifier.size(width = if (videoChrome) 60.dp else 56.dp, height = if (videoChrome) 38.dp else 34.dp)
+        Modifier.size(width = if (videoChrome) 60.dp else 68.dp, height = if (videoChrome) 38.dp else 42.dp)
             .clip(RoundedCornerShape(50)).background(if (selected) tint else Color.Transparent),
         contentAlignment = Alignment.Center,
         content = content
