@@ -359,7 +359,7 @@ internal object QinblyBrand {
     /** Anel de story não visto: degradê roxo para rosa, as cores do logotipo (como o anel do Instagram, mas na cara do QINBLY). */
     /** Anel verde: story só para Favoritos. */
     val FavoriteRing: Color get() = Color(0xFF2FBF71)
-    val RingBrush: Brush get() = Brush.linearGradient(listOf(Color(0xFFCDA9FF), Color(0xFFB98CFF)))
+    val RingBrush: Brush get() = Brush.linearGradient(listOf(Color(0xFFDBA2F8), Color(0xFFD08EF0)))
     /** Azul do traço embaixo da aba/ícone selecionado, e o roxo claro das abas de cima que não estão selecionadas. */
     val TabBlue = Color(0xFF1F5CFF)
     val TabIdle: Color get() = Color(0xFF8E8E93)
@@ -11563,7 +11563,7 @@ private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String
             val seen = ring == Color(0xFF4A4066)
             val ringW = if (unseen || favorite) 3.dp else 2.dp
             val ringBrush: Brush = when {
-                unseen -> Brush.linearGradient(listOf(Color(0xFFCDA9FF), Color(0xFFB98CFF)))
+                unseen -> Brush.linearGradient(listOf(Color(0xFFDBA2F8), Color(0xFFD08EF0)))
                 favorite -> androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing)
                 seen -> androidx.compose.ui.graphics.SolidColor(Color(0xFFD8D3F4))
                 else -> androidx.compose.ui.graphics.SolidColor(Color(0xFFE6E4EE))
