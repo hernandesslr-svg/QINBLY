@@ -447,7 +447,7 @@ private fun QinblyShareArrowIcon(tint: Color = Color.White, iconSize: Dp = 26.dp
         val arrow = androidx.compose.ui.graphics.vector.PathParser()
             .parsePathString("M11.8 3.3L21.4 12.1 11.8 20.8V16.3C9.2 15.9 6 16.6 3.9 18.4Q3.1 19 3 17.8C3.1 13 6.8 8.6 11.8 7.7Z")
             .toPath()
-        withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero); scale(0.89f, 0.89f, pivot = androidx.compose.ui.geometry.Offset(12f, 12f)) }) {
+        withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
             drawPath(arrow, tint, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         }
     }
@@ -5094,7 +5094,7 @@ private fun QinblyShareButton(onClick: () -> Unit, tone: QinblyTone, vertical: B
     val onVideo = tone == QinblyTone.Overlay && vertical
     QinblyActionButton("Enviar publicação", onClick, tone, vertical, if (onVideo) "Enviar" else null) {
         if (onVideo) QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 0.95f)
-        else QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 0.96f)
+        else QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current)
     }
 }
 
@@ -6456,11 +6456,11 @@ private fun QinblyPostCard(
             if (isMediaCard) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
             if (isMediaCard) {
                 androidx.compose.runtime.CompositionLocalProvider(
-                    LocalQinblyActionIconSize provides 24.dp,
-                    LocalQinblyActionTextSize provides 13.5.sp,
+                    LocalQinblyActionIconSize provides 33.dp,
+                    LocalQinblyActionTextSize provides 16.5.sp,
                     LocalQinblyActionHPad provides 6.dp
                 ) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(44.dp)) {
                         QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, QinblyTone.Feed, false)
                         QinblyCommentButton(post.comments, { onComment(post) }, QinblyTone.Feed, false)
                         QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, QinblyTone.Feed, false)
