@@ -6225,7 +6225,7 @@ private fun QinblyPostCard(
                         )
                         if (post.verified) { Spacer(Modifier.width(5.dp)); QinblyVerifiedBadge(16.dp) }
                     }
-                    if (post.repostedByUsername.isBlank()) LivePostTime(post.createdAt, QinblyBrand.TimeBlue, suffix = if (post.authorCity.isNotBlank()) " · " + qinblyFullPlace(post.authorCity) else "", short = true, prefix = if (post.username.isNotBlank()) "@" + post.username + " • " else "")
+                    if (post.repostedByUsername.isBlank()) LivePostTime(post.createdAt, QinblyBrand.TimeBlue, suffix = if (post.authorCity.isNotBlank()) " · " + qinblyFullPlace(post.authorCity) else "")
                     if (post.repostedByUsername.isNotBlank()) QinblyPostTimeLine(post, if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, onOpenProfile)
                     if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier, if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, playable = post.mediaType != "image" || post.mediaUrl.isBlank())
                     else if (post.audioId.isNotBlank()) Text("♪ " + post.audioTitle.ifBlank { "Áudio" } + (if (post.audioArtist.isNotBlank()) " · " + post.audioArtist else ""), color = if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
