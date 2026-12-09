@@ -337,6 +337,8 @@ internal object QinblyBrand {
     val ChatAccent = Color(0xFF565BF0)
     /** Azul de notificação: bolinha de mensagem não lida e contador de notificações. */
     val Notify = Color(0xFFFF3B30)
+    /** Cor dos botões de ação (Salvar, Avançar): roxo do esboço aprovado. */
+    val Action = Color(0xFF9B5CF6)
     /** Botões tonais (Seguir, Participar...): cinza translúcido, texto na cor do tema. */
     val ButtonBg: Color get() = if (QiblyTheme.dark) Color(0x24FFFFFF) else Color(0xFFE5E5E5)
     val ButtonText: Color get() = if (QiblyTheme.dark) Color.White else Color.Black
@@ -1634,17 +1636,28 @@ private fun qinblyRenderEditedPhoto(
     val frameRatio = qinblyRatioValue(ratio, imageRatio)
     val outW = decoded.width.coerceIn(720, 1600)
     val outH = (outW / frameRatio).toInt().coerceAtLeast(1)
-    val output = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(output)
-    canvas.drawColor(android.graphics.Color.BLACK)
     val base = maxOf(outW.toFloat() / decoded.width, outH.toFloat() / decoded.height)
     val drawW = decoded.width * base * zoom
     val drawH = decoded.height * base * zoom
     val (maxX, maxY) = qinblyMaxPan(imageRatio, frameRatio, zoom)
-    val left = (outW - drawW) / 2f + panX.coerceIn(-maxX, maxX) * outW
-    val top = (outH - drawH) / 2f + panY.coerceIn(-maxY, maxY) * outH
+    var left = (outW - drawW) / 2f + panX.coerceIn(-maxX, maxX) * outW
+    var top = (outH - drawH) / 2f + panY.coerceIn(-maxY, maxY) * outH
+    // Foto sempre por completo (esboço aprovado): se ela fica menor que o quadro e não há texto/figurinha/desenho por cima,
+    // o arquivo sai do tamanho da própria foto, sem laterais desfocadas nem barras.
+    val hasSobras = drawW < outW - 1f || drawH < outH - 1f
+    val cropToPhoto = hasSobras && text.isBlank() && stickers.isEmpty() && strokes.isEmpty()
+    val finalW: Int; val finalH: Int
+    if (cropToPhoto) {
+        val x0 = maxOf(0f, left); val x1 = minOf(outW.toFloat(), left + drawW)
+        val y0 = maxOf(0f, top); val y1 = minOf(outH.toFloat(), top + drawH)
+        finalW = (x1 - x0).toInt().coerceAtLeast(1); finalH = (y1 - y0).toInt().coerceAtLeast(1)
+        left -= x0; top -= y0
+    } else { finalW = outW; finalH = outH }
+    val output = Bitmap.createBitmap(finalW, finalH, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(output)
+    canvas.drawColor(android.graphics.Color.BLACK)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(matrix) }
-    if (blurFill && (drawW < outW - 1f || drawH < outH - 1f)) {
+    if (blurFill && !cropToPhoto && hasSobras) {
         // Foto inteira (menor que o quadro): as sobras ficam com a própria foto desfocada, igual à prévia.
         val sw = 32; val sh = (32f / imageRatio).toInt().coerceAtLeast(1)
         val small = Bitmap.createScaledBitmap(decoded, sw, sh, true)
@@ -12676,7 +12689,7 @@ private fun EditProfilePhotoPage(onBack: () -> Unit, onSaved: () -> Unit, onNoti
                 enabled = !loading && selectedProfilePhoto != null,
                 modifier = Modifier.weight(1f).height(54.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
             ) {
                 if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = QiblyTheme.text, strokeWidth = 2.dp)
                 else Text("Salvar", fontWeight = FontWeight.Medium)
@@ -14230,6 +14243,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     var galleryLoading by remember { mutableStateOf(false) }
     var videoFrames by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
     val gallerySelection = remember { mutableStateListOf<Uri>() }
+    var addMorePhotos by remember { mutableStateOf(false) }
     var photoVideoOpen by remember { mutableStateOf(false) }
     var photoVideoBusy by remember { mutableStateOf(false) }
     var photoVideoPending by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -14334,6 +14348,16 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     }
     // Seletor do Android: não depende de permissão de acesso a toda a biblioteca.
     val multiPhotoPicker = rememberQinblyMultiPhotoLauncher(10, onCamera = { onSwitchMode("camera") }) { uris ->
+        if (addMorePhotos) {
+            // "+" do editor: junta as novas fotos às que já estão (a primeira, que está sendo editada, continua primeira).
+            addMorePhotos = false
+            if (uris.isNotEmpty()) {
+                val base = if (gallerySelection.isEmpty()) listOfNotNull(selectedUri ?: sourceUri) else gallerySelection.toList()
+                gallerySelection.clear()
+                gallerySelection.addAll((base + uris.filter { it !in base }).take(10))
+            }
+            return@rememberQinblyMultiPhotoLauncher
+        }
         if (uris.isNotEmpty() && handOff(uris.first())) return@rememberQinblyMultiPhotoLauncher
         if (uris.isNotEmpty()) {
             gallerySelection.clear()
@@ -16520,21 +16544,44 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         busy = editorBusy || publishing, onPublish = { advance() }
                     )
                 } else Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
  QinblySplit {
+                    // Fileira das fotos escolhidas (a primeira, em edição, com borda branca) e o "+" para juntar mais (esboço aprovado).
+                    if (selectedType == "foto") {
+                        val thumbs = if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)
+                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            thumbs.forEachIndexed { i, u ->
+                                Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).border(if (i == 0) 2.5.dp else 0.dp, Color.White, RoundedCornerShape(10.dp))) {
+                                    AsyncImage(model = if (i == 0) (bakedUri ?: u) else u, contentDescription = "Foto ${i + 1}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                }
+                            }
+                            if (thumbs.size < 10) Box(
+                                Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Adicionar mais fotos") {
+                                    addMorePhotos = true
+                                    try { multiPhotoPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                                    catch (e: Exception) { addMorePhotos = false; onNotice("Não foi possível abrir a galeria.") }
+                                }.drawBehind {
+                                    drawRoundRect(
+                                        Color.White.copy(alpha = 0.7f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+                                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+                                    )
+                                },
+                                contentAlignment = Alignment.Center
+                            ) { Icon(Icons.Default.Add, contentDescription = "Adicionar mais fotos", tint = Color.White, modifier = Modifier.size(26.dp)) }
+                        }
+                    } else Spacer(Modifier.weight(1f))
                     Button(
                         onClick = { advance() },
-                        modifier = Modifier.weight(1f).height(54.dp),
-                        shape = RoundedCornerShape(28.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = if (newEditorChrome) QinblyBrand.Accent else Color.White, contentColor = if (newEditorChrome) Color.White else Color.Black)
+                        modifier = Modifier.height(40.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
                     ) {
-                        val advanceTint = if (newEditorChrome) Color.White else Color.Black
-                        Text(if (editorBusy) "Aplicando…" else if (onCaptured != null) "Pronto" else "Avançar", fontWeight = FontWeight.Medium, color = advanceTint)
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = advanceTint)
+                        Text(if (editorBusy) "Aplicando…" else if (onCaptured != null) "Pronto" else "Avançar", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 15.sp)
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                  }
 }
@@ -17780,7 +17827,7 @@ private fun QinblyCircleFramerDialog(source: Uri, onDone: (Uri) -> Unit, onCance
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(25.dp)).background(Color(0xFF3A3A42)).clickable(enabled = !saving) { onCancel() }, contentAlignment = Alignment.Center) { Text("Cancelar", color = Color.White, fontWeight = FontWeight.Medium) }
-                Box(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(25.dp)).background(QinblyBrand.Accent).clickable(enabled = !saving) {
+                Box(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(25.dp)).background(QinblyBrand.Action).clickable(enabled = !saving) {
                     saving = true
                     val x = dragX; val y = dragY; val sc = scale
                     Thread {

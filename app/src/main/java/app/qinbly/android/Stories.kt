@@ -828,7 +828,9 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
         }
         // Coração vermelho cheio e avião branco, sem círculo em volta (esboço aprovado).
         Box(Modifier.size(48.dp).clip(CircleShape).clickable { onLike() }, contentAlignment = Alignment.Center) {
-            QinblyIconOf(QinblyIcon.Favorite, Color(0xFFE5484D), 38.dp)
+            // Só fica vermelho e cheio depois de curtir; antes é só o contorno branco (esboço aprovado).
+            if (liked) QinblyIconOf(QinblyIcon.Favorite, Color(0xFFE5484D), 38.dp)
+            else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.FavoriteBorder, contentDescription = "Curtir", tint = Color.White, modifier = Modifier.size(36.dp))
         }
         val ready = draft.isNotBlank() && !sending
         Box(Modifier.size(width = 44.dp, height = 48.dp).alpha(if (ready) 1f else 0.6f).clip(CircleShape).clickable(enabled = ready) { send() }, contentAlignment = Alignment.Center) { QinblySendIcon(Color.White, 30.dp) }
