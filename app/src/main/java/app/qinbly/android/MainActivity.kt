@@ -11530,7 +11530,7 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
             QinblyStoryBubble(
                 username = myName, avatarUrl = mine?.avatarUrl.orEmpty(), label = "Seu story",
                 // Igual aos outros: azul enquanto há story seu que você ainda não viu; apaga depois que você abre; cinza se não tem story.
-                ring = if (mine?.stories?.isNotEmpty() != true) Color(0xFF55555C) else if (QinblyStoryRings.entryUnseen(prefs, mine)) QinblyBrand.Accent else Color(0xFF4A4066), plus = false,
+                ring = if (mine?.stories?.isNotEmpty() != true) Color(0xFF55555C) else if (QinblyStoryRings.entryUnseen(prefs, mine)) QinblyBrand.Accent else Color(0xFF4A4066), plus = true,
                 onPlus = { showStoryMenu = true },
                 onClick = { if (mine?.stories?.isNotEmpty() == true) viewingStory = mine else showStoryMenu = true }
             )
