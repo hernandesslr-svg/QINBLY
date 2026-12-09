@@ -1081,7 +1081,7 @@ private fun QinblyFeedCaption(caption: String, modifier: Modifier = Modifier) {
     if (legend.isBlank()) return
     Column(modifier) {
         // Publicação com foto/vídeo: legenda mostra 1 linha; o resto fica atrás do "mais".
-        QinblyCollapsibleText(legend, RemoteAppearance.feedTextColor, fontSize = 16.sp, collapsedLines = 1)
+        QinblyCollapsibleText(legend, RemoteAppearance.feedTextColor, fontSize = 14.sp, collapsedLines = 2, lineHeight = 19.sp)
     }
 }
 
@@ -1093,7 +1093,8 @@ private fun QinblyCollapsibleText(
     modifier: Modifier = Modifier,
     fontSize: androidx.compose.ui.unit.TextUnit = 16.sp,
     collapsedLines: Int = 4,
-    moreColor: Color? = null
+    moreColor: Color? = null,
+    lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified
 ) {
     var expanded by remember(text) { mutableStateOf(false) }
     var overflowed by remember(text) { mutableStateOf(false) }
@@ -1147,7 +1148,7 @@ private fun QinblyCollapsibleText(
         modifier = modifier,
         maxLines = if (expanded) Int.MAX_VALUE else collapsedLines,
         overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
-        style = androidx.compose.ui.text.TextStyle(color = color, fontSize = fontSize, lineHeight = fontSize * 1.35f),
+        style = androidx.compose.ui.text.TextStyle(color = color, fontSize = fontSize, lineHeight = if (lineHeight != androidx.compose.ui.unit.TextUnit.Unspecified) lineHeight else fontSize * 1.35f),
         onTextLayout = { layout ->
             if (!expanded && layout.hasVisualOverflow) {
                 overflowed = true
@@ -2442,7 +2443,7 @@ private fun QinblyApp() {
                     contentColor = if (videoChrome || navDark) Color.White else Color.Black,
                     tonalElevation = 0.dp,
                     // Na aba Vídeos a barra fica mais baixa, quase rente aos botões do celular.
-                    modifier = Modifier.height((if (videoChrome) 62.dp else 76.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                    modifier = Modifier.height((if (videoChrome) 62.dp else 64.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
                         .then(if (!videoChrome && chatChrome == null) Modifier.drawBehind { drawLine(QinblyBrand.AccentLine, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx()) } else Modifier)
                 ) {
                     val navColors = NavigationBarItemDefaults.colors(
@@ -5214,12 +5215,14 @@ private fun QinblyTwoBarsIcon(tint: Color, size: Dp = 29.dp) {
 
 /** Menu do post no feed: dois tracinhos iguais (esboço aprovado), traço fino padrão. */
 @Composable
-private fun QinblyEqualsIcon(tint: Color, size: Dp = 26.dp) {
+private fun QinblyEqualsIcon(tint: Color, size: Dp = 22.dp) {
+    // 22 dp no total; dois traços de 14 dp, 1,5 dp de espessura, 5 dp entre eles, pontas arredondadas.
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
-        val u = this.size.width / 24f
-        val st = QINBLY_STROKE * u
-        drawLine(tint, Offset(5f * u, 9f * u), Offset(19f * u, 9f * u), strokeWidth = st, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(tint, Offset(5f * u, 15f * u), Offset(19f * u, 15f * u), strokeWidth = st, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        val d = density
+        val cx = this.size.width / 2f; val cy = this.size.height / 2f
+        val half = 7f * d; val gap = 2.5f * d
+        drawLine(tint, Offset(cx - half, cy - gap), Offset(cx + half, cy - gap), strokeWidth = 1.5f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tint, Offset(cx - half, cy + gap), Offset(cx + half, cy + gap), strokeWidth = 1.5f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 
@@ -6223,33 +6226,30 @@ private fun QinblyPostCard(
         ) {
             QinblyPostViewAndSchedule(post, prefs)
             // Cabeçalho no alto: foto, nome com a data ao lado, a música embaixo (se tiver) e o menu na ponta.
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().background(Color.Transparent).padding(horizontal = 14.dp, vertical = 7.dp)) {
-                QinblyPostAvatar(post, onOpenProfile, size = if (isMediaCard) 44.dp else 52.dp)
-                Spacer(Modifier.width(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).background(Color.Transparent).padding(horizontal = 14.dp, vertical = 4.dp)) {
+                QinblyPostAvatar(post, onOpenProfile, size = 34.dp)
+                Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             post.displayName.ifBlank { post.username }.ifBlank { QinblyBrand.Name },
-                            color = RemoteAppearance.feedTextColor, fontSize = 15.5.sp,
-                            fontWeight = FontWeight.Bold, fontFamily = nameFontFamily(nameFontStyle),
+                            color = RemoteAppearance.feedTextColor, fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold, fontFamily = nameFontFamily(nameFontStyle),
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false).clickable { if (post.username.isNotBlank()) onOpenProfile(post.username) }
                         )
                         if (post.verified) { Spacer(Modifier.width(5.dp)); QinblyVerifiedBadge(16.dp) }
                     }
-                    if (post.repostedByUsername.isBlank()) LivePostTime(post.createdAt, QinblyBrand.TimeBlue, suffix = if (post.authorCity.isNotBlank()) " · " + qinblyFullPlace(post.authorCity) else "")
-                    if (post.repostedByUsername.isNotBlank()) QinblyPostTimeLine(post, if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, onOpenProfile)
+                                        if (post.repostedByUsername.isNotBlank()) QinblyPostTimeLine(post, if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, onOpenProfile)
                     if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier, if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, playable = post.mediaType != "image" || post.mediaUrl.isBlank())
                     else if (post.audioId.isNotBlank()) Text("♪ " + post.audioTitle.ifBlank { "Áudio" } + (if (post.audioArtist.isNotBlank()) " · " + post.audioArtist else ""), color = if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     else if (post.mediaType == "video") Text("♪ Som original", color = if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, fontSize = 12.sp, maxLines = 1)
                 }
                 QinblyCardFollow(post, prefs, onNotice)
+                // Horário compacto (2 h, 5 min, 3 d) no canto direito, antes do menu.
+                if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(8.dp)); LivePostTime(post.createdAt, QinblyBrand.TimeBlue, short = true, fontSizeSp = 12f) }
                 if (isMediaCard) QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = RemoteAppearance.feedTextColor, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
                 else QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = null, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true })
-            }
-            // Legenda entre o cabeçalho e a foto/vídeo (como no esboço).
-            if (isMediaCard && post.caption.isNotBlank()) {
-                QinblyFeedCaption(post.caption, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp))
             }
             if (post.mediaUrl.isNotBlank() && post.mediaType == "image") {
                 val demoGallery = remember(post.id) {
@@ -6283,7 +6283,7 @@ private fun QinblyPostCard(
                 // O corte do quadro acompanha o rosto (a cabeça nunca fica de fora); a foto inteira abre ao tocar.
                 val faceAlignment = rememberQinblyFaceAlignment(shownPhoto, imageAspectRatio, feedRatio)
                 Box(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp))
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(8.dp))
                         // O quadro segue a proporção da foto (1:1, 4:5, 16:9, 9:16): preenche tudo, sem barras e sem zoom exagerado.
                         .aspectRatio(feedRatio)
                         .background(Color.Black)
@@ -6341,14 +6341,14 @@ private fun QinblyPostCard(
                     // Foto com música: toca sozinha (sem som) quando está em foco; o botão liga o som, igual ao vídeo.
                     if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPhotoMusicSound(post.musicUrl, Modifier.matchParentSize())
                     if (demoGallery.size > 1) {
-                        Box(Modifier.align(Alignment.TopEnd).padding(10.dp).clip(CircleShape)
-                            .background(Color(0x99030711)).padding(horizontal = 10.dp, vertical = 5.dp)) {
-                            Text("${photoIndex + 1}/${demoGallery.size}", color = RemoteAppearance.feedTextColor, fontSize = 14.sp)
+                        Box(Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(20.dp))
+                            .background(Color(0x99030711)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                            Text("${photoIndex + 1}/${demoGallery.size}", color = RemoteAppearance.feedTextColor, fontSize = 11.sp)
                         }
                         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             demoGallery.indices.forEach { idx ->
-                                Box(Modifier.size(if (idx == photoIndex) 8.dp else 7.dp).clip(CircleShape)
+                                Box(Modifier.size(5.dp).clip(CircleShape)
                                     .background(if (idx == photoIndex) Pink else Color(0xFF777982)))
                             }
                         }
@@ -6357,7 +6357,7 @@ private fun QinblyPostCard(
 
             } else if (post.mediaUrl.isNotBlank() && post.mediaType == "video") {
                 // Na aba Explorar o vídeo é mais baixo (quadrado); nas outras abas continua 4:5.
-                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp)).aspectRatio(feedRatio).background(Color.Black)) {
+                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(8.dp)).aspectRatio(feedRatio).background(Color.Black)) {
                     if (badge != null) Surface(
                         modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                         color = QinblyBrand.AccentDeep.copy(alpha = 0.92f),
@@ -6483,14 +6483,16 @@ private fun QinblyPostCard(
             }
             if (!(post.mediaUrl.isNotBlank() && (post.mediaType == "image" || post.mediaType == "video")) && !(post.mediaType == "text" && post.caption.isNotBlank() && qinblyTextBgBrush(post.textBg) != null)) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
             // Pessoas marcadas ficam logo embaixo da foto/vídeo, antes dos botões (a legenda fica em cima da foto).
+            // Legenda entre a foto/vídeo e os botões de reação (padronização): 14 sp, até 2 linhas, 6 dp de cada lado.
+            if (isMediaCard && post.caption.isNotBlank()) QinblyFeedCaption(post.caption, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp))
             if (isMediaCard) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
             if (isMediaCard) {
                 androidx.compose.runtime.CompositionLocalProvider(
-                    LocalQinblyActionIconSize provides 33.dp,
-                    LocalQinblyActionTextSize provides 16.5.sp,
-                    LocalQinblyActionHPad provides 6.dp
+                    LocalQinblyActionIconSize provides 22.dp,
+                    LocalQinblyActionTextSize provides 12.sp,
+                    LocalQinblyActionHPad provides 4.dp
                 ) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, QinblyTone.Feed, false)
                         QinblyCommentButton(post.comments, { onComment(post) }, QinblyTone.Feed, false)
                         QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, QinblyTone.Feed, false)
@@ -6513,7 +6515,8 @@ private fun QinblyPostCard(
             // Linha fininha entre as publicações com foto/vídeo (como no esboço); nas de texto, só um respiro.
             if (isMediaCard) {
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(0.8.dp).background(if (QiblyTheme.dark) Color(0xFF26262B) else Color(0x14000000)))
+                Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(0.5.dp).background(if (QiblyTheme.dark) Color(0xFF26262B) else Color(0x14000000)))
+                Spacer(Modifier.height(8.dp))
             } else Spacer(Modifier.height(26.dp))
         }
     }
@@ -7957,14 +7960,14 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 }
         ) {
         // Linha de cima: criar (quadrado com lápis) e sino (notificações), à direita, acima das abas. Na aba Vídeos somem, mas o espaço fica para as abas não pularem.
-        if (onVideoTab) Spacer(Modifier.fillMaxWidth().height(44.dp)) else Row(Modifier.fillMaxWidth().padding(end = 22.dp, top = 6.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp).clip(CircleShape).clickable(onClickLabel = "Escrever") { onCreateWith("text", "") }, contentAlignment = Alignment.Center) {
-                Icon(QinblyFeedCreateIcon, contentDescription = "Escrever", tint = hdrText, modifier = Modifier.size(26.dp))
+        if (onVideoTab) Spacer(Modifier.fillMaxWidth().height(44.dp)) else Row(Modifier.fillMaxWidth().padding(end = 16.dp, top = 6.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Escrever") { onCreateWith("text", "") }, contentAlignment = Alignment.Center) {
+                Icon(QinblyFeedCreateIcon, contentDescription = "Escrever", tint = hdrText, modifier = Modifier.size(23.dp))
             }
-            Spacer(Modifier.width(14.dp))
-            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+            Spacer(Modifier.width(6.dp))
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxSize().clip(CircleShape).clickable(onClickLabel = "Notificações", onClick = onNotifications), contentAlignment = Alignment.Center) {
-                    Icon(QinblyFeedBellIcon, contentDescription = "Notificações", tint = hdrText, modifier = Modifier.size(27.dp))
+                    Icon(QinblyFeedBellIcon, contentDescription = "Notificações", tint = hdrText, modifier = Modifier.size(23.dp))
                 }
                 if (unreadNotifications > 0) {
                     Box(
@@ -7979,7 +7982,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().then(if (onVideoTab) Modifier else Modifier.padding(start = 24.dp, end = 24.dp, bottom = 6.dp)), horizontalArrangement = if (onVideoTab) Arrangement.Start else Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().then(if (onVideoTab) Modifier else Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp)), horizontalArrangement = if (onVideoTab) Arrangement.Start else Arrangement.SpaceBetween) {
             listOf("Descobrir", "Vídeos", "Seguindo", "Em alta").forEach { feedTab ->
                 val selected = selectedFeedTab == feedTab
                 val labelTint = if (onVideoTab) (if (selected) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.4f)) else if (selected) QinblyBrand.TextAccent else QinblyBrand.TabIdle
@@ -7990,13 +7993,13 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box {
-                        Text(tabLabel, color = labelTint, fontSize = if (selected) (if (onVideoTab) 17.sp else 17.5.sp) else (if (onVideoTab) 15.sp else 15.5.sp), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                        Text(tabLabel, color = labelTint, fontSize = if (selected) 16.sp else 15.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
                         if (feedTab == "Seguindo" && hasNewFollowing && !selected) Box(
                             Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-3).dp).size(8.dp).clip(CircleShape).background(Color(0xFFE53935))
                         )
                     }
                     Spacer(Modifier.height(if (onVideoTab) 10.dp else 4.dp))
-                    Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (selected) (if (onVideoTab) Color.White.copy(alpha = 0.6f) else QinblyBrand.TextAccent) else Color.Transparent))
+                    Box(Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(2.dp)).background(if (selected) (if (onVideoTab) Color.White.copy(alpha = 0.6f) else QinblyBrand.TextAccent) else Color.Transparent))
                 }
             }
         }
@@ -11523,7 +11526,7 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyStoryMute.sync(prefs) } }
     val myStoryEntry = storyTray.firstOrNull { it.mine }
     val trayOthers = storyTray.filter { !it.mine && it.stories.isNotEmpty() }.sortedBy { QinblyStoryMute.isMuted(prefs, it.username) }
-    if (!hostOnly) androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)) {
+    if (!hostOnly) androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
         item(key = "story-create") {
             val mine = myStoryEntry
             val myName = prefs.getString("username", "").orEmpty()
@@ -11592,31 +11595,29 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
 @Composable
 private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String, ring: Color, plus: Boolean, onPlus: () -> Unit = {}, onClick: () -> Unit) {
     val ms = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
-            // Bolinhas do Início (esboço A, Lavanda suave): novo = degradê roxo/rosa mais grosso; visto = lavanda clarinha; sem story/silenciado = aro cinza bem claro.
+    // Medidas da padronização: anel de 48 dp (foto de 44), linha de 1,5 dp, nome de 11 sp a 4 dp da foto, + de 22 dp.
+    Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             val unseen = ring == QinblyBrand.Accent
             val favorite = ring == QinblyBrand.FavoriteRing
             val seen = ring == Color(0xFF4A4066)
-            val ringW = if (unseen || favorite) 3.dp else 2.dp
             val ringBrush: Brush = when {
                 unseen -> Brush.linearGradient(listOf(Color(0xFFDBA2F8), Color(0xFFD08EF0)))
                 favorite -> androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing)
                 seen -> androidx.compose.ui.graphics.SolidColor(Color(0xFFD8D3F4))
                 else -> androidx.compose.ui.graphics.SolidColor(Color(0xFFE6E4EE))
             }
-            Box(Modifier.fillMaxSize().clip(CircleShape).border(ringW, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
-            QiblyAccountAvatar(username, avatarUrl, if (unseen || favorite) 78.dp else 80.dp) { onClick() }
+            Box(Modifier.fillMaxSize().clip(CircleShape).border(1.5.dp, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
+            QiblyAccountAvatar(username, avatarUrl, 44.dp) { onClick() }
             if (plus) Box(
-                Modifier.align(Alignment.BottomCenter).offset(y = 9.dp).size(28.dp).clip(CircleShape).background(Color.White).border(2.dp, QiblyTheme.background, CircleShape).clickable { onPlus() },
+                Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp).size(22.dp).clip(CircleShape).background(Color.White).border(1.5.dp, QiblyTheme.background, CircleShape).clickable { onPlus() },
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color.Black, modifier = Modifier.size(19.dp)) }
+            ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color.Black, modifier = Modifier.size(16.dp)) }
         }
-        Text(label, color = RemoteAppearance.feedTextColor, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (plus) 13.dp else 5.dp))
+        Text(label, color = RemoteAppearance.feedTextColor, fontSize = 11.sp, fontWeight = FontWeight.Normal, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
-
 
 
 @Composable
@@ -13835,7 +13836,7 @@ private fun BoxScope.QinblyNavUnderline(show: Boolean, color: Color, videoChrome
 /** Nome embaixo do ícone da barra de baixo (some nos vídeos); a aba aberta fica em negrito. */
 private fun qinblyNavLabel(text: String, selected: Boolean, videoChrome: Boolean): (@Composable () -> Unit)? {
     if (videoChrome) return null
-    return { Text(text, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false) }
+    return { Text(text, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal, maxLines = 1, softWrap = false) }
 }
 
 /** Fundinho oval cinza fraquinho atrás do ícone da aba aberta da barra de baixo. */
@@ -13843,7 +13844,7 @@ private fun qinblyNavLabel(text: String, selected: Boolean, videoChrome: Boolean
 private fun QinblyNavPill(selected: Boolean, videoChrome: Boolean, content: @Composable BoxScope.() -> Unit) {
     val tint = if (QiblyTheme.dark || videoChrome) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
     Box(
-        Modifier.size(width = if (videoChrome) 60.dp else 68.dp, height = if (videoChrome) 38.dp else 42.dp)
+        Modifier.size(width = if (videoChrome) 60.dp else 64.dp, height = if (videoChrome) 34.dp else 34.dp)
             .clip(RoundedCornerShape(50)).background(if (selected) tint else Color.Transparent),
         contentAlignment = Alignment.Center,
         content = content
