@@ -427,7 +427,7 @@ private fun QinblyCommentIcon(tint: Color, iconSize: Dp = 24.dp, flip: Boolean =
             .toPath()
         val lines = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M8 10h8M8 13.5h5").toPath()
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-            width = if (plainBubble) 1.3f else 1.7f,
+            width = if (plainBubble) QINBLY_STROKE else 1.7f,
             cap = androidx.compose.ui.graphics.StrokeCap.Round,
             join = androidx.compose.ui.graphics.StrokeJoin.Round
         )
@@ -761,7 +761,7 @@ internal object QinblyCreateIcons {
                 pathData = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toNodes(),
                 fill = null,
                 stroke = androidx.compose.ui.graphics.SolidColor(Color.Black),
-                strokeLineWidth = 1.8f,
+                strokeLineWidth = QINBLY_STROKE,
                 strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
                 strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
             )
@@ -2463,7 +2463,7 @@ private fun QinblyApp() {
                         ) {
                             Icon(Icons.Default.Add, contentDescription = "Criar publicação", modifier = Modifier.size(22.dp), tint = navInk)
                         } else Box(
-                            Modifier.size(width = 40.dp, height = 38.dp).clip(RoundedCornerShape(11.dp)).border(2.dp, navInk, RoundedCornerShape(11.dp)),
+                            Modifier.size(width = 40.dp, height = 38.dp).clip(RoundedCornerShape(11.dp)).border(1.8.dp, navInk, RoundedCornerShape(11.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(QinblyNavPlusLine, contentDescription = "Criar publicação", modifier = Modifier.size(26.dp), tint = navInk)
@@ -5010,7 +5010,7 @@ private fun QinblyActionButton(
 
 /** Ícone de traço fino (grade 24x24), no estilo do esboço: contorno de 1,7 e, se pedido, preenchido. */
 @Composable
-private fun QinblyThinIcon(path: String, tint: Color, iconSize: Dp, modifier: Modifier = Modifier, fill: Color? = null, strokeWidth: Float = 1.7f) {
+private fun QinblyThinIcon(path: String, tint: Color, iconSize: Dp, modifier: Modifier = Modifier, fill: Color? = null, strokeWidth: Float = QINBLY_STROKE) {
     val p = remember(path) { androidx.compose.ui.graphics.vector.PathParser().parsePathString(path).toPath() }
     androidx.compose.foundation.Canvas(modifier.size(iconSize)) {
         withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
@@ -5052,7 +5052,7 @@ private fun QinblyLikeButton(liked: Boolean, count: Int, onClick: () -> Unit, to
             "M12 20.5C5 15.5 3 12 3 9a4.5 4.5 0 0 1 9-1.2A4.5 4.5 0 0 1 21 9c0 3-2 6.5-9 11.5z",
             tint = if (liked) QinblyBrand.Liked else qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current,
             modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
-            fill = if (liked) QinblyBrand.Liked else null, strokeWidth = 1.2f
+            fill = if (liked) QinblyBrand.Liked else null, strokeWidth = QINBLY_STROKE
         )
         if (picker) androidx.compose.ui.window.Popup(alignment = Alignment.TopCenter, offset = androidx.compose.ui.unit.IntOffset(0, -150), onDismissRequest = { picker = false }) {
             Row(Modifier.clip(RoundedCornerShape(28.dp)).background(Color(0xE61C1C20)).padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -5083,7 +5083,7 @@ private fun QinblyCommentButton(count: Int, onClick: () -> Unit, tone: QinblyTon
 private fun QinblyRepostButton(reposted: Boolean, count: Int, onClick: () -> Unit, tone: QinblyTone, vertical: Boolean = false) {
     QinblyActionButton(if (reposted) "Remover repost" else "Repostar", onClick, tone, vertical, qinblyCount(count)) {
         // Traço mais fino no feed (esboço aprovado); nos vídeos (lateral) continua como era.
-        RepostVerifiedIcon(reposted, tint = qinblyIconTint(tone), strokeWidth = if (tone == QinblyTone.Overlay) 2f else 1.4f)
+        RepostVerifiedIcon(reposted, tint = qinblyIconTint(tone), strokeWidth = if (tone == QinblyTone.Overlay) 2f else QINBLY_STROKE)
     }
 }
 
@@ -5098,7 +5098,7 @@ private fun QinblySaveButton(saved: Boolean, onClick: () -> Unit, tone: QinblyTo
         ) else QinblyThinIcon(
             "M6 3h12v18l-6-4.5L6 21z",
             tint = if (saved) Color(0xFFFFD54F) else qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current,
-            fill = if (saved) Color(0xFFFFD54F) else null, strokeWidth = 1.2f
+            fill = if (saved) Color(0xFFFFD54F) else null, strokeWidth = QINBLY_STROKE
         )
     }
 }
@@ -5108,7 +5108,7 @@ private fun QinblyShareButton(onClick: () -> Unit, tone: QinblyTone, vertical: B
     val onVideo = tone == QinblyTone.Overlay && vertical
     QinblyActionButton("Enviar publicação", onClick, tone, vertical, if (onVideo) "Enviar" else null) {
         if (onVideo) QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 0.95f)
-        else QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current, strokeWidth = 1.5f)
+        else QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current, strokeWidth = QINBLY_STROKE)
     }
 }
 
@@ -13789,12 +13789,12 @@ private fun qinblyLineVector(name: String, path: String, stroke: Float): android
             strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
         )
     }.build()
-private val QinblyFeedCreateIcon by lazy { qinblyLineVector("feed_criar", "M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5M17.5 3.5a2.1 2.1 0 0 1 3 3L11 16l-4 1 1-4z", 2.4f) }
-private val QinblyFeedBellIcon by lazy { qinblyLineVector("feed_sino", "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0", 2.4f) }
-private val QinblyNavHomeLine by lazy { qinblyLineVector("nav_inicio", "M12 3.2a1.6 1.6 0 0 1 1 .35l6.5 5.4a2 2 0 0 1 .7 1.55V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.2a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.2H5.3A1.5 1.5 0 0 1 3.8 19v-8.5a2 2 0 0 1 .7-1.55l6.5-5.4A1.6 1.6 0 0 1 12 3.2z", 2f) }
-private val QinblyNavSearchLine by lazy { qinblyLineVector("nav_busca", "M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0zM16.2 16.2L21 21", 2.3f) }
-private val QinblyNavPlusLine by lazy { qinblyLineVector("nav_mais", "M12 6v12M6 12h12", 2.4f) }
-private val QinblyNavMessageLine by lazy { qinblyLineVector("nav_mensagens", "M12 3.5a8.5 8.5 0 1 1-3.9 16L3.5 20.5l1.2-4.4A8.5 8.5 0 0 1 12 3.5z", 2.2f) }
+private val QinblyFeedCreateIcon by lazy { qinblyLineVector("feed_criar", "M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5M17.5 3.5a2.1 2.1 0 0 1 3 3L11 16l-4 1 1-4z", QINBLY_STROKE) }
+private val QinblyFeedBellIcon by lazy { qinblyLineVector("feed_sino", "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0", QINBLY_STROKE) }
+private val QinblyNavHomeLine by lazy { qinblyLineVector("nav_inicio", "M12 3.2a1.6 1.6 0 0 1 1 .35l6.5 5.4a2 2 0 0 1 .7 1.55V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.2a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.2H5.3A1.5 1.5 0 0 1 3.8 19v-8.5a2 2 0 0 1 .7-1.55l6.5-5.4A1.6 1.6 0 0 1 12 3.2z", QINBLY_STROKE) }
+private val QinblyNavSearchLine by lazy { qinblyLineVector("nav_busca", "M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0zM16.2 16.2L21 21", QINBLY_STROKE) }
+private val QinblyNavPlusLine by lazy { qinblyLineVector("nav_mais", "M12 6v12M6 12h12", QINBLY_STROKE) }
+private val QinblyNavMessageLine by lazy { qinblyLineVector("nav_mensagens", "M12 3.5a8.5 8.5 0 1 1-3.9 16L3.5 20.5l1.2-4.4A8.5 8.5 0 0 1 12 3.5z", QINBLY_STROKE) }
 
 private fun qinblyFilledVector(name: String, path: String, stroke: Float, evenOdd: Boolean = false): androidx.compose.ui.graphics.vector.ImageVector =
     androidx.compose.ui.graphics.vector.ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
@@ -13808,10 +13808,10 @@ private fun qinblyFilledVector(name: String, path: String, stroke: Float, evenOd
             strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
         )
     }.build()
-private val QinblyNavHomeFilled by lazy { qinblyFilledVector("nav_inicio_cheio", "M12 3.2a1.6 1.6 0 0 1 1 .35l6.5 5.4a2 2 0 0 1 .7 1.55V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.2a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.2H5.3A1.5 1.5 0 0 1 3.8 19v-8.5a2 2 0 0 1 .7-1.55l6.5-5.4A1.6 1.6 0 0 1 12 3.2z", 1.6f) }
-private val QinblyNavProfileLine by lazy { qinblyLineVector("nav_perfil", "M15.8 7.5a3.8 3.8 0 1 1-7.6 0a3.8 3.8 0 1 1 7.6 0zM5 20.5v-.5a4.8 4.8 0 0 1 4.8-4.8h4.4A4.8 4.8 0 0 1 19 20v.5z", 2.2f) }
-private val QinblyNavProfileFilled by lazy { qinblyFilledVector("nav_perfil_cheio", "M15.8 7.5a3.8 3.8 0 1 1-7.6 0a3.8 3.8 0 1 1 7.6 0zM5 20.5v-.5a4.8 4.8 0 0 1 4.8-4.8h4.4A4.8 4.8 0 0 1 19 20v.5z", 2.2f) }
-private val QinblyNavMessageFilled by lazy { qinblyFilledVector("nav_mensagens_cheio", "M12 3.5a8.5 8.5 0 1 1-3.9 16L3.5 20.5l1.2-4.4A8.5 8.5 0 0 1 12 3.5z", 2.2f) }
+private val QinblyNavHomeFilled by lazy { qinblyFilledVector("nav_inicio_cheio", "M12 3.2a1.6 1.6 0 0 1 1 .35l6.5 5.4a2 2 0 0 1 .7 1.55V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.2a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.2H5.3A1.5 1.5 0 0 1 3.8 19v-8.5a2 2 0 0 1 .7-1.55l6.5-5.4A1.6 1.6 0 0 1 12 3.2z", QINBLY_STROKE * 0.8f) }
+private val QinblyNavProfileLine by lazy { qinblyLineVector("nav_perfil", "M15.8 7.5a3.8 3.8 0 1 1-7.6 0a3.8 3.8 0 1 1 7.6 0zM5 20.5v-.5a4.8 4.8 0 0 1 4.8-4.8h4.4A4.8 4.8 0 0 1 19 20v.5z", QINBLY_STROKE) }
+private val QinblyNavProfileFilled by lazy { qinblyFilledVector("nav_perfil_cheio", "M15.8 7.5a3.8 3.8 0 1 1-7.6 0a3.8 3.8 0 1 1 7.6 0zM5 20.5v-.5a4.8 4.8 0 0 1 4.8-4.8h4.4A4.8 4.8 0 0 1 19 20v.5z", QINBLY_STROKE * 0.8f) }
+private val QinblyNavMessageFilled by lazy { qinblyFilledVector("nav_mensagens_cheio", "M12 3.5a8.5 8.5 0 1 1-3.9 16L3.5 20.5l1.2-4.4A8.5 8.5 0 0 1 12 3.5z", QINBLY_STROKE * 0.8f) }
 
 /** Traço embaixo do ícone selecionado da barra: preto no Início (34x3), branco nos vídeos (24x3). */
 @Composable
@@ -13845,7 +13845,7 @@ private object QinblyCameraIcons {
                 pathData = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toNodes(),
                 fill = null,
                 stroke = androidx.compose.ui.graphics.SolidColor(Color.Black),
-                strokeLineWidth = 1.8f,
+                strokeLineWidth = QINBLY_STROKE,
                 strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
                 strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
             )

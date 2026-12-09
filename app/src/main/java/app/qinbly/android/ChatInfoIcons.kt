@@ -24,7 +24,7 @@ private val InfoIconAccent = Color(0xFFB9A4FF)
 private fun DrawScope.parsed(d: String) = PathParser().parsePathString(d).toPath()
 
 @Composable
-internal fun QinblyInfoIcon(kind: String, tint: Color, size: Dp = 24.dp, strokeWidth: Float = 1.7f) {
+internal fun QinblyInfoIcon(kind: String, tint: Color, size: Dp = 24.dp, strokeWidth: Float = QINBLY_STROKE) {
     Canvas(Modifier.size(size)) {
         val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
         scale(this.size.width / 24f, Offset.Zero) {

@@ -56,3 +56,6 @@ internal object QinblyIcon {
     val VolumeOff = Icons.Filled.VolumeOff
     val VolumeUp = Icons.Filled.VolumeUp
 }
+
+/** Espessura padrão do traço dos ícones de linha do app (grade 24x24). Um valor só, para tudo ficar com a mesma finura. */
+internal const val QINBLY_STROKE = 1.5f
