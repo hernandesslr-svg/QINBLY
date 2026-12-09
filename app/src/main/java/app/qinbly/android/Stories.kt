@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -830,7 +831,7 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
         Box(Modifier.size(48.dp).clip(CircleShape).clickable { onLike() }, contentAlignment = Alignment.Center) {
             // Só fica vermelho e cheio depois de curtir; antes é só o contorno branco (esboço aprovado).
             if (liked) QinblyIconOf(QinblyIcon.Favorite, Color(0xFFE5484D), 38.dp)
-            else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.FavoriteBorder, contentDescription = "Curtir", tint = Color.White, modifier = Modifier.size(36.dp))
+            else androidx.compose.material3.Icon(Icons.Default.FavoriteBorder, contentDescription = "Curtir", tint = Color.White, modifier = Modifier.size(36.dp))
         }
         val ready = draft.isNotBlank() && !sending
         Box(Modifier.size(width = 44.dp, height = 48.dp).alpha(if (ready) 1f else 0.6f).clip(CircleShape).clickable(enabled = ready) { send() }, contentAlignment = Alignment.Center) { QinblySendIcon(Color.White, 30.dp) }
