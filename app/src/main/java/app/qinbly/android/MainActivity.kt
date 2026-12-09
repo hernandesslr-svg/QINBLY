@@ -14399,6 +14399,36 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             onCameraCancelled()
         }
     }
+    // Galeria da câmera: dá para marcar várias fotos de uma vez (até 10). Uma só (foto ou vídeo) segue como antes.
+    val mediaMultiPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
+        fun isVid(u: Uri) = context.contentResolver.getType(u)?.startsWith("video/") == true
+        val photos = uris.filter { !isVid(it) }
+        if (uris.size > 1 && photos.size > 1) {
+            if (handOff(photos.first(), false)) return@rememberLauncherForActivityResult
+            gallerySelection.clear()
+            gallerySelection.addAll(photos.take(10))
+            sourceUri = photos.first()
+            selectedUri = photos.first()
+            selectedType = "foto"
+            galleryOpen = false
+            publishSettings = false
+            showComposer = true
+            return@rememberLauncherForActivityResult
+        }
+        val uri = uris.firstOrNull()
+        if (uri != null && handOff(uri, isVid(uri))) return@rememberLauncherForActivityResult
+        if (uri != null) {
+            gallerySelection.clear()
+            sourceUri = uri
+            selectedUri = uri
+            selectedType = if (isVid(uri)) "vídeo" else "foto"
+            galleryOpen = false
+            publishSettings = false
+            showComposer = true
+        } else if (initialMode == "gallery" && !showComposer) {
+            onCameraCancelled()
+        }
+    }
     fun applyPicked() {
         val u = QinblyComposeSeed.pickedUri ?: return
         QinblyComposeSeed.pickedUri = null
@@ -15460,7 +15490,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                 Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)).background(Color(0x29FFFFFF))
                                     .border(2.dp, Color.White, RoundedCornerShape(11.dp))
                                     .clickable {
-                                        try { mediaPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
+                                        try { mediaMultiPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
                                         catch (e: Exception) { onNotice("Não foi possível abrir a galeria: " + (e.localizedMessage ?: "tente novamente")) }
                                     },
                                 contentAlignment = Alignment.Center
