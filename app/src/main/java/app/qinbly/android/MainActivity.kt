@@ -16280,7 +16280,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         }.start()
                     }
                 }
-            // Topo à direita: desfazer, refazer (só do desenho) e salvar na galeria.
+            // Topo à direita: desfazer e refazer (só do desenho). O Salvar fica na lateral.
             Row(Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(CircleShape).alpha(if (editorStrokes.isNotEmpty()) 1f else 0.4f).clickable(enabled = editorStrokes.isNotEmpty(), onClickLabel = "Desfazer") {
                     val i = editorStrokes.lastIndex
@@ -16291,9 +16291,6 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     val back = editorRedo.removeAt(editorRedo.lastIndex)
                     editorStrokes.add(back.first); editorStrokeMeta.add(back.second)
                 }, contentAlignment = Alignment.Center) { Icon(QinblyCameraIcons.redo, contentDescription = "Refazer", tint = Color.White, modifier = Modifier.size(26.dp)) }
-                Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = "Salvar na galeria") { saveEditedPhoto() }, contentAlignment = Alignment.Center) {
-                    Icon(QinblyCameraIcons.download, contentDescription = "Salvar na galeria", tint = Color.White, modifier = Modifier.size(26.dp))
-                }
             }
             val railLabels = editorSideExpanded
             Column(
@@ -16353,6 +16350,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     // Igual à câmera: a faixa de filtros só aparece quando a pessoa toca em Filtros.
                     storyFiltersOpen = !(editorTool == "Filtros" && storyFiltersOpen); editorTool = "Filtros"
                 }
+                QinblyRailItem(QinblyCameraIcons.download, "Salvar", railLabels) { saveEditedPhoto() }
                 QinblyRailItem(null, "Mais", railLabels, dots = true) { editorSideExpanded = !editorSideExpanded }
              }
 }
