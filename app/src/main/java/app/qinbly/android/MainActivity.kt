@@ -5212,6 +5212,17 @@ private fun QinblyTwoBarsIcon(tint: Color, size: Dp = 29.dp) {
     }
 }
 
+/** Menu do post no feed: dois tracinhos iguais (esboço aprovado), traço fino padrão. */
+@Composable
+private fun QinblyEqualsIcon(tint: Color, size: Dp = 26.dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val u = this.size.width / 24f
+        val st = QINBLY_STROKE * u
+        drawLine(tint, Offset(5f * u, 9f * u), Offset(19f * u, 9f * u), strokeWidth = st, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tint, Offset(5f * u, 15f * u), Offset(19f * u, 15f * u), strokeWidth = st, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    }
+}
+
 /** Menu da publicação: 3 tracinhos, o de cima maior e o de baixo menor, alinhados à direita. */
 @Composable
 private fun QinblyMenuBarsIcon(tint: Color, size: Dp = 26.dp) {
@@ -6233,8 +6244,8 @@ private fun QinblyPostCard(
                     else if (post.mediaType == "video") Text("♪ Som original", color = if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor, fontSize = 12.sp, maxLines = 1)
                 }
                 QinblyCardFollow(post, prefs, onNotice)
-                if (isMediaCard) QinblyPostMenu(post, prefs, onNotice, onPostsTransform, tint = RemoteAppearance.feedTextColor, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
-                else QinblyPostMenu(post, prefs, onNotice, onPostsTransform, tint = null, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true })
+                if (isMediaCard) QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = RemoteAppearance.feedTextColor, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
+                else QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = null, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true })
             }
             // Legenda entre o cabeçalho e a foto/vídeo (como no esboço).
             if (isMediaCard && post.caption.isNotBlank()) {
@@ -6631,6 +6642,7 @@ private fun QinblyPostMenu(
     onBlock: () -> Unit,
     onEdit: () -> Unit,
     barsIcon: Boolean = false,
+    equalsIcon: Boolean = false,
     withActions: Boolean = false
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -6671,7 +6683,8 @@ private fun QinblyPostMenu(
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (post.pinned) QinblyIconOf(QinblyIcon.PushPin, QiblyTheme.secondary, 18.dp)
         IconButton(onClick = { expanded = true }) {
-            if (barsIcon) QinblyMenuBarsIcon(qinblyIconTint(QinblyTone.Feed))
+            if (equalsIcon) QinblyEqualsIcon(tint ?: QiblyTheme.text)
+            else if (barsIcon) QinblyMenuBarsIcon(qinblyIconTint(QinblyTone.Feed))
             else if (tint != null) Icon(Icons.Default.MoreVert, contentDescription = "Opções da publicação", tint = tint)
             else Icon(Icons.Default.MoreVert, contentDescription = "Opções da publicação")
         }
