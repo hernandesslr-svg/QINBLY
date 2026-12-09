@@ -1081,7 +1081,7 @@ private fun QinblyFeedCaption(caption: String, modifier: Modifier = Modifier) {
     if (legend.isBlank()) return
     Column(modifier) {
         // Publicação com foto/vídeo: legenda mostra 1 linha; o resto fica atrás do "mais".
-        QinblyCollapsibleText(legend, RemoteAppearance.feedTextColor, fontSize = 14.sp, collapsedLines = 2, lineHeight = 19.sp)
+        QinblyCollapsibleText(legend, RemoteAppearance.feedTextColor, fontSize = 15.5.sp, collapsedLines = 2, lineHeight = 21.sp)
     }
 }
 
@@ -5215,14 +5215,14 @@ private fun QinblyTwoBarsIcon(tint: Color, size: Dp = 29.dp) {
 
 /** Menu do post no feed: dois tracinhos iguais (esboço aprovado), traço fino padrão. */
 @Composable
-private fun QinblyEqualsIcon(tint: Color, size: Dp = 22.dp) {
+private fun QinblyEqualsIcon(tint: Color, size: Dp = 28.dp) {
     // 22 dp no total; dois traços de 14 dp, 1,5 dp de espessura, 5 dp entre eles, pontas arredondadas.
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
         val d = density
         val cx = this.size.width / 2f; val cy = this.size.height / 2f
-        val half = 7f * d; val gap = 2.5f * d
-        drawLine(tint, Offset(cx - half, cy - gap), Offset(cx + half, cy - gap), strokeWidth = 1.5f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(tint, Offset(cx - half, cy + gap), Offset(cx + half, cy + gap), strokeWidth = 1.5f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        val half = 9f * d; val gap = 3.5f * d
+        drawLine(tint, Offset(cx - half, cy - gap), Offset(cx + half, cy - gap), strokeWidth = 1.8f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tint, Offset(cx - half, cy + gap), Offset(cx + half, cy + gap), strokeWidth = 1.8f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 
@@ -6226,14 +6226,14 @@ private fun QinblyPostCard(
         ) {
             QinblyPostViewAndSchedule(post, prefs)
             // Cabeçalho no alto: foto, nome com a data ao lado, a música embaixo (se tiver) e o menu na ponta.
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).background(Color.Transparent).padding(horizontal = 14.dp, vertical = 4.dp)) {
-                QinblyPostAvatar(post, onOpenProfile, size = 34.dp)
-                Spacer(Modifier.width(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).background(Color.Transparent).padding(horizontal = 14.dp, vertical = 4.dp)) {
+                QinblyPostAvatar(post, onOpenProfile, size = 44.dp)
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             post.displayName.ifBlank { post.username }.ifBlank { QinblyBrand.Name },
-                            color = RemoteAppearance.feedTextColor, fontSize = 15.sp,
+                            color = RemoteAppearance.feedTextColor, fontSize = 16.5.sp,
                             fontWeight = FontWeight.SemiBold, fontFamily = nameFontFamily(nameFontStyle),
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false).clickable { if (post.username.isNotBlank()) onOpenProfile(post.username) }
@@ -6247,7 +6247,7 @@ private fun QinblyPostCard(
                 }
                 QinblyCardFollow(post, prefs, onNotice)
                 // Horário compacto (2 h, 5 min, 3 d) no canto direito, antes do menu.
-                if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(8.dp)); LivePostTime(post.createdAt, QinblyBrand.TimeBlue, short = true, fontSizeSp = 12f) }
+                if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(8.dp)); LivePostTime(post.createdAt, QinblyBrand.TimeBlue, short = true, fontSizeSp = 13.5f) }
                 if (isMediaCard) QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = RemoteAppearance.feedTextColor, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
                 else QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = null, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true })
             }
@@ -6488,11 +6488,11 @@ private fun QinblyPostCard(
             if (isMediaCard) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
             if (isMediaCard) {
                 androidx.compose.runtime.CompositionLocalProvider(
-                    LocalQinblyActionIconSize provides 22.dp,
-                    LocalQinblyActionTextSize provides 12.sp,
-                    LocalQinblyActionHPad provides 4.dp
+                    LocalQinblyActionIconSize provides 28.dp,
+                    LocalQinblyActionTextSize provides 15.sp,
+                    LocalQinblyActionHPad provides 5.dp
                 ) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, QinblyTone.Feed, false)
                         QinblyCommentButton(post.comments, { onComment(post) }, QinblyTone.Feed, false)
                         QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, QinblyTone.Feed, false)
@@ -11526,7 +11526,7 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyStoryMute.sync(prefs) } }
     val myStoryEntry = storyTray.firstOrNull { it.mine }
     val trayOthers = storyTray.filter { !it.mine && it.stories.isNotEmpty() }.sortedBy { QinblyStoryMute.isMuted(prefs, it.username) }
-    if (!hostOnly) androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+    if (!hostOnly) androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
         item(key = "story-create") {
             val mine = myStoryEntry
             val myName = prefs.getString("username", "").orEmpty()
@@ -11596,8 +11596,8 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
 private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String, ring: Color, plus: Boolean, onPlus: () -> Unit = {}, onClick: () -> Unit) {
     val ms = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     // Medidas da padronização: anel de 48 dp (foto de 44), linha de 1,5 dp, nome de 11 sp a 4 dp da foto, + de 22 dp.
-    Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+    Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(66.dp), contentAlignment = Alignment.Center) {
             val unseen = ring == QinblyBrand.Accent
             val favorite = ring == QinblyBrand.FavoriteRing
             val seen = ring == Color(0xFF4A4066)
@@ -11608,14 +11608,14 @@ private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String
                 else -> androidx.compose.ui.graphics.SolidColor(Color(0xFFE6E4EE))
             }
             Box(Modifier.fillMaxSize().clip(CircleShape).border(1.5.dp, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
-            QiblyAccountAvatar(username, avatarUrl, 44.dp) { onClick() }
+            QiblyAccountAvatar(username, avatarUrl, 60.dp) { onClick() }
             if (plus) Box(
-                Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp).size(22.dp).clip(CircleShape).background(Color.White).border(1.5.dp, QiblyTheme.background, CircleShape).clickable { onPlus() },
+                Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp).size(26.dp).clip(CircleShape).background(Color.White).border(1.5.dp, QiblyTheme.background, CircleShape).clickable { onPlus() },
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color.Black, modifier = Modifier.size(16.dp)) }
+            ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color.Black, modifier = Modifier.size(19.dp)) }
         }
-        Text(label, color = RemoteAppearance.feedTextColor, fontSize = 11.sp, fontWeight = FontWeight.Normal, maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        Text(label, color = RemoteAppearance.feedTextColor, fontSize = 13.sp, fontWeight = FontWeight.Normal, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
     }
 }
 
