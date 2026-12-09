@@ -35,12 +35,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.outlined.Delete
@@ -867,80 +869,114 @@ internal fun QinblyStorySummary(storyId: String, createdAt: String, accent: Colo
             }
         } catch (e: Exception) { viewers = emptyList(); onNotice(e.message ?: "Não foi possível ver quem viu.") }
     }
+    var tab by remember { mutableIntStateOf(0) }
+    val violet = Color(0xFFA78BFA)
+    val muted = Color(0xFF8E8E93)
     val list = viewers
-    QinblyFullScreen("Seu story", onDismiss, background = Color(0xFF1F1F21), contentColor = Color.White, scroll = false) {
+    @Composable fun TabPill(selected: Boolean, onClick: () -> Unit, modifier: Modifier, content: @Composable (Color) -> Unit) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.height(44.dp).widthIn(min = 108.dp).clip(RoundedCornerShape(50)).background(if (selected) Color(0xFF2C2C30) else Color.Transparent).clickable(onClick = onClick).padding(horizontal = 18.dp),
+                contentAlignment = Alignment.Center
+            ) { content(if (selected) violet else muted) }
+        }
+    }
+    QinblyFullScreen("", onDismiss, background = Color(0xFF1F1F21), contentColor = Color.White, scroll = false, headerContent = {
+        TabPill(tab == 0, { tab = 0 }, Modifier.weight(1f)) { tint ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Icon(Icons.Outlined.Visibility, contentDescription = "Quem viu", tint = tint, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
+                Text((list?.size ?: 0).toString(), color = if (tab == 0) Color.White else muted, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+        TabPill(tab == 1, { tab = 1 }, Modifier.weight(1f)) { tint ->
+            androidx.compose.material3.Icon(Icons.Filled.BarChart, contentDescription = "Desempenho", tint = tint, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.width(40.dp))
+    }) {
         if (list == null) { Box(Modifier.fillMaxWidth().padding(vertical = 28.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = accent, modifier = Modifier.size(28.dp)) }; return@QinblyFullScreen }
-        fun near(v: QinblyApi.StoryViewer): Boolean { val c = cities[v.username].orEmpty(); return c.isNotBlank() && ownerCity.isNotBlank() && c.equals(ownerCity, ignoreCase = true) }
-        // Barras do gráfico: 12 faixas de 2 h desde que o story foi postado.
-        val start = try { java.time.OffsetDateTime.parse(createdAt).toInstant().toEpochMilli() } catch (_: Exception) { 0L }
-        val buckets = IntArray(12)
-        for (v in list) {
-            val t = try { java.time.OffsetDateTime.parse(v.viewedAt).toInstant().toEpochMilli() } catch (_: Exception) { 0L }
-            if (start > 0 && t > 0) buckets[(((t - start) / 3_600_000L) / 2).toInt().coerceIn(0, 11)]++
-        }
-        val maxB = (buckets.maxOrNull() ?: 0).coerceAtLeast(1)
-        val peak = buckets.indices.maxByOrNull { buckets[it] } ?: 0
-        @Composable fun Person(v: QinblyApi.StoryViewer, sub: String) {
-            Row(Modifier.fillMaxWidth().clickable { onOpenProfile(v.username) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(CircleShape).background(qinblyAvatarColor(v.username)), contentAlignment = Alignment.Center) {
-                    Text(qinblyAvatarLetter(v.displayName.ifBlank { v.username }), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 18.sp)
-                    if (v.avatarUrl.isNotBlank()) AsyncImage(model = v.avatarUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(v.displayName.ifBlank { v.username }, color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(sub + " · " + qinblyAgo(v.viewedAt), color = Color(0xFF8E87A8), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (v.username in likedBy) QinblyIconOf(QinblyIcon.Favorite, Color(0xFFE5484D), 20.dp)
-            }
-            androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 60.dp), color = Color(0xFF1E1E23))
-        }
         val line = Color(0xFF2A2A30)
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
-            item {
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2A2D)).padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text(list.size.toString(), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Medium, letterSpacing = (-2).sp)
-                        Text("viram", color = Color(0xFFA39DBD), fontSize = 14.sp)
-                    }
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2A2D)).padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(likedBy.size.toString(), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Medium, letterSpacing = (-2).sp)
-                            Spacer(Modifier.width(8.dp))
-                            QinblyIconOf(QinblyIcon.Favorite, Color(0xFFE5484D), 24.dp)
-                        }
-                        Text("curtiram" + if (list.isNotEmpty() && likedBy.isNotEmpty()) " · ${likedBy.size * 100 / list.size}%" else "", color = Color(0xFFA39DBD), fontSize = 14.sp)
-                    }
-                }
-            }
-            if (list.isNotEmpty()) item {
-                Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
-                    Text("Quando viram", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-                    Row(Modifier.fillMaxWidth().height(90.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                        for (i in 0 until 12) {
-                            val h = (4 + 76f * buckets[i] / maxB).dp
-                            Box(Modifier.weight(1f).height(h).clip(RoundedCornerShape(6.dp)).background(if (i == peak && buckets[i] > 0) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF9A64F5), Color(0xFF5B5CE6))) else androidx.compose.ui.graphics.SolidColor(Color(0xFF3B3B52))))
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                        Text("início", color = Color(0xFF6E6E78), fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        if (buckets[peak] > 0) Text("pico entre ${peak * 2}h e ${peak * 2 + 2}h", color = Color(0xFF8E87A8), fontSize = 12.sp)
-                        Text("24 h", color = Color(0xFF6E6E78), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                    }
-                }
-                androidx.compose.material3.HorizontalDivider(Modifier.padding(top = 14.dp), color = line)
-            }
-            if (list.isEmpty()) item { Text("Ninguém viu ainda.", color = Color(0xFFF2F4F8), fontSize = 16.sp, modifier = Modifier.padding(vertical = 24.dp)) }
-            else {
-                item { Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp)) {
-                    Text("Quem viu", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    Text("${list.size} pessoa" + if (list.size > 1) "s" else "", color = Color(0xFF6E6E78), fontSize = 14.sp)
-                } }
+        androidx.compose.material3.HorizontalDivider(color = line)
+        fun near(v: QinblyApi.StoryViewer): Boolean { val c = cities[v.username].orEmpty(); return c.isNotBlank() && ownerCity.isNotBlank() && c.equals(ownerCity, ignoreCase = true) }
+        if (tab == 0) {
+            // Quem viu: avatar, nome, cidade e há quanto tempo.
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
+                if (list.isEmpty()) item { Text("Ninguém viu ainda.", color = Color(0xFFF2F4F8), fontSize = 16.sp, modifier = Modifier.padding(vertical = 24.dp)) }
                 items(list, key = { it.username }) { v ->
-                    Person(v, if (near(v)) "Sua cidade" else cities[v.username]?.substringBefore(",") ?: "Cidade não informada")
+                    val sub = if (near(v)) "Sua cidade" else cities[v.username]?.substringBefore(",") ?: "Cidade não informada"
+                    Row(Modifier.fillMaxWidth().clickable { onOpenProfile(v.username) }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(48.dp).clip(CircleShape).background(qinblyAvatarColor(v.username)), contentAlignment = Alignment.Center) {
+                            Text(qinblyAvatarLetter(v.displayName.ifBlank { v.username }), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 18.sp)
+                            if (v.avatarUrl.isNotBlank()) AsyncImage(model = v.avatarUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(v.displayName.ifBlank { v.username }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(sub, color = muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (v.username in likedBy) { QinblyIconOf(QinblyIcon.Favorite, Color(0xFFE5484D), 18.dp); Spacer(Modifier.width(8.dp)) }
+                        Text(qinblyAgo(v.viewedAt), color = muted, fontSize = 15.sp)
+                    }
+                }
+                item { Spacer(Modifier.height(40.dp)) }
+            }
+        } else {
+            // Desempenho: visualizações e curtidas, e a linha das visualizações acumuladas nas últimas 24 h.
+            val start = try { java.time.OffsetDateTime.parse(createdAt).toInstant().toEpochMilli() } catch (_: Exception) { 0L }
+            val perBucket = IntArray(12)
+            for (v in list) {
+                val t = try { java.time.OffsetDateTime.parse(v.viewedAt).toInstant().toEpochMilli() } catch (_: Exception) { 0L }
+                if (start > 0 && t > 0) perBucket[(((t - start) / 3_600_000L) / 2).toInt().coerceIn(0, 11)]++
+            }
+            val cum = IntArray(13)
+            for (i in 1..12) cum[i] = cum[i - 1] + perBucket[i - 1]
+            val maxC = cum[12].coerceAtLeast(1)
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            androidx.compose.material3.Icon(Icons.Outlined.Visibility, contentDescription = null, tint = violet, modifier = Modifier.size(24.dp))
+                            Text(list.size.toString(), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Visualizações", color = muted, fontSize = 16.sp)
+                        }
+                        Box(Modifier.width(1.dp).height(84.dp).background(line))
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            androidx.compose.material3.Icon(Icons.Default.FavoriteBorder, contentDescription = null, tint = violet, modifier = Modifier.size(24.dp))
+                            Text(likedBy.size.toString(), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Curtidas", color = muted, fontSize = 16.sp)
+                        }
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = line)
+                    Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Desempenho", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp, modifier = Modifier.weight(1f))
+                        Text("Últimas 24 h", color = muted, fontSize = 15.sp)
+                    }
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(top = 18.dp).height(220.dp)) {
+                        val w = size.width; val h = size.height
+                        val padX = 6.dp.toPx(); val padTop = 10.dp.toPx(); val baseY = h - 4.dp.toPx()
+                        val pts = (0..12).map { i -> androidx.compose.ui.geometry.Offset(padX + (w - 2 * padX) * i / 12f, baseY - (baseY - padTop) * cum[i] / maxC) }
+                        val curve = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(pts[0].x, pts[0].y)
+                            for (i in 1..12) { val a = pts[i - 1]; val b = pts[i]; val mx = (a.x + b.x) / 2f; cubicTo(mx, a.y, mx, b.y, b.x, b.y) }
+                        }
+                        val fill = androidx.compose.ui.graphics.Path().apply { addPath(curve); lineTo(pts[12].x, baseY); lineTo(pts[0].x, baseY); close() }
+                        drawPath(fill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(violet.copy(alpha = 0.40f), violet.copy(alpha = 0.02f)), startY = padTop, endY = baseY))
+                        drawLine(line, androidx.compose.ui.geometry.Offset(padX, baseY), androidx.compose.ui.geometry.Offset(w - padX, baseY), strokeWidth = 1.5.dp.toPx())
+                        drawPath(curve, violet, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                        drawCircle(violet.copy(alpha = 0.25f), 11.dp.toPx(), pts[12])
+                        drawCircle(violet, 6.dp.toPx(), pts[12])
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp, start = 6.dp, end = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        for (t in listOf("0h", "6h", "12h", "18h", "24h")) Text(t, color = muted, fontSize = 14.sp)
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(violet))
+                        Spacer(Modifier.width(10.dp))
+                        Text("Visualizações acumuladas", color = muted, fontSize = 15.sp)
+                    }
+                    Spacer(Modifier.height(40.dp))
                 }
             }
-            item { Spacer(Modifier.height(40.dp)) }
         }
     }
 }

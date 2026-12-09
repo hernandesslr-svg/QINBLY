@@ -250,6 +250,7 @@ internal fun QinblyFullScreen(
     background: Color = Panel,
     contentColor: Color = Ink,
     scroll: Boolean = true,
+    headerContent: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
     QinblyDialog(
@@ -271,7 +272,7 @@ internal fun QinblyFullScreen(
                         drawPath(path, contentColor, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.1f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
                     }
                 }
-                Text(title, color = contentColor, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
+                if (headerContent != null) headerContent() else Text(title, color = contentColor, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
             }
             val body = Modifier.weight(1f).fillMaxWidth()
             val bottom = if (imeOpen) 0.dp else nav
