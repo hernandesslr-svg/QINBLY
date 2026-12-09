@@ -275,9 +275,18 @@ internal fun QinblyHighlightsRow(username: String, prefs: android.content.Shared
         try { list = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getHighlights(username, prefs.getString("token", null)) } } catch (_: Exception) { }
     }
     val groups = remember(list) { list.groupBy { it.title }.toList() }
-    if (groups.isEmpty()) return
+    if (groups.isEmpty() && !mine) return
     val gray = if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF1F2F5)
     LazyRow(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        // "Novo": só no seu perfil, sempre o primeiro; abre a tela para escolher o nome e as fotos do favorito.
+        if (mine) item(key = "new") {
+            Column(Modifier.width(64.dp).clickable { creating = true }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(60.dp).clip(CircleShape).background(gray).border(1.dp, RemoteAppearance.screenSecondaryTextColor.copy(alpha = 0.5f), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(androidx.compose.material.icons.Icons.Default.Add, contentDescription = "Novo favorito", tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(28.dp))
+                }
+                Text("Novo", color = RemoteAppearance.screenTextColor, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
         items(groups.size, key = { "g:" + groups[it].first }) { i ->
             val (title, photos) = groups[i]
             val cover = photos.first()
