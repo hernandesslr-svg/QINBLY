@@ -7535,7 +7535,7 @@ private fun QinblyRankRow(rank: Int, post: QinblyApi.PostSummary, onMore: (() ->
             Text(title, color = RemoteAppearance.feedTextColor, fontWeight = FontWeight.Medium, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Text("${qinblyCount(QinblyEngagement.likeCount(post))} curtidas · ${qinblyCount(post.comments)} comentários", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 12.sp, maxLines = 1)
         }
-        if (onMore != null) IconButton(onClick = onMore, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.MoreVert, contentDescription = "Mais opções", tint = RemoteAppearance.feedSecondaryTextColor) }
+        if (onMore != null) IconButton(onClick = onMore, modifier = Modifier.size(36.dp)) { QinblyThinIcon("M5 7h14M5 12h14M5 17h14", tint = RemoteAppearance.feedSecondaryTextColor, iconSize = 26.dp, strokeWidth = QINBLY_STROKE, modifier = Modifier.requiredSize(26.dp)) }
     }
 }
 
@@ -17452,7 +17452,7 @@ private fun QinblyVideoInfoBlock(post: QinblyApi.PostSummary, prefs: android.con
     }
 }
 
-/** Fileira de ícones da aba Vídeos (esboço): curtir, comentar, repostar e enviar à esquerda; salvar e os 3 pontinhos em pé na ponta direita. Tudo branco, só contorno. */
+/** Fileira de ícones da aba Vídeos (esboço): curtir, comentar, repostar e enviar à esquerda; salvar e os 3 tracinhos na ponta direita. Tudo branco, só contorno. */
 @Composable
 private fun QinblyVideoActionRow(post: QinblyApi.PostSummary, prefs: android.content.SharedPreferences, onNotice: (String) -> Unit, onComment: () -> Unit, onShare: () -> Unit, onMore: () -> Unit, modifier: Modifier) {
     val liked = QinblyEngagement.isLiked(post)
@@ -17496,7 +17496,7 @@ private fun QinblyVideoActionRow(post: QinblyApi.PostSummary, prefs: android.con
                 QinblyThinIcon("M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z", tint = if (on) yellow else c, iconSize = 30.dp, fill = if (on) yellow else null, strokeWidth = 1.9f, modifier = Modifier.requiredSize(30.dp))
             }
             item("Mais opções", null, onMore) { c ->
-                QinblyThinIcon("M12 5h.01M12 12h.01M12 19h.01", tint = c, iconSize = 30.dp, strokeWidth = 3.6f, modifier = Modifier.requiredSize(30.dp))
+                QinblyThinIcon("M5 7h14M5 12h14M5 17h14", tint = c, iconSize = 30.dp, strokeWidth = 1.9f, modifier = Modifier.requiredSize(30.dp))
             }
         }
     }
