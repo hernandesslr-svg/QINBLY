@@ -15385,31 +15385,33 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
 
                 if (!isRecording) {
  QinblySplit {
+                    // Lateral da câmera (esboço aprovado): só ícones num oval; os nomes aparecem depois de tocar em "Mais".
                     Column(
-                        Modifier.align(Alignment.TopEnd).padding(top = 88.dp).width(140.dp)
-                            .then(if (sideExpanded) Modifier.fillMaxHeight().padding(bottom = 8.dp) else Modifier)
-                            .verticalScroll(sideScroll),
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(11.dp)
+                        Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 88.dp)
+                            .width(if (sideExpanded) 62.dp else 42.dp).clip(RoundedCornerShape(31.dp)).background(Color(0xCC18181C))
+                            .verticalScroll(sideScroll).padding(vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(if (sideExpanded) 10.dp else 16.dp)
                     ) {
  QinblySplit {
-                        QinblyCameraSideItem(QinblyCameraIcons.flash, "Flash", on = flashEnabled) {
+                        QinblyRailItem(QinblyCameraIcons.flash, "Flash", sideExpanded, on = flashEnabled) {
                             flashEnabled = !flashEnabled
                             imageCapture?.flashMode = if (flashEnabled) androidx.camera.core.ImageCapture.FLASH_MODE_ON else androidx.camera.core.ImageCapture.FLASH_MODE_OFF
                         }
-                        QinblyCameraSideItem(QinblyCameraIcons.timer, "Temporizador", on = selectedTimerSeconds != "Desligado") {
+                        QinblyRailItem(QinblyCameraIcons.timer, "Timer", sideExpanded, on = selectedTimerSeconds != "Desligado") {
                             selectedTimerSeconds = when (selectedTimerSeconds) { "Desligado" -> "3 s"; "3 s" -> "5 s"; "5 s" -> "10 s"; else -> "Desligado" }
                             flashLabel = if (selectedTimerSeconds == "Desligado") "Temporizador desligado" else "Temporizador: " + selectedTimerSeconds
                         }
-                        QinblyCameraSideItem(QinblyCameraIcons.format, "Formato") {
+                        QinblyRailItem(QinblyCameraIcons.format, "Formato", sideExpanded) {
                             selectedCameraFormat = when (selectedCameraFormat) { "9:16" -> "4:3"; "4:3" -> "1:1"; else -> "9:16" }
                             flashLabel = "Formato " + selectedCameraFormat
                         }
-                        QinblyCameraSideItem(QinblyCameraIcons.retouch, "Retoque", on = retouchOn) {
+                        QinblyRailItem(QinblyCameraIcons.retouch, "Retoque", sideExpanded, on = retouchOn) {
                             retouchOn = !retouchOn
                             if (!qinblyLiveRetouch(previewView, retouchOn)) flashLabel = "Retoque ao vivo precisa do Android 13 ou mais novo; ele vale na foto tirada."
                         }
-                        QinblyCameraSideItem(QinblyCameraIcons.filters, "Filtros", on = filtersVisible) { filtersVisible = !filtersVisible }
+                        QinblyRailItem(QinblyCameraIcons.filters, "Filtros", sideExpanded, on = filtersVisible) { filtersVisible = !filtersVisible }
+                        QinblyRailItem(null, "Mais", sideExpanded, dots = true) { sideExpanded = !sideExpanded }
                      }
 }
                  }
