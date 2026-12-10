@@ -13824,8 +13824,8 @@ private fun qinblyLineVector(name: String, path: String, stroke: Float): android
             strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
         )
     }.build()
-private val QinblyFeedCreateIcon by lazy { qinblyLineVector("feed_criar", "M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5M17.5 3.5a2.1 2.1 0 0 1 3 3L11 16l-4 1 1-4z", QINBLY_STROKE) }
-private val QinblyFeedBellIcon by lazy { qinblyLineVector("feed_sino", "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0", QINBLY_STROKE) }
+private val QinblyFeedCreateIcon by lazy { qinblyLineVector("feed_criar", "M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5M17.5 3.5a2.1 2.1 0 0 1 3 3L11 16l-4 1 1-4z", 2.1f) }
+private val QinblyFeedBellIcon by lazy { qinblyLineVector("feed_sino", "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0", 2.1f) }
 private val QinblyNavHomeLine by lazy { qinblyLineVector("nav_inicio", "M12 3.2a1.6 1.6 0 0 1 1 .35l6.5 5.4a2 2 0 0 1 .7 1.55V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.2a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.2H5.3A1.5 1.5 0 0 1 3.8 19v-8.5a2 2 0 0 1 .7-1.55l6.5-5.4A1.6 1.6 0 0 1 12 3.2z", QINBLY_STROKE) }
 private val QinblyNavSearchLine by lazy { qinblyLineVector("nav_busca", "M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0zM16.2 16.2L21 21", QINBLY_STROKE) }
 private val QinblyNavPlusLine by lazy { qinblyLineVector("nav_mais", "M12 6v12M6 12h12", QINBLY_STROKE) }
