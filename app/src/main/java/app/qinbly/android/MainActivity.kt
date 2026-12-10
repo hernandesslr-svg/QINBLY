@@ -12352,9 +12352,27 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
     var cropRatio by remember { mutableStateOf("16:10") }
     var imageFilter by remember { mutableStateOf("Original") }
 
+    // @usuário: confere na hora se está livre (idle / checking / ok / taken / invalid).
+    var usernameCheck by remember { mutableStateOf("") }
+    val usernameClean = username.removePrefix("@").trim().lowercase()
+    LaunchedEffect(usernameClean) {
+        usernameCheck = when {
+            usernameClean == initialUsername.removePrefix("@").trim().lowercase() -> ""
+            !Regex("^[a-z0-9_.]{3,30}$").matches(usernameClean) -> "invalid"
+            else -> "checking"
+        }
+        if (usernameCheck == "checking") {
+            kotlinx.coroutines.delay(450)
+            val free = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.isUsernameAvailable(usernameClean) } } catch (_: Exception) { null }
+            usernameCheck = when (free) { true -> "ok"; false -> "taken"; null -> "" }
+        }
+    }
     val effectOptions = listOf("Original", "Vivo", "Neon", "Quente", "Frio", "Preto e branco", "Cinema", "Retrô", "Brilho", "Contraste", "Saturação", "Fade", "Glow", "Desfoque", "VHS", "Granulado", "Vinheta")
     val saveProfile: () -> Unit = {
                     if (name.isBlank()) error = "Informe seu nome."
+                    else if (usernameCheck == "invalid") error = "Nome de usuário inválido: use de 3 a 30 letras, números, _ ou ."
+                    else if (usernameCheck == "taken") error = "Esse nome de usuário já está em uso."
+                    else if (usernameCheck == "checking") error = "Aguarde a conferência do nome de usuário."
                     else if (links.map { qinblyCleanLink(it) }.filter { it.isNotBlank() }.any { !it.contains('.') || it.startsWith('.') || it.endsWith('.') }) error = "Um dos links não parece certo. Use algo como meusite.com."
                     else {
                         loading = true; error = ""
@@ -12369,10 +12387,10 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
                                     return@Thread
                                 }
                                 val composedBio = qinblyComposeBio(bio, "", links.map { qinblyCleanLink(it) }.filter { it.isNotBlank() }.take(3), pronouns, birthday, profileMusic)
-                                QinblyApi.updateProfile(token, username.trim(), name.trim(), composedBio)
+                                QinblyApi.updateProfile(token, usernameClean, name.trim(), composedBio)
                                 android.os.Handler(android.os.Looper.getMainLooper()).post {
                                     loading = false
-                                    onSaved(username.trim(), name.trim(), composedBio)
+                                    onSaved(usernameClean, name.trim(), composedBio)
                                     onNotice("Informações do perfil atualizadas.")
                                 }
                             } catch (e: Exception) {
@@ -12385,14 +12403,8 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, enabled = !loading) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
             Text("Editar perfil", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, color = QiblyTheme.text)
-            QinblyGradientButton(
-                onClick = saveProfile,
-                enabled = !loading,
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 9.dp)
-            ) {
-                if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp) else Text("Salvar", color = Color.White, fontWeight = FontWeight.Medium)
+            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = !loading, onClick = saveProfile).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = QiblyTheme.text, strokeWidth = 2.dp) else Text("Salvar", color = QiblyTheme.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
 
@@ -12412,20 +12424,19 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
             QinblyAccentText("Alterar foto", fontWeight = FontWeight.Medium, fontSize = 14.sp,
                 modifier = Modifier.fillMaxWidth().clickable { QinblyKeep.state("editphoto.flag", false).value = true; onEditProfilePhoto() }, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 
-            Text("SOBRE VOCÊ", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
-
             @Composable
-            fun editCard(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, hint: String, onValue: (String) -> Unit, singleLine: Boolean = true, max: Int = 80, centered: Boolean = false, sanitize: (String) -> String = { it }) {
+            fun editCard(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, hint: String, onValue: (String) -> Unit, singleLine: Boolean = true, max: Int = 80, centered: Boolean = false, sanitize: (String) -> String = { it }, prefix: String = "", trailing: (@Composable () -> Unit)? = null) {
                 var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
                 if (field.text != value) field = androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(minOf(field.selection.end, value.length)))
+                val lineColor = QiblyTheme.border
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .border(BorderStroke(1.dp, QiblyTheme.border), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 14.dp, vertical = if (singleLine) 10.dp else 12.dp),
+                    Modifier.fillMaxWidth()
+                        .drawBehind { drawLine(lineColor, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), strokeWidth = 1.dp.toPx()) }
+                        .padding(horizontal = 4.dp, vertical = if (singleLine) 12.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(label, color = Muted, style = MaterialTheme.typography.labelMedium)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(label, color = Muted, fontSize = 13.sp)
                         androidx.compose.foundation.text.BasicTextField(
                             value = field,
                             onValueChange = { typed ->
@@ -12439,31 +12450,47 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(QinblyBrand.Accent),
                             modifier = Modifier.fillMaxWidth(),
                             decorationBox = { inner ->
-                                Box {
-                                    if (value.isEmpty()) Text(hint, color = Muted.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
-                                    inner()
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (prefix.isNotEmpty()) Text(prefix, color = RemoteAppearance.screenTextColor, fontSize = 17.sp)
+                                    Box {
+                                        if (value.isEmpty()) Text(hint, color = Muted.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
+                                        inner()
+                                    }
                                 }
                             }
                         )
                         if (!singleLine) Text("${value.length}/300", color = Muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
                     }
+                    if (trailing != null) trailing()
                 }
             }
 
             editCard(Icons.Default.Person, "Nome", name, "Seu nome", { name = qinblyTitleCase(it) }, max = 80)
+            editCard(Icons.Default.Person, "Nome de usuário", username.removePrefix("@"), "seunome", { username = it }, max = 30, prefix = "@",
+                sanitize = { t -> t.lowercase().filter { c -> c in 'a'..'z' || c in '0'..'9' || c == '_' || c == '.' } },
+                trailing = {
+                    val (txt, col) = when (usernameCheck) {
+                        "ok" -> "Disponível" to Color(0xFF34C759)
+                        "taken" -> "Já está em uso" to Pink
+                        "invalid" -> "3 a 30 caracteres" to Muted
+                        "checking" -> "Conferindo…" to Muted
+                        else -> "" to Muted
+                    }
+                    if (txt.isNotEmpty()) Text(txt, color = col, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp))
+                })
             editCard(Icons.Default.Description, "Bio", bio, "Escreva uma breve descrição sobre você", { bio = it }, singleLine = false, max = 150)
             // Pronomes: lista de seleção (Ele/dele ou Ela/dela).
             var pronounsOpen by remember { mutableStateOf(false) }
             Box(Modifier.fillMaxWidth()) {
                 Row(
-                    Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).border(BorderStroke(1.dp, QiblyTheme.border), RoundedCornerShape(14.dp))
-                        .clickable { pronounsOpen = true }.padding(horizontal = 14.dp),
+                    Modifier.fillMaxWidth().height(56.dp)
+                        .drawBehind { drawLine(QiblyTheme.border, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), strokeWidth = 1.dp.toPx()) }
+                        .clickable { pronounsOpen = true }.padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Pronomes", color = Muted, style = MaterialTheme.typography.labelMedium)
-                    Spacer(Modifier.width(12.dp))
-                    Text(pronouns.ifBlank { "Selecione" }, color = if (pronouns.isBlank()) Muted.copy(alpha = 0.8f) else RemoteAppearance.screenTextColor, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Muted)
+                    Text("Pronomes", color = RemoteAppearance.screenTextColor, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                    Text(pronouns.ifBlank { "Adicionar" }, color = if (pronouns.isBlank()) Muted else RemoteAppearance.screenTextColor, fontSize = 14.sp)
+                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted)
                 }
                 DropdownMenu(expanded = pronounsOpen, onDismissRequest = { pronounsOpen = false }) {
                     listOf("Ele/dele", "Ela/dela").forEach { option ->
@@ -12473,7 +12500,8 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
             }
             // Aniversário: abre o calendário do Android.
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(BorderStroke(1.dp, QiblyTheme.border), RoundedCornerShape(14.dp))
+                Modifier.fillMaxWidth().height(56.dp)
+                    .drawBehind { drawLine(QiblyTheme.border, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), strokeWidth = 1.dp.toPx()) }
                     .clickable {
                         val cal = java.util.Calendar.getInstance()
                         val p = birthday.split("-").mapNotNull { it.toIntOrNull() }
@@ -12481,16 +12509,14 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
                         android.app.DatePickerDialog(context, { _, y, m, d -> birthday = String.format("%04d-%02d-%02d", y, m + 1, d) }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).apply {
                             datePicker.maxDate = System.currentTimeMillis()
                         }.show()
-                    }.padding(horizontal = 14.dp, vertical = 10.dp),
+                    }.padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Aniversário", color = Muted, style = MaterialTheme.typography.labelMedium)
-                    val bp = birthday.split("-")
-                    Text(if (bp.size == 3) "${bp[2]}/${bp[1]}/${bp[0]}" else "Selecione a data", color = if (bp.size == 3) RemoteAppearance.screenTextColor else Muted.copy(alpha = 0.8f), fontSize = 16.sp)
-                }
+                Text("Aniversário", color = RemoteAppearance.screenTextColor, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                val bp = birthday.split("-")
+                Text(if (bp.size == 3) "${bp[2]}/${bp[1]}/${bp[0]}" else "Adicionar", color = if (bp.size == 3) RemoteAppearance.screenTextColor else Muted, fontSize = 14.sp)
                 if (birthday.isNotBlank()) Text("Remover", color = QinblyBrand.Accent, fontSize = 14.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { birthday = "" }.padding(8.dp))
-                else Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Muted)
+                else Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted)
             }
             // Links (até 3).
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
