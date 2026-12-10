@@ -309,3 +309,36 @@ internal fun QinblyColorWheelDot(selected: Boolean, startColor: Color, onPick: (
         }
     }
 }
+
+/**
+ * Segurar numa mensagem abre o menu mesmo quando em cima tem um botão (tocar áudio, abrir publicação, documento, enquete).
+ * Olha o toque antes dos filhos (passe Initial) e, passado o tempo de segurar sem mexer, abre o menu e engole o resto do toque.
+ */
+internal fun androidx.compose.ui.Modifier.qinblyLongPressFirst(onLongPress: () -> Unit): androidx.compose.ui.Modifier =
+    this.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            val slop = viewConfiguration.touchSlop
+            var fired = false
+            try {
+                withTimeout(viewConfiguration.longPressTimeoutMillis) {
+                    while (true) {
+                        val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val c = ev.changes.firstOrNull { it.id == down.id } ?: return@withTimeout
+                        if (!c.pressed) return@withTimeout
+                        if ((c.position - down.position).getDistance() > slop) return@withTimeout
+                    }
+                }
+            } catch (_: androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException) {
+                fired = true
+            }
+            if (fired) {
+                onLongPress()
+                while (true) {
+                    val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    ev.changes.forEach { it.consume() }
+                    if (ev.changes.none { it.pressed }) break
+                }
+            }
+        }
+    }
