@@ -11685,7 +11685,7 @@ internal fun QiblyAccountAvatar(username: String, fallbackUrl: String, diameter:
         val tray = if (ringOn) QinblyStoryRings.entries[key] else null
         if (tray != null) QinblyStoryRings.openRequest = tray else onClick()
     }, contentAlignment = Alignment.Center) {
-        if (ringOn) Box(Modifier.size(diameter).border(2.dp, if (ringUnseen && QinblyStoryRings.entries[key]?.favorite == true) androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing) else if (ringUnseen) QinblyBrand.RingBrush else androidx.compose.ui.graphics.SolidColor(Color(0xFF4A4066)), CircleShape))
+        if (ringOn) Box(Modifier.size(diameter).border(if (ringUnseen) 2.dp else 1.5.dp, if (ringUnseen && QinblyStoryRings.entries[key]?.favorite == true) androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing) else if (ringUnseen) QinblyBrand.RingBrush else androidx.compose.ui.graphics.SolidColor(Color(0xFFD8D3F4)), CircleShape))
         Box(Modifier.size(if (ringOn) diameter - 8.dp else diameter).clip(CircleShape).background(backdrop ?: QiblyTheme.card)) {
             if (resolvedUrl.isNotBlank()) AsyncImage(model = coil.request.ImageRequest.Builder(avatarContext).data(resolvedUrl).memoryCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").diskCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").placeholderMemoryCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").build(), contentDescription = "Foto de @$username", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else QinblyInitialAvatar(displayName.ifBlank { username }, username)
