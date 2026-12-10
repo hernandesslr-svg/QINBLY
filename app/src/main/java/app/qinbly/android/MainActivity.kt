@@ -3937,7 +3937,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
 private fun QinblyMiniAction(label: String, filled: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier.height(28.dp).clip(RoundedCornerShape(14.dp))
-            .border(1.5.dp, QiblyTheme.text, RoundedCornerShape(14.dp))
+            .background(QiblyTheme.text.copy(alpha = 0.10f))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
     ) { Text(label, color = QinblyBrand.Action, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
@@ -3948,10 +3948,10 @@ private fun QinblyMiniAction(label: String, filled: Boolean, enabled: Boolean = 
 private fun QinblySearchPersonCompact(user: QinblyApi.UserSummary, prefs: android.content.SharedPreferences, onProfile: (String) -> Unit, onError: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(Modifier.weight(1f).clickable { onProfile(user.username) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            QiblyAccountAvatar(user.username, user.avatarUrl, 36.dp, displayName = user.displayName) { onProfile(user.username) }
+            QiblyAccountAvatar(user.username, user.avatarUrl, 48.dp, displayName = user.displayName) { onProfile(user.username) }
             Column(Modifier.weight(1f)) {
-                Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 13.5.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text("@" + user.username, color = Muted.copy(alpha = 0.7f), fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 11.5.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("@" + user.username, color = Muted.copy(alpha = 0.7f), fontSize = 9.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
         val following = QinblyEngagement.isFollowing(prefs, user.username, user.isFollowing)
@@ -5274,12 +5274,12 @@ private fun QinblyCardFollow(post: QinblyApi.PostSummary, prefs: android.content
         val busy = QinblyEngagement.isFollowBusy(post.username)
         val pillShape = RoundedCornerShape(50)
         Box(
-            Modifier.height(32.dp).clip(pillShape).border(1.5.dp, RemoteAppearance.feedTextColor, pillShape)
+            Modifier.height(32.dp).clip(pillShape).background(RemoteAppearance.feedTextColor.copy(alpha = 0.10f))
                 .clickable(enabled = !busy) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = RemoteAppearance.feedTextColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = if (following || busy) RemoteAppearance.feedTextColor else QinblyBrand.Action, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         Spacer(Modifier.width(3.dp))
     }
@@ -5311,12 +5311,12 @@ private fun QinblyFollowButton(
         val slimShape = RoundedCornerShape(13.dp)
         Box(
             modifier.height(26.dp).widthIn(min = 72.dp).clip(slimShape)
-                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(idleBg))
+                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(if (tone == QinblyTone.Overlay) Color(0x33FFFFFF) else QiblyTheme.text.copy(alpha = 0.10f)))
                 .clickable(enabled = !busy, onClick = onClick)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) idleFg else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) QinblyBrand.Action else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
         return
     }
@@ -5325,12 +5325,12 @@ private fun QinblyFollowButton(
         val compactShape = RoundedCornerShape(if (big) 8.dp else 10.dp)
         Box(
             modifier.height(if (big) 32.dp else 25.dp).widthIn(min = if (big) 72.dp else 43.dp).clip(compactShape)
-                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(idleBg))
+                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(if (tone == QinblyTone.Overlay) Color(0x33FFFFFF) else QiblyTheme.text.copy(alpha = 0.10f)))
                 .clickable(enabled = !busy, onClick = onClick)
                 .padding(horizontal = if (big) 16.dp else 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) idleFg else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = if (big) 14.sp else 9.sp, fontWeight = if (big) FontWeight.Medium else FontWeight.Medium, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) QinblyBrand.Action else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = if (big) 14.sp else 9.sp, fontWeight = if (big) FontWeight.Medium else FontWeight.Medium, maxLines = 1)
         }
         return
     }
@@ -5347,10 +5347,10 @@ private fun QinblyFollowButton(
         // Perfil de outra pessoa: mesma altura do botão Mensagem. "Seguir" azul preenchido; "Seguindo" cinza.
         val grey = if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)
         Row(
-            sizing.clip(shape).then(if (following) Modifier.background(grey) else Modifier.background(idleBg)).clickable(enabled = !busy, onClick = onClick),
+            sizing.clip(shape).then(if (following) Modifier.background(grey) else Modifier.background(if (tone == QinblyTone.Overlay) Color(0x33FFFFFF) else QiblyTheme.text.copy(alpha = 0.10f))).clickable(enabled = !busy, onClick = onClick),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
         ) {
-            val fg = if (following) RemoteAppearance.screenTextColor else idleFg
+            val fg = if (following) RemoteAppearance.screenTextColor else QinblyBrand.Action
             Icon(if (following) Icons.Outlined.CheckCircle else Icons.Default.PersonAddAlt1, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = fg, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
@@ -5366,7 +5366,7 @@ private fun QinblyFollowButton(
         androidx.compose.material3.Button(
             onClick = onClick, enabled = !busy, modifier = sizing, shape = shape,
             contentPadding = PaddingValues(horizontal = 14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = idleBg, contentColor = idleFg, disabledContainerColor = idleBg, disabledContentColor = idleFg.copy(alpha = 0.5f)),
+            colors = ButtonDefaults.buttonColors(containerColor = if (tone == QinblyTone.Overlay) Color(0x33FFFFFF) else QiblyTheme.text.copy(alpha = 0.10f), contentColor = QinblyBrand.Action, disabledContainerColor = if (tone == QinblyTone.Overlay) Color(0x33FFFFFF) else QiblyTheme.text.copy(alpha = 0.10f), disabledContentColor = QinblyBrand.Action.copy(alpha = 0.5f)),
             elevation = null
         ) { label() }
     }
@@ -13909,9 +13909,8 @@ private fun qinblyNavLabel(text: String, selected: Boolean, videoChrome: Boolean
     if (videoChrome) return null
     // Aba aberta: nome em negrito e um tracinho fino embaixo (esboço da Home), sem a pílula cinza.
     return {
-        val ink = androidx.compose.material3.LocalContentColor.current
         Text(text, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false,
-            modifier = if (selected) Modifier.drawBehind { drawLine(ink, Offset(0f, size.height + 1.dp.toPx()), Offset(size.width, size.height + 1.dp.toPx()), strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round) } else Modifier)
+            modifier = Modifier)
     }
 }
 
@@ -13921,7 +13920,7 @@ private fun QinblyNavPill(selected: Boolean, videoChrome: Boolean, content: @Com
     val tint = if (QiblyTheme.dark || videoChrome) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
     Box(
         Modifier.size(width = if (videoChrome) 60.dp else 64.dp, height = if (videoChrome) 34.dp else 34.dp)
-            .clip(RoundedCornerShape(50)).background(if (selected && videoChrome) tint else Color.Transparent),
+            .clip(RoundedCornerShape(50)).background(if (selected) tint else Color.Transparent),
         contentAlignment = Alignment.Center,
         content = content
     )
@@ -17590,12 +17589,12 @@ private fun QinblyVideoInfoBlock(post: QinblyApi.PostSummary, prefs: android.con
                 val busy = QinblyEngagement.isFollowBusy(post.username)
                 val pill = RoundedCornerShape(16.dp)
                 Box(
-                    Modifier.clip(pill).border(1.5.dp, Color.White.copy(alpha = if (following) 0.7f else 1f), pill)
+                    Modifier.clip(pill).background(Color.White.copy(alpha = 0.22f))
                         .clickable(enabled = !busy) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
                         .padding(horizontal = 14.dp, vertical = 5.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = Color.White.copy(alpha = if (following) 0.85f else 1f), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = if (following) Color.White.copy(alpha = 0.85f) else QinblyBrand.Action, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }
