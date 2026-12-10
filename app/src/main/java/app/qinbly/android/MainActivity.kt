@@ -2462,28 +2462,28 @@ private fun QinblyApp() {
                 // Barra de baixo no estilo do esboço: ícones só de contorno, todos da mesma cor (preto no claro, branco nos vídeos/escuro).
                 // Barra de baixo padrão: igual no Início, nos Vídeos e em todo o app (sem modo separado).
                 val navVideo = false
-                val navInk = if (navVideo || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else Color.Black
+                val navInk = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else Color.Black
                 val navSlot = if (navVideo) 32.dp else 38.dp
                 NavigationBar(
-                    containerColor = if (navVideo) Color.Black else if (chatChrome != null) (QinblyChatChrome.color ?: Color.White) else if (QiblyTheme.dark) QiblyTheme.background else navigationBackgroundColor,
-                    contentColor = if (navVideo || navDark) Color.White else Color.Black,
+                    containerColor = if (videoChrome) Color.Black.copy(alpha = 0.85f) else if (chatChrome != null) (QinblyChatChrome.color ?: Color.White) else if (QiblyTheme.dark) QiblyTheme.background else navigationBackgroundColor,
+                    contentColor = if (videoChrome || navDark) Color.White else Color.Black,
                     tonalElevation = 0.dp,
                     // Na aba Vídeos a barra fica mais baixa, quase rente aos botões do celular.
                     modifier = Modifier.height((if (navVideo) 62.dp else 64.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
-                        .then(if (!navVideo && chatChrome == null) Modifier.drawBehind { drawLine(QinblyBrand.AccentLine, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx()) } else Modifier)
+                        .then(if (!videoChrome && chatChrome == null) Modifier.drawBehind { drawLine(QinblyBrand.AccentLine, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx()) } else Modifier)
                 ) {
                     val navColors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = if (navVideo) Color.White else if (chatChrome == true) QinblyBrand.Accent else if (chatChrome == false) Color.White else QinblyBrand.SelectedIcon,
-                        selectedTextColor = if (navVideo) QinblyBrand.AccentLight else if (chatChrome == true) QinblyBrand.Accent else if (chatChrome == false) QinblyBrand.AccentLight else QinblyBrand.TextAccent,
+                        selectedIconColor = if (videoChrome) Color.White else if (chatChrome == true) QinblyBrand.Accent else if (chatChrome == false) Color.White else QinblyBrand.SelectedIcon,
+                        selectedTextColor = if (videoChrome) QinblyBrand.AccentLight else if (chatChrome == true) QinblyBrand.Accent else if (chatChrome == false) QinblyBrand.AccentLight else QinblyBrand.TextAccent,
                         indicatorColor = Color.Transparent,
-                        unselectedIconColor = if (navVideo || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor,
-                        unselectedTextColor = if (navVideo || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
+                        unselectedIconColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor,
+                        unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
                     )
-                    NavigationBarItem(selected = tab == 0 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { QinblyNavPill(tab == 0 && !showNotifications && !showSearchDialog, navVideo) { if (navVideo) Icon(Icons.Default.Home, contentDescription = "Início", modifier = Modifier.size(24.dp), tint = navInk) else Icon(if (tab == 0 && !showNotifications && !showSearchDialog) QinblyNavHomeFilled else QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Início", tab == 0 && !showNotifications && !showSearchDialog, navVideo), alwaysShowLabel = true, colors = navColors)
-                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; searchFromNav = true; showSearchDialog = true }, icon = { QinblyNavPill(showSearchDialog, navVideo) { if (navVideo) Icon(Icons.Default.Search, contentDescription = "Buscar", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavSearchLine, contentDescription = "Buscar", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Buscar", showSearchDialog, navVideo), alwaysShowLabel = true, colors = navColors)
+                    NavigationBarItem(selected = tab == 0 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; tab = 0 }, icon = { QinblyNavPill(tab == 0 && !showNotifications && !showSearchDialog, videoChrome) { if (navVideo) Icon(Icons.Default.Home, contentDescription = "Início", modifier = Modifier.size(24.dp), tint = navInk) else Icon(if (tab == 0 && !showNotifications && !showSearchDialog) QinblyNavHomeFilled else QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Início", tab == 0 && !showNotifications && !showSearchDialog, navVideo), alwaysShowLabel = true, colors = navColors)
+                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; searchFromNav = true; showSearchDialog = true }, icon = { QinblyNavPill(showSearchDialog, videoChrome) { if (navVideo) Icon(Icons.Default.Search, contentDescription = "Buscar", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavSearchLine, contentDescription = "Buscar", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Buscar", showSearchDialog, navVideo), alwaysShowLabel = true, colors = navColors)
                     NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; createEntryMode = "camera"; tab = 2 }, icon = {
                         // Botão do meio: círculo com contorno (esboço); 38dp no Início e 34dp nos vídeos.
-                        QinblyNavPill(tab == 2 && !showNotifications && !showSearchDialog, navVideo) {
+                        QinblyNavPill(tab == 2 && !showNotifications && !showSearchDialog, videoChrome) {
                         if (navVideo) Box(
                             Modifier.size(34.dp).clip(CircleShape).border(2.dp, navInk, CircleShape),
                             contentAlignment = Alignment.Center
@@ -2501,7 +2501,7 @@ private fun QinblyApp() {
                         selected = (tab == 1 || tab == 3) && !showNotifications && !showSearchDialog,
                         onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
                         icon = {
-                            QinblyNavPill((tab == 1 || tab == 3) && !showNotifications && !showSearchDialog, navVideo) {
+                            QinblyNavPill((tab == 1 || tab == 3) && !showNotifications && !showSearchDialog, videoChrome) {
                                 if (navVideo) Icon(QinblyMessagesNavIcon, contentDescription = "Mensagens", modifier = Modifier.size(24.dp), tint = navInk)
                                 else Icon(if ((tab == 1 || tab == 3) && !showNotifications && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
                                 if (unreadMessages > 0) {
@@ -2529,7 +2529,7 @@ private fun QinblyApp() {
                         alwaysShowLabel = true,
                         colors = navColors
                     )
-                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { QinblyNavPill(tab == 4 && !showNotifications && !showSearchDialog, navVideo) { Icon(if (tab == 4 && !showNotifications && !showSearchDialog) QinblyNavProfileFilled else QinblyNavProfileLine, contentDescription = "Perfil", modifier = Modifier.size(if (navVideo) 24.dp else 29.dp), tint = navInk) } }, label = qinblyNavLabel("Perfil", tab == 4 && !showNotifications && !showSearchDialog, navVideo), alwaysShowLabel = true, colors = navColors)
+                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { QinblyNavPill(tab == 4 && !showNotifications && !showSearchDialog, videoChrome) { Icon(if (tab == 4 && !showNotifications && !showSearchDialog) QinblyNavProfileFilled else QinblyNavProfileLine, contentDescription = "Perfil", modifier = Modifier.size(if (navVideo) 24.dp else 29.dp), tint = navInk) } }, label = qinblyNavLabel("Perfil", tab == 4 && !showNotifications && !showSearchDialog, navVideo), alwaysShowLabel = true, colors = navColors)
                 }
             }
             }
