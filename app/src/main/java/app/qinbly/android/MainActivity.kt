@@ -11844,9 +11844,9 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
         var showTopPosts by remember { mutableStateOf(false) }
         QinblyProfileTop(
             avatar = {
-                Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
-                    if (QinblyStoryRings.hasUnseen(username)) Box(Modifier.size(92.dp).border(3.dp, QinblyBrand.RingBrush, CircleShape))
-                    Box(Modifier.size(82.dp).clip(CircleShape).background(QiblyTheme.card).clickable {
+                Box(Modifier.size(108.dp), contentAlignment = Alignment.Center) {
+                    if (QinblyStoryRings.hasUnseen(username)) Box(Modifier.size(108.dp).border(3.dp, QinblyBrand.RingBrush, CircleShape))
+                    Box(Modifier.size(96.dp).clip(CircleShape).background(QiblyTheme.card).clickable {
                         val image = originalCoverUrl.ifBlank { profilePhotoUrl.ifBlank { avatarUrl } }
                         if (image.isNotBlank()) { expandedImage = image } else if (username.isBlank()) onAuth() else onEditProfilePhoto()
                     }) {
@@ -11903,6 +11903,7 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
             freeOnly = true
         )
         var showBioEdit by remember { mutableStateOf(false) }
+        QinblyProfileExtras(ownParts.pronouns)
         QinblyProfileBioLeft(ownParts.description, placeholder = "Adicione uma descrição ao seu perfil", onAdd = { showBioEdit = true })
         if (showBioEdit) QinblyBioEditDialog(initial = ownParts.description, initialPronouns = ownParts.pronouns, initialLinks = ownParts.links, onDismiss = { showBioEdit = false }, onSave = { newText, newPronouns, newLinks ->
             showBioEdit = false
@@ -11919,7 +11920,6 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
                 }
             }.start()
         })
-        QinblyProfileExtras(ownParts.pronouns)
         QinblyProfileLinks(ownParts.links)
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QinblyGrayButton("Editar perfil", Modifier.weight(1f)) { if (username.isBlank()) onAuth() else onEdit() }
@@ -13409,9 +13409,9 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
         var showTopPosts by remember { mutableStateOf(false) }
         QinblyProfileTop(
             avatar = {
-                Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
-                    if (QinblyStoryRings.hasUnseen(publicUsername)) Box(Modifier.size(92.dp).border(3.dp, QinblyBrand.RingBrush, CircleShape))
-                    Box(Modifier.size(82.dp).clip(CircleShape).background(QiblyTheme.card).clickable {
+                Box(Modifier.size(108.dp), contentAlignment = Alignment.Center) {
+                    if (QinblyStoryRings.hasUnseen(publicUsername)) Box(Modifier.size(108.dp).border(3.dp, QinblyBrand.RingBrush, CircleShape))
+                    Box(Modifier.size(96.dp).clip(CircleShape).background(QiblyTheme.card).clickable {
                         if (profilePhotoUrl.isNotBlank()) { expandedImage = profilePhotoUrl }
                     }) {
                         if (profilePhotoUrl.isNotBlank()) AsyncImage(model = profilePhotoUrl, contentDescription = "Foto de $displayName", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -13430,8 +13430,8 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
         if (showTopPosts) QinblyTopPostsSheet(publicUsername, onOpenPost = { id -> QinblyDeepLink.postId = id }) { showTopPosts = false }
         if (showAbout) QinblyProfileAbout(if (joinMonth in 1..12) "${monthNames[joinMonth - 1]} ${joinedDate.take(4)}" else "", publicParts.country, birthday = publicParts.birthday) { showAbout = false }
         if (QINBLY_MUSIC_ENABLED) QinblyProfileMusicCard(publicParts.music, editable = false)
-        QinblyProfileBioLeft(publicParts.description)
         QinblyProfileExtras(publicParts.pronouns)
+        QinblyProfileBioLeft(publicParts.description)
         QinblyProfileLinks(publicParts.links)
     if (connectionListType.isNotBlank()) {
         QinblyDialog(onDismissRequest = { connectionListType = "" }) {

@@ -148,7 +148,7 @@ internal fun QinblyProfileTop(
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         avatar()
         Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f).heightIn(min = 92.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f).heightIn(min = 108.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Column {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, color = RemoteAppearance.screenTextColor, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -224,8 +224,8 @@ internal fun QinblyProfileLinks(links: List<String>) {
             Row(Modifier.weight(1f, fill = false).clickable {
                 try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(qinblyLinkUrl(raw)))) } catch (_: Exception) { }
             }, verticalAlignment = Alignment.CenterVertically) {
-                QinblyAccentIcon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(16.dp))
-                QinblyAccentText(labels[i], fontSize = sp.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 2.dp))
+                Icon(Icons.Default.Link, contentDescription = null, tint = QinblyBrand.Link, modifier = Modifier.size(17.dp))
+                Text(labels[i], color = QinblyBrand.Link, fontSize = sp.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 2.dp))
             }
         }
     }
@@ -294,12 +294,12 @@ internal fun QinblyHighlightsRow(username: String, prefs: android.content.Shared
     val groups = remember(list) { list.groupBy { it.title }.toList() }
     if (groups.isEmpty() && !mine) return
     val gray = if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF1F2F5)
-    LazyRow(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyRow(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // "Novo": só no seu perfil, sempre o primeiro; abre a tela para escolher o nome e as fotos do favorito.
         if (mine) item(key = "new") {
-            Column(Modifier.width(64.dp).clickable { creating = true }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(60.dp).clip(CircleShape).background(gray).border(1.dp, RemoteAppearance.screenSecondaryTextColor.copy(alpha = 0.5f), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(androidx.compose.material.icons.Icons.Default.Add, contentDescription = "Novo favorito", tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(28.dp))
+            Column(Modifier.width(74.dp).clickable { creating = true }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(70.dp).clip(CircleShape).background(gray).border(1.dp, RemoteAppearance.screenSecondaryTextColor.copy(alpha = 0.5f), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(androidx.compose.material.icons.Icons.Default.Add, contentDescription = "Novo favorito", tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(32.dp))
                 }
                 Text("Novo", color = RemoteAppearance.screenTextColor, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
             }
@@ -307,8 +307,8 @@ internal fun QinblyHighlightsRow(username: String, prefs: android.content.Shared
         items(groups.size, key = { "g:" + groups[it].first }) { i ->
             val (title, photos) = groups[i]
             val cover = photos.first()
-            Column(Modifier.width(64.dp).clickable { openTitle = title }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(60.dp).clip(CircleShape).background(gray), contentAlignment = Alignment.Center) {
+            Column(Modifier.width(74.dp).clickable { openTitle = title }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(70.dp).clip(CircleShape).background(gray), contentAlignment = Alignment.Center) {
                     if (cover.mediaType == "text" || cover.mediaUrl.isBlank()) {
                         Text("Aa", color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.Medium)
                     } else {
