@@ -1627,13 +1627,14 @@ internal fun qinblyMaxPan(imageRatio: Float, frameRatio: Float, zoom: Float): Pa
 }
 
 /** Gira (90° por vez) e/ou espelha a foto e salva uma cópia; a prévia e o recorte passam a usar essa cópia. */
-private fun qinblyTransformCopy(context: android.content.Context, source: Uri, rotate90: Boolean, mirror: Boolean, counter: Boolean = false): Uri {
+private fun qinblyTransformCopy(context: android.content.Context, source: Uri, rotate90: Boolean, mirror: Boolean, counter: Boolean = false, vertical: Boolean = false): Uri {
     val decoded = context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it) }
         ?.let { qinblyUpright(context, source, it) }
         ?: throw IllegalArgumentException("Não foi possível abrir a imagem.")
     val matrix = android.graphics.Matrix()
     if (rotate90) matrix.postRotate(if (counter) -90f else 90f)
     if (mirror) matrix.postScale(-1f, 1f, decoded.width / 2f, decoded.height / 2f)
+    if (vertical) matrix.postScale(1f, -1f, decoded.width / 2f, decoded.height / 2f)
     val out = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
     val file = File(context.cacheDir, "qinbly-edit-${System.currentTimeMillis()}.jpg")
     FileOutputStream(file).use { out.compress(Bitmap.CompressFormat.JPEG, 95, it) }
@@ -15843,12 +15844,12 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     if (cropOpen && selectedType == "foto" && selectedUri != null) {
  QinblySplit {
         val cropUri = selectedUri!!
-        fun cropTransform(rotate: Boolean, counter: Boolean, mirror: Boolean) {
+        fun cropTransform(rotate: Boolean, counter: Boolean, mirror: Boolean, vertical: Boolean = false) {
             if (editorBusy) return
             editorBusy = true
             Thread {
                 try {
-                    val copy = qinblyTransformCopy(context, cropUri, rotate, mirror, counter)
+                    val copy = qinblyTransformCopy(context, cropUri, rotate, mirror, counter, vertical)
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                         selectedUri = copy
                         if (rotate) editorImageRatio = 1f / editorImageRatio
@@ -15865,6 +15866,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             onRotateLeft = { cropTransform(true, true, false) },
             onRotateRight = { cropTransform(true, false, false) },
             onMirror = { cropTransform(false, false, true) },
+            onFlipVertical = { cropTransform(false, false, false, true) },
             onCancel = { cropOpen = false },
             onSave = { r, z, px, py -> editorRatio = r; editorZoom = z; editorPanX = px; editorPanY = py; cropRatio = r; cropZoom = z; cropPanX = px; cropPanY = py; cropOpen = false }
         )

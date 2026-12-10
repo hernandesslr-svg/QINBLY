@@ -12,6 +12,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,9 +25,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,12 +67,15 @@ private data class CropBox(val x: Float, val y: Float, val w: Float)
 @Composable
 internal fun QinblyCropScreen(
     uri: Uri, imageRatio: Float, initialRatio: String, initialZoom: Float, initialPanX: Float, initialPanY: Float, busy: Boolean,
-    onRotateLeft: () -> Unit, onRotateRight: () -> Unit, onMirror: () -> Unit,
+    onRotateLeft: () -> Unit, onRotateRight: () -> Unit, onMirror: () -> Unit, onFlipVertical: () -> Unit,
     onCancel: () -> Unit, onSave: (String, Float, Float, Float) -> Unit
 ) {
     BackHandler { onCancel() }
     var ratioName by remember { mutableStateOf(initialRatio) }
-    val firstUse = remember { booleanArrayOf(true) }
+    val ctx = LocalContext.current
+    // Rosto da foto (se tiver): a moldura nasce em cima dele em vez de ficar no meio.
+    var face by remember(uri) { mutableStateOf<Offset?>(null) }
+    LaunchedEffect(uri) { face = qinblyFindFace(ctx, uri) }
     val density = LocalDensity.current
     Column(Modifier.fillMaxSize().background(Color(0xFF0B0D12)).statusBarsPadding().navigationBarsPadding()) {
         Text("Recortar", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 10.dp))
@@ -84,15 +93,19 @@ internal fun QinblyCropScreen(
                 val ch = cw / frameRatio
                 return CropBox(x.coerceIn(0f, max(0f, imgW - cw)), y.coerceIn(0f, max(0f, imgH - ch)), cw)
             }
-            var box by remember(uri, ratioName, imgW, imgH) {
-                val z = if (firstUse[0]) initialZoom.coerceIn(1f, 4f) else 1f
-                val px = if (firstUse[0]) initialPanX else 0f
-                val py = if (firstUse[0]) initialPanY else 0f
-                firstUse[0] = false
+            var box by remember(uri, ratioName, imgW, imgH, face) {
+                val saved = ratioName == initialRatio && (initialZoom != 1f || initialPanX != 0f || initialPanY != 0f)
+                val z = if (saved) initialZoom.coerceIn(1f, 4f) else 1f
+                val px = if (saved) initialPanX else 0f
+                val py = if (saved) initialPanY else 0f
                 val w0 = maxW / z
                 val h0 = w0 / frameRatio
-                val cx = imgW / 2f - px * w0
-                val cy = imgH / 2f - py * h0
+                var cx = imgW / 2f - px * w0
+                var cy = imgH / 2f - py * h0
+                val f = face
+                // Com rosto: olhos a uns 28% do topo da moldura, rosto no centro na horizontal.
+                // Sem rosto achado: encosta a moldura no topo da foto, onde costuma estar a cabeça.
+                if (!saved) { if (f != null) { cx = f.x * imgW; cy = f.y * imgH + 0.22f * h0 } else { cy = h0 / 2f } }
                 mutableStateOf(clampBox(cx - w0 / 2f, cy - h0 / 2f, w0))
             }
             val hit = with(density) { 44.dp.toPx() }
@@ -201,29 +214,63 @@ internal fun QinblyCropScreen(
                 onSave(ratioName, z, panX, panY)
             }
         }
-        // Proporções: desenho em cima, número embaixo, sem fundo.
+        // Girar e espelhar: uma fileira em cima das proporções, com tracinhos separando.
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(84.dp).height(52.dp).clickable(enabled = !busy) { onRotateLeft() }, contentAlignment = Alignment.Center) { Canvas(Modifier.size(34.dp)) { drawRotateGlyph(false) } }
+            Box(Modifier.width(1.dp).height(24.dp).background(Color(0xFF464852)))
+            Box(Modifier.width(83.dp).height(52.dp).clickable(enabled = !busy) { onMirror() }, contentAlignment = Alignment.Center) { Canvas(Modifier.size(34.dp)) { drawFlipGlyph(false) } }
+            Box(Modifier.width(83.dp).height(52.dp).clickable(enabled = !busy) { onFlipVertical() }, contentAlignment = Alignment.Center) { Canvas(Modifier.size(34.dp)) { drawFlipGlyph(true) } }
+            Box(Modifier.width(1.dp).height(24.dp).background(Color(0xFF464852)))
+            Box(Modifier.width(84.dp).height(52.dp).clickable(enabled = !busy) { onRotateRight() }, contentAlignment = Alignment.Center) { Canvas(Modifier.size(34.dp)) { drawRotateGlyph(true) } }
+        }
+        // Proporções: desenho em cima, número embaixo; a escolhida ganha só uma bordinha branca, sem fundo.
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             QINBLY_FORMATS.forEach { r ->
                 val sel = ratioName == r
-                Column(Modifier.weight(1f).clickable(enabled = !busy) { ratioName = r }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Canvas(Modifier.size(34.dp)) { drawRatioGlyph(r, if (sel) Color.White else Color(0xFFAAAAB2)) }
-                    Spacer(Modifier.height(5.dp))
-                    Text(r, color = if (sel) Color.White else Color(0xFFAAAAB2), fontSize = 13.sp, fontWeight = if (sel) FontWeight.Medium else FontWeight.Medium, maxLines = 1)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Column(
+                        Modifier.clip(RoundedCornerShape(12.dp))
+                            .then(if (sel) Modifier.border(1.5.dp, Color.White, RoundedCornerShape(12.dp)) else Modifier)
+                            .clickable(enabled = !busy) { ratioName = r }.padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Canvas(Modifier.size(34.dp)) { drawRatioGlyph(r, if (sel) Color.White else Color(0xFFAAAAB2)) }
+                        Spacer(Modifier.height(5.dp))
+                        Text(r, color = if (sel) Color.White else Color(0xFFAAAAB2), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                    }
                 }
             }
         }
-        // Rodapé: Cancelar à esquerda, girar/inverter no meio, Salvar à direita.
+        // Rodapé: Cancelar à esquerda e Salvar roxo à direita.
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Cancelar", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable { onCancel() }.padding(vertical = 10.dp, horizontal = 2.dp))
             Spacer(Modifier.weight(1f))
-            Box(Modifier.size(52.dp).clickable(enabled = !busy) { onRotateLeft() }, contentAlignment = Alignment.Center) { Canvas(Modifier.size(34.dp)) { drawRotateGlyph(false) } }
-            Box(Modifier.size(52.dp).clickable(enabled = !busy) { onMirror() }, contentAlignment = Alignment.Center) { Canvas(Modifier.size(34.dp)) { drawFlipGlyph() } }
-            Box(Modifier.size(52.dp).clickable(enabled = !busy) { onRotateRight() }, contentAlignment = Alignment.Center) { Canvas(Modifier.size(34.dp)) { drawRotateGlyph(true) } }
-            Spacer(Modifier.weight(1f))
-            Text("Salvar", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.clickable(enabled = !busy) { SaveBridge.current() }.padding(vertical = 10.dp, horizontal = 2.dp))
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(QinblyBrand.Action).clickable(enabled = !busy) { SaveBridge.current() }.padding(horizontal = 26.dp, vertical = 11.dp),
+                contentAlignment = Alignment.Center
+            ) { Text("Salvar", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium) }
         }
     }
+}
+
+/** Acha um rosto na foto (detector do próprio Android) e devolve o ponto entre os olhos, em fração da foto. Sem rosto, null. */
+private suspend fun qinblyFindFace(context: android.content.Context, uri: Uri): Offset? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    try {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (max(bounds.outWidth, bounds.outHeight) / sample > 900) sample *= 2
+        val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }
+        val raw = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) } ?: return@withContext null
+        val up = qinblyUpright(context, uri, raw)
+        val even = if (up.width % 2 == 0) up else android.graphics.Bitmap.createBitmap(up, 0, 0, up.width - 1, up.height)
+        val bmp = if (even.config == android.graphics.Bitmap.Config.RGB_565) even else even.copy(android.graphics.Bitmap.Config.RGB_565, false)
+        val faces = arrayOfNulls<android.media.FaceDetector.Face>(4)
+        val n = android.media.FaceDetector(bmp.width, bmp.height, 4).findFaces(bmp, faces)
+        val best = faces.take(n).filterNotNull().filter { it.confidence() >= 0.3f }.maxByOrNull { it.eyesDistance() } ?: return@withContext null
+        val pt = android.graphics.PointF(); best.getMidPoint(pt)
+        Offset((pt.x / bmp.width).coerceIn(0f, 1f), (pt.y / bmp.height).coerceIn(0f, 1f))
+    } catch (e: Throwable) { null }
 }
 
 /** Ponte simples: a moldura vive dentro da área medida; o botão Salvar (fora dela) chama isto. */
@@ -248,34 +295,36 @@ private fun DrawScope.drawRatioGlyph(ratio: String, color: Color) {
     drawRoundRect(color, Offset((size.width - w) / 2f, (size.height - h) / 2f), Size(w, h), CornerRadius(s * 0.07f), style = Stroke(sw))
 }
 
-/** Girar: foto deitada com uma seta curva em cima; a da esquerda é o espelho da direita. */
+/** Girar: seta circular aberta com a ponta em cima; a da esquerda gira pro outro lado (espelho da direita). */
 private fun DrawScope.drawRotateGlyph(right: Boolean) {
     val s = size.minDimension; val sw = s * 0.085f; val white = Color.White
     val doDraw: DrawScope.() -> Unit = {
-        val rw = s * 0.62f; val rh = s * 0.38f
-        drawRoundRect(white, Offset((size.width - rw) / 2f, s * 0.58f), Size(rw, rh), CornerRadius(s * 0.07f), style = Stroke(sw))
-        val r = s * 0.27f; val cx = size.width / 2f; val cy = s * 0.46f
-        drawArc(white, 205f, 130f, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(sw, cap = StrokeCap.Round))
-        // ponta da seta no fim do arco (335°)
-        val ang = Math.toRadians(335.0)
+        val cx = size.width / 2f; val cy = size.height / 2f; val r = s * 0.36f
+        // arco de 275°, aberto em cima à esquerda; a ponta fica no fim do arco
+        drawArc(white, -60f, 275f, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(sw, cap = StrokeCap.Round))
+        val ang = Math.toRadians(-60.0)
         val px = cx + r * Math.cos(ang).toFloat(); val py = cy + r * Math.sin(ang).toFloat()
-        val tx = (-Math.sin(ang)).toFloat(); val ty = Math.cos(ang).toFloat()
-        val nx = -ty; val ny = tx; val L = s * 0.11f
+        val tx = Math.sin(ang).toFloat(); val ty = (-Math.cos(ang)).toFloat()
+        val nx = -ty; val ny = tx; val L = s * 0.17f
         val head = Path().apply {
-            moveTo(px + tx * L * 1.3f, py + ty * L * 1.3f); lineTo(px - nx * L, py - ny * L); lineTo(px + nx * L, py + ny * L); close()
+            moveTo(px + tx * L * 0.9f, py + ty * L * 0.9f); lineTo(px - nx * L, py - ny * L); lineTo(px + nx * L, py + ny * L); close()
         }
         drawPath(head, white, style = Fill)
     }
-    if (right) doDraw() else scale(-1f, 1f, Offset(size.width / 2f, size.height / 2f)) { doDraw() }
+    if (right) scale(-1f, 1f, Offset(size.width / 2f, size.height / 2f)) { doDraw() } else doDraw()
 }
 
-/** Inverter: dois triângulos espelhados com linha tracejada no meio. */
-private fun DrawScope.drawFlipGlyph() {
-    val s = size.minDimension; val sw = s * 0.08f; val white = Color.White
-    val cx = size.width / 2f
-    val l = Path().apply { moveTo(cx - s * 0.08f, s * 0.26f); lineTo(cx - s * 0.08f, s * 0.82f); lineTo(cx - s * 0.46f, s * 0.82f); close() }
-    drawPath(l, white, style = Stroke(sw))
-    val r = Path().apply { moveTo(cx + s * 0.08f, s * 0.26f); lineTo(cx + s * 0.08f, s * 0.82f); lineTo(cx + s * 0.46f, s * 0.82f); close() }
-    drawPath(r, white, style = Fill)
-    for (i in 0 until 5) { val y0 = s * 0.12f + i * (s * 0.76f / 5f); drawLine(white, Offset(cx, y0), Offset(cx, y0 + s * 0.09f), sw * 0.8f) }
+/** Espelhar: dois triângulos virados um pro outro com uma linha no meio (de lado, ou de cima pra baixo). */
+private fun DrawScope.drawFlipGlyph(vertical: Boolean) {
+    val s = size.minDimension; val sw = s * 0.085f; val white = Color.White
+    val cx = size.width / 2f; val cy = size.height / 2f
+    if (!vertical) {
+        drawLine(white, Offset(cx, s * 0.12f), Offset(cx, s * 0.88f), sw)
+        drawPath(Path().apply { moveTo(cx - s * 0.46f, cy - s * 0.24f); lineTo(cx - s * 0.46f, cy + s * 0.24f); lineTo(cx - s * 0.10f, cy); close() }, white, style = Fill)
+        drawPath(Path().apply { moveTo(cx + s * 0.46f, cy - s * 0.24f); lineTo(cx + s * 0.46f, cy + s * 0.24f); lineTo(cx + s * 0.10f, cy); close() }, white, style = Fill)
+    } else {
+        drawLine(white, Offset(s * 0.12f, cy), Offset(s * 0.88f, cy), sw)
+        drawPath(Path().apply { moveTo(cx - s * 0.24f, cy - s * 0.46f); lineTo(cx + s * 0.24f, cy - s * 0.46f); lineTo(cx, cy - s * 0.10f); close() }, white, style = Fill)
+        drawPath(Path().apply { moveTo(cx - s * 0.24f, cy + s * 0.46f); lineTo(cx + s * 0.24f, cy + s * 0.46f); lineTo(cx, cy + s * 0.10f); close() }, white, style = Fill)
+    }
 }
