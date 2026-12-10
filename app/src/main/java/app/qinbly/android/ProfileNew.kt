@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -139,12 +140,14 @@ internal fun QinblyProfileTop(
     onHandle: (() -> Unit)?,
     arrow: Boolean,
     onAbout: (() -> Unit)?,
+    handle: String = "",
     below: @Composable () -> Unit = {}
 ) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         avatar()
         Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).heightIn(min = 92.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Column {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, color = RemoteAppearance.screenTextColor, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (verified) QinblyVerifiedBadge(20.dp)
@@ -153,33 +156,45 @@ internal fun QinblyProfileTop(
                 if (onAbout != null) QinblyAccentIcon(Icons.Outlined.Info, contentDescription = "Sobre este perfil",
                     modifier = Modifier.size(18.dp).clickable(onClick = onAbout))
             }
+            if (handle.isNotBlank()) Text(handle, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             below()
         }
     }
 }
 
-/** Seguindo, Seguidores e Curtidas, na frente da foto, embaixo do nome. */
+/** Publicações, Seguindo, Seguidores e Curtidas: quatro colunas centradas, na base da foto (esboço aprovado). */
 @Composable
-internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int, onFollowing: () -> Unit, onFollowers: () -> Unit, onLikes: (() -> Unit)? = null) {
-    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-        QinblyProfileStat("Seguindo", following, onFollowing)
-        QinblyProfileStat("Seguidores", followers, onFollowers)
-        QinblyProfileStat("Curtidas", likes, onLikes)
+internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int, onFollowing: () -> Unit, onFollowers: () -> Unit, onLikes: (() -> Unit)? = null, posts: Int = -1, onPosts: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        if (posts >= 0) QinblyProfileStat("Publicações", posts, onPosts, Modifier.weight(1f))
+        QinblyProfileStat("Seguindo", following, onFollowing, Modifier.weight(1f))
+        QinblyProfileStat("Seguidores", followers, onFollowers, Modifier.weight(1f))
+        QinblyProfileStat("Curtidas", likes, onLikes, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun QinblyProfileStat(label: String, n: Int, onClick: (() -> Unit)?) {
-    Column(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier, horizontalAlignment = androidx.compose.ui.Alignment.Start) {
-        Text(qinblyStatText(n), color = RemoteAppearance.screenTextColor, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-        Text(label, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 12.sp)
+private fun QinblyProfileStat(label: String, n: Int, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Column(modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+        Text(qinblyStatText(n), color = RemoteAppearance.screenTextColor, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+        Text(label, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 11.sp, maxLines = 1, softWrap = false)
     }
 }
 
 /** Bio inteira, alinhada à esquerda (desce de linha, sem "mais"). */
 @Composable
-internal fun QinblyProfileBioLeft(text: String, placeholder: String = "") {
+internal fun QinblyProfileBioLeft(text: String, placeholder: String = "", onAdd: (() -> Unit)? = null) {
     val clean = text.trim()
+    if (clean.isBlank() && onAdd != null) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
+            Row(Modifier.clip(RoundedCornerShape(16.dp)).border(1.dp, QiblyTheme.border, RoundedCornerShape(16.dp)).clickable(onClick = onAdd).padding(start = 11.dp, end = 13.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Edit, contentDescription = null, tint = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.size(15.dp))
+                Text("Adicionar descrição", color = RemoteAppearance.screenSecondaryTextColor, fontSize = 13.5.sp, modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+        return
+    }
     if (clean.isBlank() && placeholder.isBlank()) return
     if (clean.isBlank()) Text(placeholder, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp))
     else QinblyRichText(
@@ -668,4 +683,22 @@ internal fun QinblyProfileMusicCard(music: QinblyMusic?, editable: Boolean, onCh
         if (editable) Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.size(22.dp))
     }
     if (!editable && music != null && on) QinblyMusicPlayer(music.url, muted = false)
+}
+
+
+/** "Adicionar descrição": banner para escrever a descrição do perfil; salva e fecha. */
+@Composable
+internal fun QinblyBioEditDialog(initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Descrição do perfil") },
+        text = {
+            OutlinedTextField(value = text, onValueChange = { if (it.length <= 150) text = it }, placeholder = { Text("Escreva algo sobre você") },
+                minLines = 3, maxLines = 6, modifier = Modifier.fillMaxWidth())
+        },
+        confirmButton = { TextButton(onClick = { onSave(text.trim()) }, enabled = text.isNotBlank()) { Text("Salvar", color = QinblyBrand.Accent) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar", color = RemoteAppearance.screenSecondaryTextColor) } },
+        containerColor = QiblyTheme.card, titleContentColor = QiblyTheme.text, textContentColor = QiblyTheme.text
+    )
 }

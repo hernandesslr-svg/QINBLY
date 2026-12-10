@@ -11843,7 +11843,8 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
             onHandle = { if (username.isBlank()) onAuth() else onSwitchAccounts() },
             arrow = username.isNotBlank(),
             onAbout = null,
-            below = { QinblyProfileStatsInline(likes = profilePosts.sumOf { it.likes }, following = followingCount, followers = followersCount, onFollowing = { onStat("Seguindo") }, onFollowers = { onStat("Seguidores") }, onLikes = if (username.isBlank()) null else ({ showTopPosts = true })) }
+            handle = if (username.isBlank()) "" else "@" + username.removePrefix("@"),
+            below = { QinblyProfileStatsInline(posts = postsCount, likes = profilePosts.sumOf { it.likes }, following = followingCount, followers = followersCount, onFollowing = { onStat("Seguindo") }, onFollowers = { onStat("Seguidores") }, onLikes = if (username.isBlank()) null else ({ showTopPosts = true })) }
         )
         if (showTopPosts) QinblyTopPostsSheet(username.removePrefix("@"), onOpenPost = { id -> QinblyDeepLink.postId = id }) { showTopPosts = false }
         if (username.isBlank()) {
@@ -11882,7 +11883,23 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
             onDismiss = { showMusicPicker = false },
             freeOnly = true
         )
-        QinblyProfileBioLeft(ownParts.description, placeholder = "Adicione uma descrição ao seu perfil")
+        var showBioEdit by remember { mutableStateOf(false) }
+        QinblyProfileBioLeft(ownParts.description, placeholder = "Adicione uma descrição ao seu perfil", onAdd = { showBioEdit = true })
+        if (showBioEdit) QinblyBioEditDialog(initial = ownParts.description, onDismiss = { showBioEdit = false }, onSave = { newText ->
+            showBioEdit = false
+            val token = profilePrefs.getString("token", null)
+            if (token.isNullOrBlank()) { onNotice("Entre na sua conta para salvar."); return@QinblyBioEditDialog }
+            val cur = qinblyBioParts(bio)
+            val composed = qinblyComposeBio(newText, cur.country, cur.links, cur.pronouns, cur.birthday, cur.music)
+            Thread {
+                try {
+                    QinblyApi.updateProfile(token, username.trim(), displayName.trim(), composed)
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { onBioSaved(composed); onNotice("Descrição salva.") }
+                } catch (e: Exception) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice(e.message ?: "Não foi possível salvar a descrição.") }
+                }
+            }.start()
+        })
         QinblyProfileExtras(ownParts.pronouns)
         QinblyProfileLinks(ownParts.links)
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -11912,7 +11929,7 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
                         "Fotos" -> if (tabOn) Icons.Default.Image else Icons.Outlined.Image
                         "Salvos" -> if (tabOn) Icons.Default.Bookmark else Icons.Default.BookmarkBorder
                         else -> if (tabOn) Icons.Default.GridView else Icons.Outlined.GridView
-                    }, contentDescription = item, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(27.dp))
+                    }, contentDescription = item, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(23.dp))
                     Spacer(Modifier.height(8.dp))
                     Box(Modifier.fillMaxWidth().height(2.dp).background(if (tabOn) RemoteAppearance.screenTextColor else Color.Transparent))
                 }
@@ -13362,7 +13379,8 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
             onHandle = null,
             arrow = false,
             onAbout = null,
-            below = { QinblyProfileStatsInline(likes = profilePosts.sumOf { it.likes }, following = user.optInt("following"), followers = user.optInt("followers"), onFollowing = { openConnections("following") }, onFollowers = { openConnections("followers") }, onLikes = { showTopPosts = true }) }
+            handle = "@" + publicUsername.removePrefix("@"),
+            below = { QinblyProfileStatsInline(posts = maxOf(user.optInt("posts_count"), user.optInt("postsCount"), profilePosts.size), likes = profilePosts.sumOf { it.likes }, following = user.optInt("following"), followers = user.optInt("followers"), onFollowing = { openConnections("following") }, onFollowers = { openConnections("followers") }, onLikes = { showTopPosts = true }) }
         )
         if (showTopPosts) QinblyTopPostsSheet(publicUsername, onOpenPost = { id -> QinblyDeepLink.postId = id }) { showTopPosts = false }
         if (showAbout) QinblyProfileAbout(if (joinMonth in 1..12) "${monthNames[joinMonth - 1]} ${joinedDate.take(4)}" else "", publicParts.country, birthday = publicParts.birthday) { showAbout = false }
@@ -13429,7 +13447,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
                         "Vídeos" -> if (sectionOn) Icons.Filled.OndemandVideo else Icons.Outlined.OndemandVideo
                         "Fotos" -> if (sectionOn) Icons.Default.Image else Icons.Outlined.Image
                         else -> if (sectionOn) Icons.Default.GridView else Icons.Outlined.GridView
-                    }, contentDescription = section, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(27.dp))
+                    }, contentDescription = section, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(23.dp))
                     Spacer(Modifier.height(8.dp))
                     Box(Modifier.fillMaxWidth().height(2.dp).background(if (sectionOn) RemoteAppearance.screenTextColor else Color.Transparent))
                 }
