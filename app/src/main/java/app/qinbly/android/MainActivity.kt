@@ -3001,10 +3001,10 @@ private fun NotificationsPage(
                 val selected = selectedFilter == label
                 Surface(
                     modifier = Modifier.clickable { selectedFilter = label },
-                    color = if (selected) QinblyBrand.Accent else QinblyBrand.Accent.copy(alpha = 0.10f),
+                    color = if (selected) QinblyBrand.Action.copy(alpha = 0.16f) else QinblyBrand.Accent.copy(alpha = 0.10f),
                     shape = RoundedCornerShape(22.dp)
                 ) {
-                    Text(label, modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp), color = if (selected) Color.White else QiblyTheme.text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                    Text(label, modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp), color = if (selected) QinblyBrand.Action else QiblyTheme.text, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                 }
             }
         }
@@ -7453,63 +7453,11 @@ private fun QinblyEmAltaHeader(
     onOpenCard: (EmAltaCard) -> Unit, onProfile: (String) -> Unit, onSeeAll: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (cards.isNotEmpty()) {
-            val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { cards.size })
-            Box(Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(20.dp))) {
-            androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-                val card = cards[page]
-                Box(
-                    Modifier.fillMaxSize()
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(QinblyBrand.Accent, QinblyBrand.Pink)))
-                        .clickable { onOpenCard(card) }
-                ) {
-                    card.post?.let { if (it.mediaUrl.isNotBlank()) QinblyPostThumb(it, Modifier.fillMaxSize()) }
-                    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0x33000000), Color(0xCC000000)))))
-                    Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = if (cards.size > 1) 30.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x66000000)).padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            when (card.kind) {
-                                "likes" -> QinblyIconOf(QinblyIcon.Favorite, Color(0xFFFF6B8A), 14.dp)
-                                "comments" -> QinblyIconOf(QinblyIcon.ChatBubble, Color.White, 14.dp)
-                                else -> Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                            }
-                            Text(when (card.kind) { "likes" -> "Mais curtido"; "comments" -> "Mais comentado"; else -> "Em alta" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                        }
-                        val post = card.post
-                        val title = when {
-                            card.kind == "likes" -> "EM ALTA"
-                            else -> {
-                                val first = post?.caption?.lineSequence()?.firstOrNull().orEmpty().trim()
-                                if (first.isNotBlank()) first else (post?.displayName.orEmpty().ifBlank { post?.username.orEmpty() })
-                            }
-                        }
-                        Text(title, color = Color.White, fontSize = if (card.kind == "likes") 30.sp else 24.sp, fontWeight = FontWeight.Medium,
-                            letterSpacing = if (card.kind == "likes") 1.sp else 0.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        val sub = when {
-                            card.kind == "comments" && post != null -> "@${post.username} · ${qinblyCount(post.comments)} comentários"
-                            post != null -> "@${post.username} · ${qinblyCount(QinblyEngagement.likeCount(post))} curtidas"
-                            else -> ""
-                        }
-                        Text(sub, color = Color(0xCCFFFFFF), fontSize = 13.sp, maxLines = 1)
-                    }
-                }
-            }
-            // As bolinhas ficam dentro da imagem (sobrepostas ao rodapé do cartão).
-            if (cards.size > 1) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                repeat(cards.size) { i ->
-                    val on = pager.currentPage == i
-                    Box(Modifier.padding(horizontal = 2.5.dp).height(5.dp).width(if (on) 16.dp else 5.dp).clip(RoundedCornerShape(3.dp)).background(if (on) Color.White else Color(0x80FFFFFF)))
-                }
-            }
-            }
-        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Hoje", "Semana", "Mês").forEach { label ->
                 val on = period == label
-                Text(label, color = if (on) Color.White else RemoteAppearance.feedTextColor, fontWeight = FontWeight.Medium, fontSize = 14.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(if (on) QinblyBrand.Accent else QinblyBrand.Accent.copy(alpha = 0.10f))
+                Text(label, color = if (on) QinblyBrand.Action else RemoteAppearance.feedTextColor, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(if (on) QinblyBrand.Action.copy(alpha = 0.16f) else QinblyBrand.Accent.copy(alpha = 0.10f))
                         .clickable { onPeriod(label) }.padding(horizontal = 16.dp, vertical = 8.dp))
             }
         }
@@ -7609,8 +7557,8 @@ private fun QinblyTrendingAllScreen(
             Row(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Hoje", "Semana", "Mês").forEach { label ->
                     val on = period == label
-                    Text(label, color = if (on) Color.White else RemoteAppearance.screenTextColor, fontWeight = FontWeight.Medium, fontSize = 14.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(if (on) QinblyBrand.Accent else QinblyBrand.Accent.copy(alpha = 0.10f))
+                    Text(label, color = if (on) QinblyBrand.Action else RemoteAppearance.screenTextColor, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(if (on) QinblyBrand.Action.copy(alpha = 0.16f) else QinblyBrand.Accent.copy(alpha = 0.10f))
                             .clickable { period = label }.padding(horizontal = 16.dp, vertical = 8.dp))
                 }
             }
@@ -8070,10 +8018,10 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                             val on = exploreChip == chip
                             Box(
                                 Modifier.height(36.dp).clip(RoundedCornerShape(18.dp))
-                                    .background(if (on) QinblyBrand.Accent else RemoteAppearance.feedTextColor.copy(alpha = 0.08f))
+                                    .background(if (on) QinblyBrand.Action.copy(alpha = 0.16f) else RemoteAppearance.feedTextColor.copy(alpha = 0.08f))
                                     .clickable { exploreChip = chip }.padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center
-                            ) { Text(chip, color = if (on) Color.White else RemoteAppearance.feedTextColor, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+                            ) { Text(chip, color = if (on) QinblyBrand.Action else RemoteAppearance.feedTextColor, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium) }
                         }
                     }
                     // Barra de busca logo abaixo dos chips; no Perto a cidade fica dentro da barra, no cantinho.
@@ -8813,15 +8761,15 @@ private fun QinblyPeopleSuggestions(
 private fun QinblyFilterPill(label: String, selected: Boolean, count: Int = 0, onClick: () -> Unit) {
     Row(
         Modifier.height(30.dp).clip(RoundedCornerShape(15.dp))
-            .background(if (selected) QinblyBrand.Accent else RemoteAppearance.screenTextColor.copy(alpha = 0.08f))
+            .background(if (selected) QinblyBrand.Action.copy(alpha = 0.16f) else RemoteAppearance.screenTextColor.copy(alpha = 0.08f))
             .clickable(onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = if (selected) Color.White else RemoteAppearance.screenTextColor, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(label, color = if (selected) QinblyBrand.Action else RemoteAppearance.screenTextColor, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
         if (count > 0) {
             Spacer(Modifier.width(6.dp))
             Box(
-                Modifier.sizeIn(minWidth = 18.dp, minHeight = 18.dp).clip(CircleShape).background(if (selected) Color.White.copy(alpha = 0.28f) else QinblyBrand.Accent).padding(horizontal = 5.dp),
+                Modifier.sizeIn(minWidth = 18.dp, minHeight = 18.dp).clip(CircleShape).background(QinblyBrand.Action).padding(horizontal = 5.dp),
                 contentAlignment = Alignment.Center
             ) { Text(if (count > 99) "99+" else count.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
         }
