@@ -3147,7 +3147,7 @@ private fun QinblyUserRow(user: QinblyApi.UserSummary, prefs: android.content.Sh
                                     if (user.avatarUrl.isNotBlank()) {
                                         AsyncImage(model = user.avatarUrl, contentDescription = "Foto de perfil", modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                                     } else {
-                                        Text(user.displayName.ifBlank { user.username }.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Medium)
+                                        QinblyInitialAvatar(user.displayName.ifBlank { user.username }, user.username)
                                     }
                                 }
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -4074,7 +4074,7 @@ private fun QinblyPersonBlock(
         ) {
             Box(Modifier.size(56.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
                 if (user.avatarUrl.isNotBlank()) AsyncImage(model = user.avatarUrl, contentDescription = "Foto de perfil", modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
-                else Text(user.displayName.ifBlank { user.username }.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 20.sp)
+                else QinblyInitialAvatar(user.displayName.ifBlank { user.username }, user.username)
             }
             Column(Modifier.weight(1f)) {
                 Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -8517,7 +8517,7 @@ private fun QinblyCreatorBubble(c: QinblyApi.PostSummary, text: Color, onOpenPro
     Column(Modifier.width(76.dp).clickable { onOpenProfile(c.username) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(60.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
             if (c.avatarUrl.isNotBlank()) AsyncImage(model = c.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
-            else Text(c.displayName.ifBlank { c.username }.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 22.sp)
+            else QinblyInitialAvatar(c.displayName.ifBlank { c.username }, c.username)
         }
         Text(c.displayName.ifBlank { c.username }, color = text, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
@@ -9016,7 +9016,7 @@ private fun QinblyCreateCommunityDialog(onDismiss: () -> Unit, onCreate: (String
                                 Box(Modifier.fillMaxSize().clip(CircleShape).background(QiblyTheme.card).border(3.dp, QiblyTheme.soft, CircleShape), contentAlignment = Alignment.Center) {
                                     val bmp = photoBitmap
                                     if (bmp != null) androidx.compose.foundation.Image(bmp.asImageBitmap(), contentDescription = "Foto da comunidade", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                    else Text(name.trim().take(1).uppercase().ifBlank { "👥" }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 26.sp)
+                                    else if (name.isBlank()) Text("👥", fontSize = 26.sp) else QinblyInitialAvatar(name, name)
                                 }
                             }
                             Spacer(Modifier.weight(1f))
@@ -9076,7 +9076,7 @@ private fun QinblyCreateCommunityDialog(onDismiss: () -> Unit, onCreate: (String
                                     shown.forEach { u ->
                                         Box(Modifier.size(32.dp).clip(CircleShape).background(qinblyAccentBrush()).border(2.dp, QiblyTheme.soft, CircleShape), contentAlignment = Alignment.Center) {
                                             if (u.avatarUrl.isNotBlank()) AsyncImage(model = u.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                            else Text(u.username.take(1).uppercase(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                            else QinblyInitialAvatar(u.username, u.username)
                                         }
                                     }
                                     if (picked.size > 3) Box(Modifier.size(32.dp).clip(CircleShape).background(QiblyTheme.card).border(2.dp, QiblyTheme.soft, CircleShape), contentAlignment = Alignment.Center) {
@@ -9146,7 +9146,7 @@ private fun QinblyInvitePickerDialog(token: String, initial: List<QinblyApi.User
                         Row(Modifier.fillMaxWidth().clickable { chosen = if (on) chosen - u.username else chosen + u.username }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(44.dp).clip(CircleShape).background(qinblyAccentBrush()), contentAlignment = Alignment.Center) {
                                 if (u.avatarUrl.isNotBlank()) AsyncImage(model = u.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                else Text(u.username.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Medium)
+                                else QinblyInitialAvatar(u.username, u.username)
                             }
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text(u.displayName.ifBlank { u.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -9221,7 +9221,7 @@ private fun QinblyEditCommunityScreen(
                 Box(Modifier.fillMaxSize().clip(CircleShape).background(qinblyAccentBrush()), contentAlignment = Alignment.Center) {
                     if (photoUri != null) AsyncImage(model = photoUri, contentDescription = "Nova foto", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     else if (community.avatarUrl.isNotBlank()) AsyncImage(model = community.avatarUrl, contentDescription = "Foto da comunidade", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    else Text(name.trim().take(1).uppercase().ifBlank { "Q" }, color = Color.White, fontWeight = FontWeight.Medium, fontSize = 38.sp)
+                    else QinblyInitialAvatar(name.ifBlank { "Q" }, name.ifBlank { "Q" })
                 }
                 Box(Modifier.align(Alignment.BottomEnd).size(32.dp).clip(CircleShape).background(qinblyAccentBrush()).border(2.dp, QiblyTheme.background, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.PhotoCamera, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
@@ -9304,7 +9304,7 @@ private fun QinblyMemberRow(
 private fun QinblyCommunityAvatar(name: String, diameter: Dp, imageUrl: String = "") {
     Box(Modifier.size(diameter).clip(CircleShape).background(qinblyAccentBrush()), contentAlignment = Alignment.Center) {
         if (imageUrl.isNotBlank()) AsyncImage(model = imageUrl, contentDescription = "Foto da comunidade", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Text(name.trim().take(1).uppercase().ifBlank { "Q" }, color = Color.White, fontWeight = FontWeight.Medium, fontSize = (diameter.value * 0.42f).sp)
+        else QinblyInitialAvatar(name.ifBlank { "Q" }, name.ifBlank { "Q" })
     }
 }
 
@@ -10676,7 +10676,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             )
                         } else {
                             Box(Modifier.fillMaxSize().clip(CircleShape).background(RemoteAppearance.screenBackgroundColor), contentAlignment = Alignment.Center) {
-                                Text(recipientUsername.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Medium)
+                                QinblyInitialAvatar(recipientUsername, recipientUsername)
                             }
                         }
                     }
@@ -10943,7 +10943,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                             Row(Modifier.padding(top = 8.dp, start = 4.dp).clickable(onClick = openShared), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                                 Box(Modifier.size(26.dp).clip(CircleShape).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
                                                     if (sp.avatarUrl.isNotBlank()) AsyncImage(model = sp.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                                                    else Text(sp.displayName.ifBlank { sp.username }.take(1).uppercase(), color = QiblyTheme.text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
+                                                    else QinblyInitialAvatar(sp.displayName.ifBlank { sp.username }, sp.username)
                                                 }
                                                 Text(sp.displayName.ifBlank { sp.username }, color = QiblyTheme.text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                                 if (sp.verified) QinblyVerifiedBadge(14.dp)
@@ -17813,9 +17813,7 @@ private fun QinblyVideoSendSheet(
                         Column(Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).clickable { sendTo(username, name) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
                                 if (avatar.isNotBlank()) AsyncImage(model = avatar, contentDescription = null, modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
-                                else Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(colors[(username.hashCode() and 0x7fffffff) % colors.size])), contentAlignment = Alignment.Center) {
-                                    Text(name.ifBlank { username }.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 20.sp)
-                                }
+                                else QinblyInitialAvatar(name.ifBlank { username }, username, Modifier.fillMaxSize().clip(CircleShape))
                                 if (done) Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) { QinblyCheckIcon(Color.White, 24.dp) }
                             }
                             Text(name.ifBlank { username }, color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))

@@ -104,7 +104,7 @@ internal fun QinblyForwardPicker(rawBody: String?, preview: String, onDismiss: (
                         ) {
                             Box(Modifier.size(48.dp).clip(CircleShape).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
                                 if (c.avatarUrl.isNotBlank()) coil.compose.AsyncImage(model = c.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                else Text(c.displayName.ifBlank { c.username }.take(1).uppercase(), color = text, fontWeight = FontWeight.Medium, fontSize = 18.sp)
+                                else QinblyInitialAvatar(c.displayName.ifBlank { c.username }, c.username)
                             }
                             Column(Modifier.weight(1f)) {
                                 Text(c.displayName.ifBlank { c.username }, color = text, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
