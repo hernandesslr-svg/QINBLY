@@ -28,6 +28,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Info
@@ -215,7 +217,7 @@ internal fun QinblyMessageSheet(
                 if (if (community) onDelete != null else isOwn) Option(Icons.Default.Delete, if (community) "Excluir mensagem" else "Cancelar envio", Color(0xFFE5484D), Color(0xFFE5484D)) { confirmCancel = true }
                 Option(Icons.Default.Info, "Sobre a mensagem", menuAccent) { showInfo = true }
                 if (onBubble != null) Option(Icons.Default.Palette, "Cor do balão", menuAccent) { onDismiss(); onBubble() }
-                if (!community) Option(Icons.Default.PushPin, if (pinned) "Desafixar" else "Fixar no topo", menuAccent) { onTogglePin(message.id); onDismiss() }
+                if (!community) Option(Icons.Outlined.PushPin, if (pinned) "Desafixar" else "Fixar no topo", menuAccent) { onTogglePin(message.id); onDismiss() }
                 run {
                     if (kind == MsgKind.TEXT) Option(Icons.Outlined.ContentCopy, "Copiar texto", menuAccent) {
                         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("mensagem", message.body))
@@ -237,7 +239,7 @@ internal fun QinblyMessageSheet(
                         context.startActivity(android.content.Intent.createChooser(send, "Compartilhar").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                     if (kind == MsgKind.STICKER && message.stickerUrl.isNotBlank() && !isOwn) Option(Icons.Default.Star, "Salvar nas minhas figurinhas", Color(0xFFFFD60A)) { onDismiss(); ensureSticker(false) }
-                    if (!isOwn && !community) Option(Icons.Default.Flag, "Denunciar mensagem", Color(0xFFF5B301)) { onReport(message.id) }
+                    if (!isOwn && !community) Option(Icons.Outlined.Flag, "Denunciar mensagem", Color(0xFFF5B301)) { onReport(message.id) }
                 }
             }
         }

@@ -54,6 +54,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Language
@@ -9192,7 +9193,7 @@ private fun QinblyMemberRow(
         if (canManage) Box {
             IconButton(onClick = { onOpenMenu(m) }) { Icon(Icons.Default.MoreVert, contentDescription = "Opções", tint = QiblyTheme.secondary) }
             DropdownMenu(expanded = menuOpen, onDismissRequest = onCloseMenu) {
-                DropdownMenuItem(text = { Text("Ver perfil") }, leadingIcon = { Icon(Icons.Outlined.Person, null) }, onClick = { onCloseMenu(); onProfile(m) })
+                DropdownMenuItem(text = { Text("Ver perfil") }, leadingIcon = { Icon(Icons.Outlined.PersonOutline, null) }, onClick = { onCloseMenu(); onProfile(m) })
                 if (viewerIsOwner && m.role == "member") DropdownMenuItem(text = { Text("Tornar admin") }, leadingIcon = { Icon(Icons.Outlined.Shield, null) }, onClick = { onCloseMenu(); onAction(m, "admin") })
                 if (viewerIsOwner && m.role == "admin") DropdownMenuItem(text = { Text("Remover de admin") }, leadingIcon = { Icon(Icons.Outlined.Shield, null) }, onClick = { onCloseMenu(); onAction(m, "member") })
                 DropdownMenuItem(text = { Text("Remover da comunidade", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.PersonRemove, null, tint = Color(0xFFD92D20)) }, onClick = { onCloseMenu(); onAction(m, "remove") })
@@ -9497,7 +9498,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                         Triple(if (mutedFlag) "Reativar" else "Silenciar", if (mutedFlag) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, 0),
                                         Triple("Compartilhar", Icons.Outlined.Share, 1),
                                         Triple("Fundo", Icons.Outlined.Image, 2),
-                                        Triple("Balão", Icons.Outlined.Palette, 4),
+                                        Triple("Balão", Icons.Outlined.Sms, 4),
                                         Triple(if (descHidden) "Mostrar" else "Ocultar", if (descHidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, 3)
                                     ).forEach { (label, icon, kind) ->
                                         Column(
@@ -9575,7 +9576,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                 @Composable
                 fun ChatOptionItems(close: () -> Unit) {
                                 DropdownMenuItem(text = { Text("Dados da comunidade") }, leadingIcon = { Icon(Icons.Outlined.Info, null, tint = QinblyBrand.Accent) }, onClick = { close(); showInfo = true })
-                                DropdownMenuItem(text = { Text("Cor do meu balão") }, leadingIcon = { Icon(Icons.Outlined.Palette, null, tint = QinblyBrand.Accent) }, onClick = { close(); showBubblePicker = true })
+                                DropdownMenuItem(text = { Text("Cor do meu balão") }, leadingIcon = { Icon(Icons.Outlined.Sms, null, tint = QinblyBrand.Accent) }, onClick = { close(); showBubblePicker = true })
                     DropdownMenuItem(text = { Text("Plano de fundo") }, leadingIcon = { Icon(Icons.Outlined.Image, null, tint = QinblyBrand.Accent) }, onClick = { close(); showCBgPicker = true })
                                 DropdownMenuItem(text = { Text(if (descPinned) "Desafixar descrição" else "Fixar descrição") }, leadingIcon = { Icon(Icons.Outlined.PushPin, null, tint = QinblyBrand.Accent) }, onClick = { close(); descPinned = !descPinned; prefs.edit().putBoolean("community_desc_pinned_$communityId", descPinned).apply() })
                                 DropdownMenuItem(text = { Text(if (mutedFlag) "Reativar notificação" else "Silenciar notificação") }, leadingIcon = { Icon(if (mutedFlag) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, null, tint = QinblyBrand.Accent) }, onClick = { close(); mutedFlag = !mutedFlag; prefs.edit().putBoolean("community_muted_$communityId", mutedFlag).apply() })
@@ -10591,7 +10592,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     if (peerOnline) Text("online", color = Color(0xFF2FA84F), fontSize = 12.5.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                 }
                 IconButton(onClick = { conversationSearch = !conversationSearch; if (!conversationSearch) messageSearch = "" }) {
-                    Icon(Icons.Default.Search, contentDescription = "Pesquisar nesta conversa", tint = chatSecondary)
+                    Icon(Icons.Outlined.Search, contentDescription = "Pesquisar nesta conversa", tint = chatSecondary)
                 }
                 Box {
                     IconButton(onClick = { showConversationMenu = true }) {
@@ -10600,7 +10601,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     DropdownMenu(expanded = showConversationMenu, onDismissRequest = { showConversationMenu = false }, modifier = Modifier.background(if (chatBg == null) RemoteAppearance.screenBackgroundColor else QinblyChatBackgrounds.barColor(chatBg))) {
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text(if (isMuted) "Ativar notificações" else "Silenciar notificações") },
-                            leadingIcon = { Icon(Icons.Default.NotificationsOff, null, tint = QinblyBrand.Accent) },
+                            leadingIcon = { Icon(Icons.Outlined.NotificationsOff, null, tint = QinblyBrand.Accent) },
                             onClick = {
                                 isMuted = !isMuted
                                 prefs.edit().putBoolean("muted_$recipientUsername", isMuted).apply()
@@ -10610,7 +10611,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text(if (isPinned) "Desafixar conversa" else "Fixar conversa") },
-                            leadingIcon = { Icon(Icons.Default.PushPin, null, tint = QinblyBrand.Accent) },
+                            leadingIcon = { Icon(Icons.Outlined.PushPin, null, tint = QinblyBrand.Accent) },
                             onClick = {
                                 isPinned = !isPinned
                                 prefs.edit().putBoolean("pinned_$recipientUsername", isPinned).apply()
@@ -10620,10 +10621,10 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Limpar conversa") },
-                            leadingIcon = { Icon(Icons.Default.DeleteForever, null, tint = Color(0xFFE5484D)) },                            onClick = { showConversationMenu = false; showClearConfirm = true }
+                            leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFE5484D)) },                            onClick = { showConversationMenu = false; showClearConfirm = true }
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText),                             text = { Text("Bloquear usuário") },
-                            leadingIcon = { Icon(Icons.Default.Block, null, tint = Color(0xFFE5484D)) },
+                            leadingIcon = { Icon(Icons.Outlined.Block, null, tint = Color(0xFFE5484D)) },
                             onClick = { showConversationMenu = false; showBlockConfirm = true }                        )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Denunciar usuário") },
@@ -10637,7 +10638,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
                             text = { Text("Meu balão") },
-                            leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, null, tint = QinblyBrand.Accent) },
+                            leadingIcon = { Icon(Icons.Outlined.Sms, null, tint = QinblyBrand.Accent) },
                             onClick = { showConversationMenu = false; showBubblePicker = true }
                         )
                         DropdownMenuItem(colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = chatText), 
@@ -13476,8 +13477,8 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
                         val sendIntent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "Perfil de $displayName no ${QinblyBrand.Name}: @$publicUsername") }
                         context.startActivity(Intent.createChooser(sendIntent, "Compartilhar perfil"))
                     }
-                    optionRow(Icons.Default.Flag, "Denunciar perfil", Color(0xFFD33B3B)) { showMoreOptions = false; showPhotoReport = true }
-                    optionRow(Icons.Default.Block, "Bloquear perfil", Color(0xFFD33B3B)) { showMoreOptions = false; confirmBlock = true }
+                    optionRow(Icons.Outlined.Flag, "Denunciar perfil", Color(0xFFD33B3B)) { showMoreOptions = false; showPhotoReport = true }
+                    optionRow(Icons.Outlined.Block, "Bloquear perfil", Color(0xFFD33B3B)) { showMoreOptions = false; confirmBlock = true }
                 }
             }
         }
@@ -17562,7 +17563,7 @@ private fun QinblyVideoMoreSheet(
                     else row(Icons.Default.Link, "Copiar link") { copyLink() }
                     if (longPress) { if (!mine) row(Icons.Outlined.VisibilityOff, "Não tenho interesse") { onDismiss(); onHide() } }
                     else if (!mine) row(Icons.Outlined.VisibilityOff, "Ocultar publicação") { onDismiss(); onHide() }
-                    if (!mine) row(Icons.Default.Flag, "Denunciar publicação") { onDismiss(); onReport() }
+                    if (!mine) row(Icons.Outlined.Flag, "Denunciar publicação") { onDismiss(); onReport() }
                 }
                 // Grupo 2: velocidade, limpar tela, rolagem automática (e copiar link, ao segurar)
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(card)) {
@@ -17597,7 +17598,7 @@ private fun QinblyVideoMoreSheet(
                             } catch (e: Exception) { android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice(e.message ?: "Não foi possível silenciar agora.") } }
                         }.start()
                     }
-                    row(Icons.Default.Block, "Bloquear " + post.displayName.ifBlank { "@" + post.username }, tint = Color(0xFFFF5A5F)) { confirmBlock = true }
+                    row(Icons.Outlined.Block, "Bloquear " + post.displayName.ifBlank { "@" + post.username }, tint = Color(0xFFFF5A5F)) { confirmBlock = true }
                 }
             }
         }
@@ -17790,7 +17791,7 @@ private fun QinblyVideoSendSheet(
                 // Embaixo: Denunciar e Não tenho interesse
                 androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (!post.username.equals(currentUsername.removePrefix("@"), ignoreCase = true)) {
-                        item { circleAction("Denunciar", { onDismiss(); onReport() }) { Icon(Icons.Default.Flag, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp)) } }
+                        item { circleAction("Denunciar", { onDismiss(); onReport() }) { Icon(Icons.Outlined.Flag, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp)) } }
                         item { circleAction("Não tenho interesse", { onDismiss(); onNotInterested() }) { Icon(Icons.Outlined.VisibilityOff, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp)) } }
                     }
                 }
@@ -17929,8 +17930,8 @@ private fun QinblyChatInfoScreen(
                 optRow("Balão do chat", onClick = onBubble, trailing = {
                     Text(bubbleLabel, color = QiblyTheme.secondary, fontSize = 14.sp)
                     chevron()
-                }) { QinblyInfoIcon("bubble", QinblyBrand.Accent, 24.dp) }
-                optRow("Plano de fundo", onClick = onBackground, trailing = chevron) { QinblyInfoIcon("wall", QinblyBrand.Accent, 24.dp) }
+                }) { Icon(Icons.Outlined.Sms, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(22.dp)) }
+                optRow("Plano de fundo", onClick = onBackground, trailing = chevron) { Icon(Icons.Outlined.Image, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(22.dp)) }
                 optRow("Silenciar mensagens", onClick = { onMuted(!muted) }, trailing = {
                     androidx.compose.material3.Switch(checked = muted, onCheckedChange = { onMuted(it) }, colors = qinblySwitchColors())
                 }) { Icon(Icons.Outlined.NotificationsOff, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(22.dp)) }
@@ -17943,7 +17944,7 @@ private fun QinblyChatInfoScreen(
                         if (it) QinblyStoryMute.mute(prefs, username) else QinblyStoryMute.unmute(prefs, username)
                     }, colors = qinblySwitchColors())
                 }) { QinblyInfoIcon("stories", QinblyBrand.Accent, 24.dp) }
-                optRow("Limpar conversa", chip = Color(0xFFE5484D).copy(alpha = 0.14f), onClick = onClear) { QinblyInfoIcon("clean", Color(0xFFE5484D), 24.dp) }
+                optRow("Limpar conversa", chip = Color(0xFFE5484D).copy(alpha = 0.14f), onClick = onClear) { Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = Color(0xFFE5484D), modifier = Modifier.size(22.dp)) }
                 optRow("Bloquear", chip = Color(0xFFE5484D).copy(alpha = 0.14f), onClick = onBlock) { Icon(Icons.Outlined.Block, contentDescription = null, tint = Color(0xFFE5484D), modifier = Modifier.size(22.dp)) }
                 optRow("Denunciar", chip = Color(0xFFF5B301).copy(alpha = 0.16f), onClick = onReport) { Icon(Icons.Outlined.Flag, contentDescription = null, tint = Color(0xFFF5B301), modifier = Modifier.size(22.dp)) }
             }

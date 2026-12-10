@@ -17,6 +17,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -77,13 +83,13 @@ internal fun QinblyInboxMenu(
                     }
                 }.width(270.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF171719)).padding(vertical = 4.dp)
             ) {
-                Option(Icons.Default.Person, "Ver perfil", accent) { onDismiss(); onProfile() }
+                Option(Icons.Outlined.PersonOutline, "Ver perfil", accent) { onDismiss(); onProfile() }
                 if (unread) Option(Icons.Default.Check, "Marcar como lida", accent) { onDismiss(); onMarkRead() }
-                Option(Icons.Default.PushPin, if (pinned) "Desafixar conversa" else "Fixar conversa", accent) { onDismiss(); onTogglePin() }
-                Option(if (muted) Icons.Default.Notifications else Icons.Default.NotificationsOff, if (muted) "Reativar notificações" else "Silenciar notificações", textColor) { onDismiss(); onToggleMute() }
+                Option(Icons.Outlined.PushPin, if (pinned) "Desafixar conversa" else "Fixar conversa", accent) { onDismiss(); onTogglePin() }
+                Option(if (muted) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, if (muted) "Reativar notificações" else "Silenciar notificações", textColor) { onDismiss(); onToggleMute() }
                 Option(Icons.Default.Delete, "Apagar conversa", red, red) { onDismiss(); onDelete() }
-                Option(Icons.Default.Block, "Bloquear", red, red) { onDismiss(); onBlock() }
-                Option(Icons.Default.Flag, "Denunciar", red, red) { onDismiss(); onReport() }
+                Option(Icons.Outlined.Block, "Bloquear", red, red) { onDismiss(); onBlock() }
+                Option(Icons.Outlined.Flag, "Denunciar", red, red) { onDismiss(); onReport() }
             }
         }
     }

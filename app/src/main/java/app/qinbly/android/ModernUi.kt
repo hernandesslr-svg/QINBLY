@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.ButtonColors
@@ -193,7 +194,7 @@ internal fun QinblyMenuIcon(label: String) {
         l.contains("denunc") -> androidx.compose.material.icons.Icons.Outlined.Flag
         l.contains("copiar") -> androidx.compose.material.icons.Icons.Outlined.ContentCopy
         l.contains("editar") -> androidx.compose.material.icons.Icons.Outlined.Edit
-        l.contains("perfil") && l.contains("ver") -> androidx.compose.material.icons.Icons.Outlined.Person
+        l.contains("perfil") && l.contains("ver") -> androidx.compose.material.icons.Icons.Outlined.PersonOutline
         l.contains("fixar") -> androidx.compose.material.icons.Icons.Outlined.PushPin
         l.contains("exclu") -> androidx.compose.material.icons.Icons.Outlined.DeleteOutline
         l.contains("ocultar") -> androidx.compose.material.icons.Icons.Outlined.VisibilityOff
