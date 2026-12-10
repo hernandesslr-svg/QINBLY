@@ -2522,7 +2522,7 @@ private fun QinblyApp() {
                         alwaysShowLabel = true,
                         colors = navColors
                     )
-                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { QinblyNavPill(tab == 4 && !showNotifications && !showSearchDialog, videoChrome) { Icon(if (tab == 4 && !showNotifications && !showSearchDialog) QinblyNavProfileFilled else QinblyNavProfileLine, contentDescription = "Perfil", modifier = Modifier.size(if (navVideo) 24.dp else 29.dp), tint = navInk) } }, label = qinblyNavLabel("Perfil", tab == 4 && !showNotifications && !showSearchDialog), alwaysShowLabel = true, colors = navColors)
+                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { QinblyNavPill(tab == 4 && !showNotifications && !showSearchDialog, videoChrome) { Icon(if (tab == 4 && !showNotifications && !showSearchDialog) QinblyNavProfileFilled else QinblyNavProfileLine, contentDescription = "Perfil", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Perfil", tab == 4 && !showNotifications && !showSearchDialog), alwaysShowLabel = true, colors = navColors)
                 }
             }
             }
