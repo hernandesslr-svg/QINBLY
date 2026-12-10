@@ -382,7 +382,7 @@ private val Muted: Color get() = if (QiblyTheme.dark) Color(0xFFF2F4F8) else Col
 
 @androidx.compose.runtime.Composable
 private fun RepostVerifiedIcon(verified: Boolean, tint: Color = Color.White, strokeWidth: Float = 2f) {
-    // Repostar: duas setas em pé, num quadradinho de cantos pouco arredondados (grade 24x24, contorno arredondado).
+    // Repostar: duas setas curvas em círculo, pontas abertas em V (grade 24x24, contorno arredondado).
     // Ao tocar, as setas dão uma volta inteira e o "verificado" aparece (ou some) dentro delas, na mesma cor.
     val spin = remember { androidx.compose.animation.core.Animatable(360f) }
     var firstFrame by remember { mutableStateOf(true) }
@@ -402,7 +402,7 @@ private fun RepostVerifiedIcon(verified: Boolean, tint: Color = Color.White, str
             join = androidx.compose.ui.graphics.StrokeJoin.Round
         )
         val arrows = androidx.compose.ui.graphics.vector.PathParser()
-            .parsePathString("M4 10V9a3 3 0 0 1 3-3h13M17 3l3 3-3 3M20 14v1a3 3 0 0 1-3 3H4M7 15l-3 3 3 3")
+            .parsePathString("M4.20 9.16A8.3 8.3 0 0 1 19.19 7.85M20.81 5.75L19.79 8.89L16.56 8.20M19.80 14.84A8.3 8.3 0 0 1 4.81 16.15M3.19 18.25L4.21 15.11L7.44 15.80")
             .toPath()
         withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
             drawPath(arrows, tint, style = stroke)
@@ -447,11 +447,11 @@ internal val QinblySilverEdge: Color get() = if (QiblyTheme.dark) Color(0x8CD6D8
 
 @androidx.compose.runtime.Composable
 private fun QinblyShareArrowIcon(tint: Color = Color.White, iconSize: Dp = 26.dp, outline: Boolean = true, strokeWidth: Float = 2.2f) {
-    // Aviãozinho de enviar: gordinho, pontas arredondadas (grade 24x24), igual ao esboço da Home.
+    // Aviãozinho de enviar: triângulo de ponta pra baixo, cantos redondos e uma dobrinha (grade 24x24), igual ao esboço aprovado.
     androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize)) {
         val parser = androidx.compose.ui.graphics.vector.PathParser()
-        val body = parser.parsePathString("M20.6 3.4Q21.8 3 21.5 4.3L16.2 19.8Q15.6 21.4 14.8 19.9L11.6 13.4L5.1 10.2Q3.6 9.4 5.2 8.8Z").toPath()
-        val fold = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M11.6 13.4L20.6 3.4").toPath()
+        val body = parser.parsePathString("M3.70 6.25Q2.40 4.00 5.00 4.00L19.00 4.00Q21.60 4.00 20.28 6.24L13.22 18.16Q11.90 20.40 10.60 18.15Z").toPath()
+        val fold = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M8.2 11.3L15.5 8").toPath()
         val st = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth + 0.4f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
         withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
             drawPath(body, tint, style = st)
@@ -5022,7 +5022,7 @@ private fun QinblyCommentButton(count: Int, onClick: () -> Unit, tone: QinblyTon
 private fun QinblyRepostButton(reposted: Boolean, count: Int, onClick: () -> Unit, tone: QinblyTone, vertical: Boolean = false) {
     QinblyActionButton(if (reposted) "Remover repost" else "Repostar", onClick, tone, vertical, qinblyCount(count)) {
         // Traço mais fino no feed (esboço aprovado); nos vídeos (lateral) continua como era.
-        RepostVerifiedIcon(reposted, tint = qinblyIconTint(tone), strokeWidth = if (tone == QinblyTone.Overlay) 2f else QINBLY_STROKE)
+        RepostVerifiedIcon(reposted, tint = qinblyIconTint(tone), strokeWidth = if (tone == QinblyTone.Overlay) 2.3f else 2.0f)
     }
 }
 
@@ -5046,8 +5046,8 @@ private fun QinblySaveButton(saved: Boolean, onClick: () -> Unit, tone: QinblyTo
 private fun QinblyShareButton(onClick: () -> Unit, tone: QinblyTone, vertical: Boolean = false) {
     val onVideo = tone == QinblyTone.Overlay && vertical
     QinblyActionButton("Enviar publicação", onClick, tone, vertical, if (onVideo) "Enviar" else null) {
-        if (onVideo) QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 0.95f)
-        else QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current, strokeWidth = QINBLY_STROKE)
+        if (onVideo) QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 1.05f)
+        else QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 1.15f, strokeWidth = 1.9f)
     }
 }
 
@@ -17491,11 +17491,11 @@ private fun QinblyVideoActionRow(post: QinblyApi.PostSummary, prefs: android.con
                 QinblyThinIcon("M20.5 11.5c0 4.2-3.8 7.5-8.5 7.5-1 0-2-.15-2.9-.4L4 20.5l1.4-4A7 7 0 0 1 3.5 11.5C3.5 7.3 7.3 4 12 4s8.5 3.3 8.5 7.5z", tint = c, iconSize = 28.dp, strokeWidth = 1.7f, modifier = Modifier.requiredSize(28.dp))
             }
             item(if (reposted) "Remover repost" else "Repostar", qinblyCount(QinblyEngagement.repostCount(post)), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }) { c ->
-                androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp) { Box(Modifier.requiredSize(28.dp)) { RepostVerifiedIcon(reposted, tint = c) } }
+                androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp) { Box(Modifier.requiredSize(28.dp)) { RepostVerifiedIcon(reposted, tint = c, strokeWidth = 2.2f) } }
             }
             // O servidor ainda não manda quantas vezes a publicação foi enviada, por isso a setinha fica sem número.
             item("Enviar publicação", null, onShare) { c ->
-                QinblyThinIcon("M21.5 2.5L10.5 13.5M21.5 2.5l-7 19-4-8.5-8.5-4 19.5-6.5z", tint = c, iconSize = 28.dp, strokeWidth = 1.7f, modifier = Modifier.requiredSize(28.dp))
+                QinblyShareArrowIcon(tint = c, iconSize = 32.dp, strokeWidth = 1.9f)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
