@@ -6252,7 +6252,7 @@ private fun QinblyPostCard(
                 }
                 QinblyCardFollow(post, prefs, onNotice)
                 // Horário compacto (2 h, 5 min, 3 d) no canto direito, antes do menu.
-                if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(8.dp)); LivePostTime(post.createdAt, QinblyBrand.TimeBlue, short = true, fontSizeSp = 9f) }
+                if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(8.dp)); LivePostTime(post.createdAt, QinblyBrand.TimeBlue, short = true, fontSizeSp = 11f) }
                 if (isMediaCard) QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = RemoteAppearance.feedTextColor, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
                 else QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = null, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true })
             }
@@ -6288,7 +6288,7 @@ private fun QinblyPostCard(
                 // O corte do quadro acompanha o rosto (a cabeça nunca fica de fora); a foto inteira abre ao tocar.
                 val faceAlignment = rememberQinblyFaceAlignment(shownPhoto, imageAspectRatio, feedRatio)
                 Box(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(8.dp))
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(14.dp))
                         // O quadro segue a proporção da foto (1:1, 4:5, 16:9, 9:16): preenche tudo, sem barras e sem zoom exagerado.
                         .aspectRatio(feedRatio)
                         .background(Color.Black)
@@ -6343,7 +6343,7 @@ private fun QinblyPostCard(
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
                     QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
-                    Box(Modifier.matchParentSize().border(1.dp, QinblySilverEdge, RoundedCornerShape(8.dp)))
+                    Box(Modifier.matchParentSize().border(1.dp, QinblySilverEdge, RoundedCornerShape(14.dp)))
                     // Foto com música: toca sozinha (sem som) quando está em foco; o botão liga o som, igual ao vídeo.
                     if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPhotoMusicSound(post.musicUrl, Modifier.matchParentSize())
                     if (demoGallery.size > 1) {
@@ -6363,7 +6363,7 @@ private fun QinblyPostCard(
 
             } else if (post.mediaUrl.isNotBlank() && post.mediaType == "video") {
                 // Na aba Explorar o vídeo é mais baixo (quadrado); nas outras abas continua 4:5.
-                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(8.dp)).aspectRatio(feedRatio).background(Color.Black)) {
+                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(14.dp)).aspectRatio(feedRatio).background(Color.Black)) {
                     if (badge != null) Surface(
                         modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                         color = QinblyBrand.AccentDeep.copy(alpha = 0.92f),
@@ -6386,7 +6386,7 @@ private fun QinblyPostCard(
                         QiblyPublicationVideo(url = post.mediaUrl, modifier = Modifier.fillMaxSize(), fitPoster = smallVideo, square = true)
                         QinblyHeartBurst(videoBurst, Modifier.align(Alignment.Center))
                     }
-                    Box(Modifier.matchParentSize().border(1.dp, QinblySilverEdge, RoundedCornerShape(8.dp)))
+                    Box(Modifier.matchParentSize().border(1.dp, QinblySilverEdge, RoundedCornerShape(14.dp)))
                 }
             }
             if (post.mediaType == "poll" && post.pollOptions.isNotEmpty()) {
@@ -7969,12 +7969,12 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         // Linha de cima: criar (quadrado com lápis) e sino (notificações), à direita, acima das abas. Na aba Vídeos somem, mas o espaço fica para as abas não pularem.
         if (onVideoTab) Spacer(Modifier.fillMaxWidth().height(44.dp)) else Row(Modifier.fillMaxWidth().padding(end = 16.dp, top = 6.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Escrever") { onCreateWith("text", "") }, contentAlignment = Alignment.Center) {
-                Icon(QinblyFeedCreateIcon, contentDescription = "Escrever", tint = hdrText, modifier = Modifier.size(23.dp))
+                Icon(QinblyFeedCreateIcon, contentDescription = "Escrever", tint = hdrText, modifier = Modifier.size(28.dp))
             }
             Spacer(Modifier.width(6.dp))
             Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxSize().clip(CircleShape).clickable(onClickLabel = "Notificações", onClick = onNotifications), contentAlignment = Alignment.Center) {
-                    Icon(QinblyFeedBellIcon, contentDescription = "Notificações", tint = hdrText, modifier = Modifier.size(23.dp))
+                    Icon(QinblyFeedBellIcon, contentDescription = "Notificações", tint = hdrText, modifier = Modifier.size(28.dp))
                 }
                 if (unreadNotifications > 0) {
                     Box(
@@ -8044,7 +8044,10 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 contentPadding = PaddingValues(top = 0.dp, bottom = 18.dp)
             ) {
                 if (selectedFeedTab == "Descobrir") item(key = "home-stories") {
-                    QinblyStoriesRow(onNotice, onOpenProfile, onOpenConversation, onAddStory)
+                    Column {
+                        QinblyStoriesRow(onNotice, onOpenProfile, onOpenConversation, onAddStory)
+                        Box(Modifier.fillMaxWidth().height(0.5.dp).background(QiblyTheme.border))
+                    }
                 }
                 if (selectedFeedTab == "Em alta") item(key = "explore-chips") {
                     val chipScroll = rememberScrollState()
@@ -13847,7 +13850,12 @@ private fun BoxScope.QinblyNavUnderline(show: Boolean, color: Color, videoChrome
 /** Nome embaixo do ícone da barra de baixo (some nos vídeos); a aba aberta fica em negrito. */
 private fun qinblyNavLabel(text: String, selected: Boolean, videoChrome: Boolean): (@Composable () -> Unit)? {
     if (videoChrome) return null
-    return { Text(text, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal, maxLines = 1, softWrap = false) }
+    // Aba aberta: nome em negrito e um tracinho fino embaixo (esboço da Home), sem a pílula cinza.
+    return {
+        val ink = androidx.compose.material3.LocalContentColor.current
+        Text(text, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false,
+            modifier = if (selected) Modifier.drawBehind { drawLine(ink, Offset(0f, size.height + 1.dp.toPx()), Offset(size.width, size.height + 1.dp.toPx()), strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round) } else Modifier)
+    }
 }
 
 /** Fundinho oval cinza fraquinho atrás do ícone da aba aberta da barra de baixo. */
@@ -13856,7 +13864,7 @@ private fun QinblyNavPill(selected: Boolean, videoChrome: Boolean, content: @Com
     val tint = if (QiblyTheme.dark || videoChrome) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
     Box(
         Modifier.size(width = if (videoChrome) 60.dp else 64.dp, height = if (videoChrome) 34.dp else 34.dp)
-            .clip(RoundedCornerShape(50)).background(if (selected) tint else Color.Transparent),
+            .clip(RoundedCornerShape(50)).background(if (selected && videoChrome) tint else Color.Transparent),
         contentAlignment = Alignment.Center,
         content = content
     )
