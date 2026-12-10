@@ -6258,7 +6258,7 @@ private fun QinblyPostCard(
                         Text(
                             post.displayName.ifBlank { post.username }.ifBlank { QinblyBrand.Name },
                             color = RemoteAppearance.feedTextColor, fontSize = 16.5.sp,
-                            fontWeight = FontWeight.Medium, fontFamily = nameFontFamily(nameFontStyle),
+                            fontWeight = FontWeight.SemiBold, fontFamily = nameFontFamily(nameFontStyle),
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false).clickable { if (post.username.isNotBlank()) onOpenProfile(post.username) }
                         )
