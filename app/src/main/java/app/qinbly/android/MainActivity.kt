@@ -5155,13 +5155,13 @@ private fun QinblyTwoBarsIcon(tint: Color, size: Dp = 29.dp) {
 /** Menu do post no feed: dois tracinhos iguais (esboço aprovado), traço fino padrão. */
 @Composable
 private fun QinblyEqualsIcon(tint: Color, size: Dp = 28.dp) {
-    // 22 dp no total; dois traços de 14 dp, 1,5 dp de espessura, 5 dp entre eles, pontas arredondadas.
+    // 22 dp no total; dois traços de 14 dp, 2,3 dp de espessura (mesmo traço dos ícones de baixo do post), 5 dp entre eles, pontas arredondadas.
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
         val d = density
         val cx = this.size.width / 2f; val cy = this.size.height / 2f
         val half = 9f * d; val gap = 3.5f * d
-        drawLine(tint, Offset(cx - half, cy - gap), Offset(cx + half, cy - gap), strokeWidth = 1.8f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(tint, Offset(cx - half, cy + gap), Offset(cx + half, cy + gap), strokeWidth = 1.8f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tint, Offset(cx - half, cy - gap), Offset(cx + half, cy - gap), strokeWidth = 2.3f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tint, Offset(cx - half, cy + gap), Offset(cx + half, cy + gap), strokeWidth = 2.3f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 
