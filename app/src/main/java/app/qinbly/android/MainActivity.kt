@@ -381,8 +381,11 @@ private val Muted: Color get() = if (QiblyTheme.dark) Color(0xFFF2F4F8) else Col
 
 
 
+/** Traço padrão dos ícones de ação dos posts (coração, comentário, repostar, enviar, salvar e os dois tracinhos), em qualquer tela. */
+private const val QINBLY_ACTION_STROKE = 2.0f
+
 @androidx.compose.runtime.Composable
-private fun RepostVerifiedIcon(verified: Boolean, tint: Color = Color.White, strokeWidth: Float = 2f) {
+private fun RepostVerifiedIcon(verified: Boolean, tint: Color = Color.White, strokeWidth: Float = QINBLY_ACTION_STROKE) {
     // Repostar: duas setas curvas em círculo, pontas abertas em V (grade 24x24, contorno arredondado).
     // Ao tocar, as setas dão uma volta inteira e o "verificado" aparece (ou some) dentro delas, na mesma cor.
     val spin = remember { androidx.compose.animation.core.Animatable(360f) }
@@ -418,7 +421,7 @@ private fun RepostVerifiedIcon(verified: Boolean, tint: Color = Color.White, str
 }
 
 @androidx.compose.runtime.Composable
-private fun QinblyCommentIcon(tint: Color, iconSize: Dp = 24.dp, flip: Boolean = false, filled: Boolean = false, strokeWidth: Float = QINBLY_STROKE) {
+private fun QinblyCommentIcon(tint: Color, iconSize: Dp = 24.dp, flip: Boolean = false, filled: Boolean = false, strokeWidth: Float = QINBLY_ACTION_STROKE) {
     // Balão redondo com 2 tracinhos dentro. Grade 24x24, contorno arredondado. Cheio: balão branco com os tracinhos vazados.
     androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize).then(if (filled) Modifier.graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen) else Modifier)) {
         val k = size.width / 24f
@@ -447,13 +450,14 @@ private fun QinblyCommentIcon(tint: Color, iconSize: Dp = 24.dp, flip: Boolean =
 internal val QinblySilverEdge: Color get() = if (QiblyTheme.dark) Color(0x8CD6D8E0) else Color(0x33000000)
 
 @androidx.compose.runtime.Composable
-private fun QinblyShareArrowIcon(tint: Color = Color.White, iconSize: Dp = 26.dp, outline: Boolean = true, strokeWidth: Float = 2.2f) {
+private fun QinblyShareArrowIcon(tint: Color = Color.White, iconSize: Dp = 26.dp, outline: Boolean = true, strokeWidth: Float = QINBLY_ACTION_STROKE) {
     // Aviãozinho de enviar: triângulo de ponta pra baixo, cantos redondos e uma dobrinha (grade 24x24), igual ao esboço aprovado.
     androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize)) {
         val parser = androidx.compose.ui.graphics.vector.PathParser()
         val body = parser.parsePathString("M5.03 4.20L18.58 4.20Q20.51 4.20 20.40 6.46L13.31 18.61C12.34 20.54 10.40 20.01 9.87 17.96L8.25 12.48L3.42 7.53C2.66 6.67 2.98 4.52 5.03 4.20Z").toPath()
         val fold = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M8.25 12.48L14.60 8.50").toPath()
-        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        // Espessura em dp igual à dos outros ícones de ação (grade de 28dp), qualquer que seja o tamanho do avião.
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth * 28.dp.toPx() / size.width, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
         withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
             drawPath(body, tint, style = st)
             drawPath(fold, tint, style = st)
@@ -4992,7 +4996,7 @@ private fun QinblyLikeButton(liked: Boolean, count: Int, onClick: () -> Unit, to
             "M12 20.5C5 15.5 3 12 3 9a4.5 4.5 0 0 1 9-1.2A4.5 4.5 0 0 1 21 9c0 3-2 6.5-9 11.5z",
             tint = if (liked) QinblyBrand.Liked else qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current,
             modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
-            fill = if (liked) QinblyBrand.Liked else null, strokeWidth = 2.0f
+            fill = if (liked) QinblyBrand.Liked else null, strokeWidth = QINBLY_ACTION_STROKE
         )
         if (picker) androidx.compose.ui.window.Popup(alignment = Alignment.TopCenter, offset = androidx.compose.ui.unit.IntOffset(0, -150), onDismissRequest = { picker = false }) {
             Row(Modifier.clip(RoundedCornerShape(28.dp)).background(Color(0xE61C1C20)).padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -5015,7 +5019,7 @@ private fun QinblyLikeButton(liked: Boolean, count: Int, onClick: () -> Unit, to
 private fun QinblyCommentButton(count: Int, onClick: () -> Unit, tone: QinblyTone, vertical: Boolean = false) {
     QinblyActionButton("Comentários", onClick, tone, vertical, qinblyCount(count)) {
         // Balão redondo com 2 tracinhos. Nos vídeos (lateral) a pontinha fica na direita; no resto do app, na esquerda.
-        QinblyCommentIcon(qinblyIconTint(tone), LocalQinblyActionIconSize.current, flip = tone == QinblyTone.Overlay && vertical, strokeWidth = 2.0f)
+        QinblyCommentIcon(qinblyIconTint(tone), LocalQinblyActionIconSize.current, flip = tone == QinblyTone.Overlay && vertical)
     }
 }
 
@@ -5023,7 +5027,7 @@ private fun QinblyCommentButton(count: Int, onClick: () -> Unit, tone: QinblyTon
 private fun QinblyRepostButton(reposted: Boolean, count: Int, onClick: () -> Unit, tone: QinblyTone, vertical: Boolean = false) {
     QinblyActionButton(if (reposted) "Remover repost" else "Repostar", onClick, tone, vertical, qinblyCount(count)) {
         // Traço mais fino no feed (esboço aprovado); nos vídeos (lateral) continua como era.
-        RepostVerifiedIcon(reposted, tint = qinblyIconTint(tone), strokeWidth = if (tone == QinblyTone.Overlay) 2.3f else 2.0f)
+        RepostVerifiedIcon(reposted, tint = qinblyIconTint(tone), strokeWidth = QINBLY_ACTION_STROKE)
     }
 }
 
@@ -5038,7 +5042,7 @@ private fun QinblySaveButton(saved: Boolean, onClick: () -> Unit, tone: QinblyTo
         ) else QinblyThinIcon(
             "M6 3h12v18l-6-4.5L6 21z",
             tint = if (saved) Color(0xFFFFD54F) else qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current,
-            fill = if (saved) Color(0xFFFFD54F) else null, strokeWidth = 2.0f
+            fill = if (saved) Color(0xFFFFD54F) else null, strokeWidth = QINBLY_ACTION_STROKE
         )
     }
 }
@@ -5048,7 +5052,7 @@ private fun QinblyShareButton(onClick: () -> Unit, tone: QinblyTone, vertical: B
     val onVideo = tone == QinblyTone.Overlay && vertical
     QinblyActionButton("Enviar publicação", onClick, tone, vertical, if (onVideo) "Enviar" else null) {
         if (onVideo) QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 1.05f)
-        else QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 1.15f, strokeWidth = 1.9f)
+        else QinblyShareArrowIcon(tint = qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current * 1.15f)
     }
 }
 
@@ -5155,13 +5159,13 @@ private fun QinblyTwoBarsIcon(tint: Color, size: Dp = 29.dp) {
 /** Menu do post no feed: dois tracinhos iguais (esboço aprovado), traço fino padrão. */
 @Composable
 private fun QinblyEqualsIcon(tint: Color, size: Dp = 28.dp) {
-    // 22 dp no total; dois traços de 14 dp, 2,3 dp de espessura (mesmo traço dos ícones de baixo do post), 5 dp entre eles, pontas arredondadas.
+    // 22 dp no total; dois traços de 14 dp, mesma espessura dos ícones de ação (QINBLY_ACTION_STROKE na grade 24), 5 dp entre eles, pontas arredondadas.
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
         val d = density
         val cx = this.size.width / 2f; val cy = this.size.height / 2f
         val half = 9f * d; val gap = 3.5f * d
-        drawLine(tint, Offset(cx - half, cy - gap), Offset(cx + half, cy - gap), strokeWidth = 2.3f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(tint, Offset(cx - half, cy + gap), Offset(cx + half, cy + gap), strokeWidth = 2.3f * d, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tint, Offset(cx - half, cy - gap), Offset(cx + half, cy - gap), strokeWidth = 28.dp.toPx() * QINBLY_ACTION_STROKE / 24f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tint, Offset(cx - half, cy + gap), Offset(cx + half, cy + gap), strokeWidth = 28.dp.toPx() * QINBLY_ACTION_STROKE / 24f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 
@@ -17486,23 +17490,23 @@ private fun QinblyVideoActionRow(post: QinblyApi.PostSummary, prefs: android.con
             item(if (liked) "Descurtir" else "Curtir", qinblyCount(QinblyEngagement.likeCount(post)), { QinblyEngagement.toggleLike(prefs, post, onNotice) }) { c ->
                 val on = liked && c != Color.Black
                 QinblyThinIcon("M12 20.5l-1.1-1C5.7 14.9 3 12.4 3 9a4.6 4.6 0 0 1 4.6-4.6c1.7 0 3.4.9 4.4 2.3 1-1.4 2.7-2.3 4.4-2.3A4.6 4.6 0 0 1 21 9c0 3.4-2.7 5.9-7.9 10.5l-1.1 1z",
-                    tint = if (on) QinblyBrand.Liked else c, iconSize = 28.dp, fill = if (on) QinblyBrand.Liked else null, strokeWidth = 1.7f, modifier = Modifier.requiredSize(28.dp))
+                    tint = if (on) QinblyBrand.Liked else c, iconSize = 28.dp, fill = if (on) QinblyBrand.Liked else null, strokeWidth = QINBLY_ACTION_STROKE, modifier = Modifier.requiredSize(28.dp))
             }
             item("Comentários", qinblyCount(post.comments), onComment) { c ->
-                QinblyThinIcon("M20.5 11.5c0 4.2-3.8 7.5-8.5 7.5-1 0-2-.15-2.9-.4L4 20.5l1.4-4A7 7 0 0 1 3.5 11.5C3.5 7.3 7.3 4 12 4s8.5 3.3 8.5 7.5z", tint = c, iconSize = 28.dp, strokeWidth = 1.7f, modifier = Modifier.requiredSize(28.dp))
+                QinblyThinIcon("M20.5 11.5c0 4.2-3.8 7.5-8.5 7.5-1 0-2-.15-2.9-.4L4 20.5l1.4-4A7 7 0 0 1 3.5 11.5C3.5 7.3 7.3 4 12 4s8.5 3.3 8.5 7.5z", tint = c, iconSize = 28.dp, strokeWidth = QINBLY_ACTION_STROKE, modifier = Modifier.requiredSize(28.dp))
             }
             item(if (reposted) "Remover repost" else "Repostar", qinblyCount(QinblyEngagement.repostCount(post)), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }) { c ->
-                androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp) { Box(Modifier.requiredSize(28.dp)) { RepostVerifiedIcon(reposted, tint = c, strokeWidth = 2.2f) } }
+                androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp) { Box(Modifier.requiredSize(28.dp)) { RepostVerifiedIcon(reposted, tint = c, strokeWidth = QINBLY_ACTION_STROKE) } }
             }
             // O servidor ainda não manda quantas vezes a publicação foi enviada, por isso a setinha fica sem número.
             item("Enviar publicação", null, onShare) { c ->
-                QinblyShareArrowIcon(tint = c, iconSize = 32.dp, strokeWidth = 1.9f)
+                QinblyShareArrowIcon(tint = c, iconSize = 32.dp)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
             item(if (saved) "Remover dos salvos" else "Salvar publicação", null, { QinblyEngagement.toggleSaved(prefs, post, onNotice) }) { c ->
                 val on = saved && c != Color.Black
-                QinblyThinIcon("M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z", tint = if (on) yellow else c, iconSize = 26.dp, fill = if (on) yellow else null, strokeWidth = 1.7f, modifier = Modifier.requiredSize(26.dp))
+                QinblyThinIcon("M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z", tint = if (on) yellow else c, iconSize = 26.dp, fill = if (on) yellow else null, strokeWidth = QINBLY_ACTION_STROKE * 28f / 26f, modifier = Modifier.requiredSize(26.dp))
             }
             item("Mais opções", null, onMore) { c ->
                 QinblyEqualsIcon(c, 26.dp)
