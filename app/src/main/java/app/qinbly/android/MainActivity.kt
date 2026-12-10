@@ -6343,7 +6343,6 @@ private fun QinblyPostCard(
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
                     QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
-                    Box(Modifier.matchParentSize().border(1.dp, QinblySilverEdge, RoundedCornerShape(14.dp)))
                     // Foto com música: toca sozinha (sem som) quando está em foco; o botão liga o som, igual ao vídeo.
                     if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPhotoMusicSound(post.musicUrl, Modifier.matchParentSize())
                     if (demoGallery.size > 1) {
@@ -6386,7 +6385,6 @@ private fun QinblyPostCard(
                         QiblyPublicationVideo(url = post.mediaUrl, modifier = Modifier.fillMaxSize(), fitPoster = smallVideo, square = true)
                         QinblyHeartBurst(videoBurst, Modifier.align(Alignment.Center))
                     }
-                    Box(Modifier.matchParentSize().border(1.dp, QinblySilverEdge, RoundedCornerShape(14.dp)))
                 }
             }
             if (post.mediaType == "poll" && post.pollOptions.isNotEmpty()) {
