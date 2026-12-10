@@ -364,7 +364,7 @@ internal object QinblyBrand {
     val RingBrush: Brush get() = Brush.linearGradient(listOf(Color(0xFFA45CF2), Color(0xFF8B3FF5)))
     /** Azul do traço embaixo da aba/ícone selecionado, e o roxo claro das abas de cima que não estão selecionadas. */
     val TabBlue = Color(0xFF1F5CFF)
-    val TabIdle: Color get() = if (QiblyTheme.dark) Color(0xFFE4E4E8) else Color(0xFF8E8E93)
+    val TabIdle: Color get() = if (QiblyTheme.dark) Color(0xFFE4E4E8) else Color(0xFF55555B)
     /** "há 6 d" embaixo do nome nas publicações. */
     val TimeBlue: Color get() = Color(0xFF8E8E93)
     /** Vermelho clássico do coração de curtida (preenchido). */
@@ -7955,7 +7955,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         Row(Modifier.fillMaxWidth().then(if (onVideoTab) Modifier else Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp)), horizontalArrangement = Arrangement.Start) {
             listOf("Descobrir", "Vídeos", "Seguindo", "Em alta").forEach { feedTab ->
                 val selected = selectedFeedTab == feedTab
-                val labelTint = if (onVideoTab) (if (selected) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.4f)) else if (selected) QinblyBrand.TextAccent else QinblyBrand.TabIdle
+                val labelTint = if (onVideoTab) (if (selected) Color.White else Color.White.copy(alpha = 0.78f)) else if (selected) QinblyBrand.TextAccent else QinblyBrand.TabIdle
                 // Nomes na tela; os códigos internos (Descobrir) continuam os mesmos.
                 val tabLabel = feedTab
                 // Quatro colunas iguais (esboço da Home): o nome fica no centro de cada uma e o traço só embaixo da palavra.
