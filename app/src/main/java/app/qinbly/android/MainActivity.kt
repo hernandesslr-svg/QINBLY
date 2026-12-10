@@ -9680,7 +9680,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                             else if (p.audioUrl.isNotBlank()) QinblyAudioBubble(p.audioUrl, p.audioSeconds, QinblyBrand.Accent, mine, bubbleTxt)
                                             else if (p.imageUrl.isNotBlank()) AsyncImage(model = p.imageUrl, contentDescription = "Foto enviada", modifier = Modifier.width(294.dp).heightIn(min = 160.dp, max = 400.dp).clip(RoundedCornerShape(15.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
                                             else if (stickerId != null) QinblyStickerView(stickerId) else QinblyRichText(p.body, myStyle?.textColor(bubbleTxt) ?: bubbleTxt, fontSize = 16.sp, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
-                                            if (!isSticker) QinblyBubbleMeta(qinblyMsgTime(p.createdAt), mine, false, (myStyle?.textColor(bubbleTxt) ?: bubbleTxt).copy(alpha = if (mine) 0.82f else 0.6f), modifier = if (isMedia) Modifier.padding(end = 8.dp, bottom = 3.dp) else Modifier)
+                                            if (!isSticker) QinblyBubbleMeta(qinblyMsgTime(p.createdAt), mine, false, (myStyle?.textColor(bubbleTxt) ?: bubbleTxt).copy(alpha = if (mine) 0.82f else 0.6f), modifier = if (isMedia) Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 3.dp) else Modifier.fillMaxWidth())
                                         }
                                     }
                                 }
@@ -10759,6 +10759,10 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                 swipeScope.launch { swipeX.snapTo((swipeX.value + dx * 0.6f).coerceIn(-swipeLimit * 1.3f, swipeLimit * 1.3f)) }
                             }
                         }, horizontalArrangement = if (isOwn) Arrangement.End else Arrangement.Start) {
+                        // Foto de perfil de quem mandou, colada no balão (aparece na última mensagem da sequência; nas outras fica o espaço dela).
+                        if (!isOwn) Box(Modifier.width(40.dp).align(Alignment.Bottom)) {
+                            if (lastOfSequence) QiblyAccountAvatar(recipientUsername, recipientAvatarUrl, 32.dp, displayName = recipientDisplayName) { onOpenProfile(recipientUsername) }
+                        }
                         val bubbleRect = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
                         // Cantos como no esboço: mensagens seguidas do mesmo lado ficam coladas, com o cantinho de dentro mais fechado.
                         val bubbleShape = run {
@@ -10789,7 +10793,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                             QinblyStyledBubbleText(message.body.substringAfter("\n"), bubbleTextColor)
                                         }
                                     } else QinblyStyledBubbleText(message.body, bubbleTextColor)
-                                    QinblyBubbleMeta(msgTime, isOwn, msgSeen, bubbleTextColor.copy(alpha = if (isOwn) 0.82f else 0.6f))
+                                    QinblyBubbleMeta(msgTime, isOwn, msgSeen, bubbleTextColor.copy(alpha = if (isOwn) 0.82f else 0.6f), Modifier.fillMaxWidth())
                                   }
                                 }
                             }
@@ -10798,6 +10802,8 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             Column(Modifier.padding(horizontal = if (sharedBare) 0.dp else if (message.imageUrl.isNotBlank() && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank()) 3.dp else 12.dp, vertical = if (sharedBare) 0.dp else if (message.imageUrl.isNotBlank() && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank()) 3.dp else 6.dp)) {
                                 val sharedPostId = remember(message.body) { Regex("post/([0-9a-fA-F-]{36})").find(message.body)?.groupValues?.get(1) }
                                 val stickerId = remember(message.body) { QinblyStickers.idOf(message.body) }
+                                val inlineMeta = message.poll == null && message.stickerUrl.isBlank() && message.fileUrl.isBlank() && message.imageUrl.isBlank() && message.audioUrl.isBlank() && stickerId == null && sharedPostId == null &&
+                                    !message.body.startsWith("> ") && !message.body.contains("\n") && message.body.length <= 26
                                 if (message.poll != null) {
                                     QinblyChatPollBubble(message.poll, QinblyBrand.Accent, textColor) { index -> voteDm(message.poll, index) }
                                 } else if (message.stickerUrl.isNotBlank()) {
@@ -10811,7 +10817,13 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                 } else if (stickerId != null) {
                                     QinblyStickerView(stickerId)
                                 } else if (sharedPostId == null) {
-                                    if (message.body.startsWith("> ") && message.body.contains("\n")) {
+                                    if (inlineMeta) {
+                                        // Mensagem curta: texto e hora na mesma linha, balão do tamanho do conteúdo.
+                                        Row(verticalAlignment = Alignment.Bottom) {
+                                            Text(message.body, color = textColor, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp))
+                                            QinblyBubbleMeta(msgTime, isOwn, msgSeen, textColor.copy(alpha = if (isOwn) 0.82f else 0.6f), Modifier.padding(start = 10.dp))
+                                        }
+                                    } else if (message.body.startsWith("> ") && message.body.contains("\n")) {
                                         Column(Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.18f)).padding(horizontal = 8.dp, vertical = 5.dp)) {
                                             Text(message.body.substringBefore("\n").removePrefix("> "), color = textColor.copy(alpha = 0.75f), fontSize = 14.sp, maxLines = 2)
                                         }
@@ -10846,15 +10858,15 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                             }
                                         }
                                         if (sp != null) {
-                                            Row(Modifier.padding(top = 8.dp, start = 4.dp).clickable(onClick = openShared), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                                Box(Modifier.size(26.dp).clip(CircleShape).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
+                                            Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                                Box(Modifier.size(42.dp).clip(CircleShape).background(QiblyTheme.soft).clickable { if (sp.avatarUrl.isNotBlank()) chatPhotoUrl = sp.avatarUrl else QinblyTagNav.profile = sp.username }, contentAlignment = Alignment.Center) {
                                                     if (sp.avatarUrl.isNotBlank()) AsyncImage(model = sp.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                                                     else QinblyInitialAvatar(sp.displayName.ifBlank { sp.username }, sp.username)
                                                 }
-                                                Text(sp.displayName.ifBlank { sp.username }, color = QiblyTheme.text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                                Text(sp.displayName.ifBlank { sp.username }, color = QiblyTheme.text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp), fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).clickable { QinblyTagNav.profile = sp.username })
                                                 if (sp.verified) QinblyVerifiedBadge(14.dp)
                                             }
-                                            if (hasMedia && cap.isNotBlank()) Text(cap, color = QiblyTheme.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 37.dp, top = 2.dp))
+                                            if (hasMedia && cap.isNotBlank()) Text(cap, color = QiblyTheme.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 55.dp, top = 2.dp))
                                         }
                                         // Recado escrito junto com a publicação: aparece embaixo dela, para ficar claro a que publicação ele se refere.
                                         if (note.isNotBlank()) Text(note, color = textColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
@@ -10872,7 +10884,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                     if (isOwn) reactChip()
                                     if (!isOwn) reactChip()
                                 }
-                                if (!sharedBare && message.stickerUrl.isBlank() && stickerId == null) QinblyBubbleMeta(msgTime, isOwn, msgSeen, textColor.copy(alpha = if (isOwn) 0.82f else 0.6f))
+                                if (!sharedBare && !inlineMeta && message.stickerUrl.isBlank() && stickerId == null) QinblyBubbleMeta(msgTime, isOwn, msgSeen, textColor.copy(alpha = if (isOwn) 0.82f else 0.6f), Modifier.align(Alignment.End))
                             }
                         }
                     }

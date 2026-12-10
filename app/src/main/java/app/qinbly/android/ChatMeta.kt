@@ -27,7 +27,7 @@ internal fun qinblyMsgTime(iso: String): String = try {
 /** Hora (e vistos, nas minhas) dentro do balão, no cantinho de baixo à direita. */
 @Composable
 internal fun QinblyBubbleMeta(time: String, isOwn: Boolean, seen: Boolean, color: Color, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
         if (time.isNotBlank()) Text(time, color = color, fontSize = 11.sp, maxLines = 1)
         if (isOwn) Icon(Icons.Default.DoneAll, contentDescription = if (seen) "Vista" else "Enviada", tint = if (seen) Color(0xFF9FE8FF) else color, modifier = Modifier.padding(start = 3.dp).size(15.dp))
     }
