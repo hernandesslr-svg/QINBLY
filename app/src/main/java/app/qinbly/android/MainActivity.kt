@@ -992,6 +992,8 @@ private fun QinblyLegendField(
 private fun QinblyHashtagField(state: QinblyCaptionState, onChange: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var draft by remember { mutableStateOf("") }
+    var focused by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
     var trending by remember { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
     LaunchedEffect(Unit) {
         Thread {
@@ -1017,7 +1019,7 @@ private fun QinblyHashtagField(state: QinblyCaptionState, onChange: (String) -> 
     }
     val partial = draft.trim().removePrefix("#").lowercase()
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background((if (QiblyTheme.dark) Color.Transparent else QinblyBrand.Accent.copy(alpha = 0.06f))).padding(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             Row(Modifier.fillMaxWidth()) {
                 Text("Hashtags", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 Text("${state.tags.size} / 30", color = Color.Gray, fontSize = 12.sp)
@@ -1043,15 +1045,17 @@ private fun QinblyHashtagField(state: QinblyCaptionState, onChange: (String) -> 
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(QinblyBrand.Accent),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { add(draft); draft = "" }),
-                    modifier = Modifier.widthIn(min = 130.dp),
+                    modifier = Modifier.widthIn(min = 130.dp).onFocusChanged { focused = it.isFocused },
                     decorationBox = { inner ->
                         Box(Modifier.padding(vertical = 4.dp)) {
-                            if (draft.isEmpty()) Text("# adicionar hashtag", color = Color.Gray, fontSize = 14.sp)
+                            if (draft.isEmpty()) Text("# adicionar hashtag", color = Color.Gray, fontSize = 15.sp)
                             inner()
                         }
                     }
                 )
             }
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().height(if (focused) 1.5.dp else 1.dp).background(if (focused) QiblyTheme.text else QiblyTheme.border))
         }
         if (partial.isNotEmpty()) {
             val names = (counts.keys + mine.map { it.first }).distinct()
@@ -1064,9 +1068,24 @@ private fun QinblyHashtagField(state: QinblyCaptionState, onChange: (String) -> 
                     Text(if (n != null) qinblyPostsLabel(n) else "Nova hashtag", color = Color.Gray, fontSize = 14.sp)
                 }
             }
-        } else {
+        } else if (focused || draft.isNotEmpty() || expanded) {
+            val hot = counts.entries.filter { e -> state.tags.none { it.equals("#" + e.key, true) } }.sortedByDescending { it.value }.take(10)
+            if (hot.isNotEmpty()) {
+                Text("Em alta agora", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
+                hot.take(if (expanded) 10 else 3).forEachIndexed { i, e ->
+                    Row(Modifier.fillMaxWidth().clickable { add(e.key) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${i + 1}", color = Color.Gray, fontSize = 13.sp, modifier = Modifier.width(26.dp))
+                        Text("#" + e.key, color = QiblyTheme.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(qinblyPostsLabel(e.value), color = Color.Gray, fontSize = 13.5.sp)
+                    }
+                }
+                if (!expanded && hot.size > 3) Row(Modifier.fillMaxWidth().clickable { expanded = true }.padding(vertical = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ver mais", color = Color.Gray, fontSize = 14.sp)
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(18.dp))
+                }
+            }
             val suggestions = recent.filter { r -> state.tags.none { it.equals("#$r", true) } }.take(8)
-            if (suggestions.isNotEmpty()) {
+            if (expanded && suggestions.isNotEmpty()) {
                 Text("Suas últimas hashtags", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     suggestions.forEach { r ->
@@ -14094,7 +14113,7 @@ private fun QinblyPublishRow(icon: androidx.compose.ui.graphics.vector.ImageVect
     ) {
         Icon(icon, contentDescription = null, tint = QiblyTheme.text, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = QiblyTheme.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(title, color = QiblyTheme.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             if (subtitle.isNotEmpty()) Text(subtitle, color = Muted, fontSize = 11.sp)
         }
         if (checked != null) {
@@ -16875,10 +16894,11 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     if (mediaScheduledMs > 0L) QinblyAccentText("Remover agendamento", fontSize = 14.sp,
                         modifier = Modifier.clickable { mediaScheduledMs = 0L }.padding(start = 34.dp, bottom = 8.dp))
                 }
+                Text("CONFIGURAÇÕES DA PUBLICAÇÃO", color = Color.Gray, fontSize = 12.sp, letterSpacing = 0.3.sp, modifier = Modifier.padding(top = 18.dp, bottom = 4.dp))
                 QinblyPublishRow(QinblyCameraIcons.comment, "Permitir comentários", checked = allowComments, onChecked = { allowComments = it })
                 QinblyPublishRow(QinblyCameraIcons.share, "Permitir compartilhar", checked = allowSharing, onChecked = { allowSharing = it })
-                QinblyPublishRow(QinblyCameraIcons.download, "Permitir que salvem", subtitle = "Outras pessoas podem baixar este conteúdo", checked = allowSaveOthers, onChecked = { allowSaveOthers = it })
-                QinblyPublishRow(QinblyCameraIcons.phoneSave, "Salvar no meu celular", subtitle = "Guarda uma cópia ao publicar", checked = saveToDevice, onChecked = { saveToDevice = it })
+                QinblyPublishRow(QinblyCameraIcons.download, "Permitir downloads", checked = allowSaveOthers, onChecked = { allowSaveOthers = it })
+                QinblyPublishRow(QinblyCameraIcons.phoneSave, "Salvar no meu celular", checked = saveToDevice, onChecked = { saveToDevice = it })
             }
             if (publishError.isNotBlank()) {
                 Text(publishError, color = Color(0xFFFF8A80), style = MaterialTheme.typography.bodyMedium)
@@ -16890,12 +16910,12 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 enabled = !publishing,
                 shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = QiblyTheme.text, contentColor = QiblyTheme.background)
             ) {
-                if (publishing) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp, color = Color.White)
-                else Icon(Icons.Default.Send, contentDescription = null, tint = Color.White)
+                if (publishing) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp, color = QiblyTheme.background)
+                else Icon(Icons.Default.Send, contentDescription = null, tint = QiblyTheme.background)
                 Spacer(Modifier.width(8.dp))
-                Text(if (publishing) "Publicando…" else if (mediaScheduledMs > 0L && !QinblyComposeSeed.story) "Agendar" else "Publicar", fontWeight = FontWeight.Medium, color = Color.White)
+                Text(if (publishing) "Publicando…" else if (mediaScheduledMs > 0L && !QinblyComposeSeed.story) "Agendar" else "Publicar", fontWeight = FontWeight.Bold, color = QiblyTheme.background)
             }
           }
         }
