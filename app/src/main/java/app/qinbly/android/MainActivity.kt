@@ -450,9 +450,9 @@ private fun QinblyShareArrowIcon(tint: Color = Color.White, iconSize: Dp = 26.dp
     // Aviãozinho de enviar: triângulo de ponta pra baixo, cantos redondos e uma dobrinha (grade 24x24), igual ao esboço aprovado.
     androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize)) {
         val parser = androidx.compose.ui.graphics.vector.PathParser()
-        val body = parser.parsePathString("M3.70 6.25Q2.40 4.00 5.00 4.00L19.00 4.00Q21.60 4.00 20.28 6.24L13.22 18.16Q11.90 20.40 10.60 18.15Z").toPath()
-        val fold = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M8.2 11.3L15.5 8").toPath()
-        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth + 0.4f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val body = parser.parsePathString("M5.03 4.20L18.58 4.20Q20.51 4.20 20.40 6.46L13.31 18.61C12.34 20.54 10.40 20.01 9.87 17.96L8.25 12.48L3.42 7.53C2.66 6.67 2.98 4.52 5.03 4.20Z").toPath()
+        val fold = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M8.25 12.48L14.60 8.50").toPath()
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
         withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
             drawPath(body, tint, style = st)
             drawPath(fold, tint, style = st)
@@ -5118,23 +5118,23 @@ private fun QinblyPostActionBar(
         }
     } else {
         val background = if (tone == QinblyTone.Feed) RemoteAppearance.feedActionBackgroundColor else Color.Transparent
-        // Botões do cartão no estilo do esboço: ícones de 26dp, traço fino, números de 13sp.
+        // Mesma fileira do cartão com foto (ícones 28dp, números 15sp, 12dp entre os botões): curtir, comentar, repostar e enviar à esquerda; salvar na ponta direita.
         androidx.compose.runtime.CompositionLocalProvider(
-            LocalQinblyActionIconSize provides 26.dp,
-            LocalQinblyActionTextSize provides 14.5.sp
+            LocalQinblyActionIconSize provides 28.dp,
+            LocalQinblyActionTextSize provides 15.sp,
+            LocalQinblyActionHPad provides 5.dp
         ) {
         Row(
-            modifier.fillMaxWidth().background(background).heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 2.dp),
+            modifier.fillMaxWidth().background(background).heightIn(min = 52.dp).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Como no esboço: curtir, comentar e repostar à esquerda; enviar e salvar na ponta direita.
-            androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp) { QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, tone, false) }
+            QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, tone, false)
             QinblyCommentButton(post.comments, onComment, tone, false)
-            androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp) { QinblyShareButton(onShare, tone, false) }
-            if (showRepost) androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 27.dp) { QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, tone, false) }
+            if (showRepost) QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, tone, false)
+            QinblyShareButton(onShare, tone, false)
             Spacer(Modifier.weight(1f))
-            androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp) { QinblySaveButton(QinblyEngagement.isSaved(post), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }, tone, false) }
+            if (showSave) QinblySaveButton(QinblyEngagement.isSaved(post), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }, tone, false)
         }
         }
     }
