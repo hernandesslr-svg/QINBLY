@@ -11844,9 +11844,9 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
         var showTopPosts by remember { mutableStateOf(false) }
         QinblyProfileTop(
             avatar = {
-                Box(Modifier.size(108.dp), contentAlignment = Alignment.Center) {
-                    if (QinblyStoryRings.hasUnseen(username)) Box(Modifier.size(108.dp).border(3.dp, QinblyBrand.RingBrush, CircleShape))
-                    Box(Modifier.size(96.dp).clip(CircleShape).background(QiblyTheme.card).clickable {
+                Box(Modifier.size(qinblyAvatarDp()), contentAlignment = Alignment.Center) {
+                    if (QinblyStoryRings.hasUnseen(username)) Box(Modifier.size(qinblyAvatarDp()).border(3.dp, QinblyBrand.RingBrush, CircleShape))
+                    Box(Modifier.size(qinblyAvatarDp() - 12.dp).clip(CircleShape).background(QiblyTheme.card).clickable {
                         val image = originalCoverUrl.ifBlank { profilePhotoUrl.ifBlank { avatarUrl } }
                         if (image.isNotBlank()) { expandedImage = image } else if (username.isBlank()) onAuth() else onEditProfilePhoto()
                     }) {
@@ -13409,9 +13409,9 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
         var showTopPosts by remember { mutableStateOf(false) }
         QinblyProfileTop(
             avatar = {
-                Box(Modifier.size(108.dp), contentAlignment = Alignment.Center) {
-                    if (QinblyStoryRings.hasUnseen(publicUsername)) Box(Modifier.size(108.dp).border(3.dp, QinblyBrand.RingBrush, CircleShape))
-                    Box(Modifier.size(96.dp).clip(CircleShape).background(QiblyTheme.card).clickable {
+                Box(Modifier.size(qinblyAvatarDp()), contentAlignment = Alignment.Center) {
+                    if (QinblyStoryRings.hasUnseen(publicUsername)) Box(Modifier.size(qinblyAvatarDp()).border(3.dp, QinblyBrand.RingBrush, CircleShape))
+                    Box(Modifier.size(qinblyAvatarDp() - 12.dp).clip(CircleShape).background(QiblyTheme.card).clickable {
                         if (profilePhotoUrl.isNotBlank()) { expandedImage = profilePhotoUrl }
                     }) {
                         if (profilePhotoUrl.isNotBlank()) AsyncImage(model = profilePhotoUrl, contentDescription = "Foto de $displayName", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
