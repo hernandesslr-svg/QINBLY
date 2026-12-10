@@ -11622,8 +11622,8 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
 private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String, ring: Color, plus: Boolean, onPlus: () -> Unit = {}, onClick: () -> Unit) {
     val ms = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     // Medidas da padronização: anel de 48 dp (foto de 44), linha de 1,5 dp, nome de 11 sp a 4 dp da foto, + de 22 dp.
-    Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(66.dp), contentAlignment = Alignment.Center) {
+    Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
             val unseen = ring == QinblyBrand.Accent
             val favorite = ring == QinblyBrand.FavoriteRing
             val seen = ring == Color(0xFF4A4066)
@@ -11633,10 +11633,10 @@ private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String
                 seen -> androidx.compose.ui.graphics.SolidColor(Color(0xFFD8D3F4))
                 else -> androidx.compose.ui.graphics.SolidColor(Color(0xFFE6E4EE))
             }
-            Box(Modifier.fillMaxSize().clip(CircleShape).border(2.dp, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
-            QiblyAccountAvatar(username, avatarUrl, 60.dp) { onClick() }
+            Box(Modifier.fillMaxSize().clip(CircleShape).border(3.dp, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
+            QiblyAccountAvatar(username, avatarUrl, 70.dp) { onClick() }
             if (plus) Box(
-                Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp).size(26.dp).clip(CircleShape).background(Color.White).border(1.5.dp, QiblyTheme.background, CircleShape).clickable { onPlus() },
+                Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp).size(28.dp).clip(CircleShape).background(Color.White).border(1.5.dp, QiblyTheme.background, CircleShape).clickable { onPlus() },
                 contentAlignment = Alignment.Center
             ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color.Black, modifier = Modifier.size(19.dp)) }
         }
