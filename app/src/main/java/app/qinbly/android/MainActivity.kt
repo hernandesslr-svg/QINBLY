@@ -3677,10 +3677,10 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                         items(listOf("Tudo" to "Todos", "Pessoas" to "Usuários", "Comunidades" to "Comunidades", "Publicações" to "Fotos", "Vídeos" to "Vídeos", "Hashtags" to "Hashtags")) { (label, target) ->
                             val on = activeTab == target
                             Box(
-                                Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) QinblyBrand.Accent else QiblyTheme.text.copy(alpha = 0.08f))
+                                Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) QinblyBrand.Action.copy(alpha = 0.16f) else QiblyTheme.text.copy(alpha = 0.08f))
                                     .clickable { filter = target }.padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center
-                            ) { Text(label, color = if (on) Color.White else QiblyTheme.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+                            ) { Text(label, color = if (on) QinblyBrand.Action else QiblyTheme.text, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium) }
                         }
                     }
                 } else if (searchContext != "messages") {
@@ -3714,9 +3714,8 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                     Modifier.fillMaxWidth().clickable { query = term }.padding(horizontal = 20.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    if (term.startsWith("@")) Box(Modifier.size(30.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
-                                        Text(term.removePrefix("@").take(1).uppercase(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                    } else Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { Icon(QinblyCameraIcons.clock, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp)) }
+                                    if (term.startsWith("@")) QiblyAccountAvatar(term.removePrefix("@"), "", 30.dp) { query = term }
+                                    else Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { Icon(QinblyCameraIcons.clock, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp)) }
                                     Text(term, color = QiblyTheme.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1)
                                     Icon(Icons.Default.Close, contentDescription = "Remover", tint = Muted, modifier = Modifier.size(16.dp).clickable { removeHistory(term) })
                                 }
@@ -3937,11 +3936,11 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
 @Composable
 private fun QinblyMiniAction(label: String, filled: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        Modifier.height(26.dp).clip(RoundedCornerShape(13.dp))
-            .then(if (filled) Modifier.background(qinblyAccentBrush()) else Modifier.border(1.dp, Muted.copy(alpha = 0.4f), RoundedCornerShape(13.dp)))
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 11.dp),
+        Modifier.height(28.dp).clip(RoundedCornerShape(14.dp))
+            .border(1.5.dp, QiblyTheme.text, RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = if (filled) Color.White else Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+    ) { Text(label, color = QinblyBrand.Action, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
 }
 
 /** Pessoa sugerida na abertura da busca (linha estreita: foto redonda, nome, @ e botão Seguir na frente). */
@@ -3949,10 +3948,7 @@ private fun QinblyMiniAction(label: String, filled: Boolean, enabled: Boolean = 
 private fun QinblySearchPersonCompact(user: QinblyApi.UserSummary, prefs: android.content.SharedPreferences, onProfile: (String) -> Unit, onError: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(Modifier.weight(1f).clickable { onProfile(user.username) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
-                if (user.avatarUrl.isNotBlank()) AsyncImage(model = user.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
-                else Text(user.displayName.ifBlank { user.username }.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-            }
+            QiblyAccountAvatar(user.username, user.avatarUrl, 36.dp, displayName = user.displayName) { onProfile(user.username) }
             Column(Modifier.weight(1f)) {
                 Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 13.5.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text("@" + user.username, color = Muted.copy(alpha = 0.7f), fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
