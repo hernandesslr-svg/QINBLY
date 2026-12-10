@@ -17583,26 +17583,26 @@ private fun QinblyVideoActionRow(post: QinblyApi.PostSummary, prefs: android.con
             item(if (liked) "Descurtir" else "Curtir", qinblyCount(QinblyEngagement.likeCount(post)), { QinblyEngagement.toggleLike(prefs, post, onNotice) }) { c ->
                 val on = liked && c != Color.Black
                 QinblyThinIcon("M12 20.5l-1.1-1C5.7 14.9 3 12.4 3 9a4.6 4.6 0 0 1 4.6-4.6c1.7 0 3.4.9 4.4 2.3 1-1.4 2.7-2.3 4.4-2.3A4.6 4.6 0 0 1 21 9c0 3.4-2.7 5.9-7.9 10.5l-1.1 1z",
-                    tint = if (on) QinblyBrand.Liked else c, iconSize = 32.dp, fill = if (on) QinblyBrand.Liked else null, strokeWidth = 1.9f, modifier = Modifier.requiredSize(32.dp))
+                    tint = if (on) QinblyBrand.Liked else c, iconSize = 28.dp, fill = if (on) QinblyBrand.Liked else null, strokeWidth = 1.7f, modifier = Modifier.requiredSize(28.dp))
             }
             item("Comentários", qinblyCount(post.comments), onComment) { c ->
-                QinblyThinIcon("M20.5 11.5c0 4.2-3.8 7.5-8.5 7.5-1 0-2-.15-2.9-.4L4 20.5l1.4-4A7 7 0 0 1 3.5 11.5C3.5 7.3 7.3 4 12 4s8.5 3.3 8.5 7.5z", tint = c, iconSize = 32.dp, strokeWidth = 1.9f, modifier = Modifier.requiredSize(32.dp))
+                QinblyThinIcon("M20.5 11.5c0 4.2-3.8 7.5-8.5 7.5-1 0-2-.15-2.9-.4L4 20.5l1.4-4A7 7 0 0 1 3.5 11.5C3.5 7.3 7.3 4 12 4s8.5 3.3 8.5 7.5z", tint = c, iconSize = 28.dp, strokeWidth = 1.7f, modifier = Modifier.requiredSize(28.dp))
             }
             item(if (reposted) "Remover repost" else "Repostar", qinblyCount(QinblyEngagement.repostCount(post)), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }) { c ->
-                androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 32.dp) { Box(Modifier.requiredSize(32.dp)) { RepostVerifiedIcon(reposted, tint = c) } }
+                androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp) { Box(Modifier.requiredSize(28.dp)) { RepostVerifiedIcon(reposted, tint = c) } }
             }
             // O servidor ainda não manda quantas vezes a publicação foi enviada, por isso a setinha fica sem número.
             item("Enviar publicação", null, onShare) { c ->
-                QinblyThinIcon("M2.5 20.5C3 12 7 8 13 8V2.8L22 12L13 21.2V16.8C8.5 16.6 5.5 17.8 2.5 20.5Z", tint = c, iconSize = 30.dp, strokeWidth = 2f, modifier = Modifier.requiredSize(30.dp))
+                QinblyThinIcon("M21.5 2.5L10.5 13.5M21.5 2.5l-7 19-4-8.5-8.5-4 19.5-6.5z", tint = c, iconSize = 28.dp, strokeWidth = 1.7f, modifier = Modifier.requiredSize(28.dp))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
             item(if (saved) "Remover dos salvos" else "Salvar publicação", null, { QinblyEngagement.toggleSaved(prefs, post, onNotice) }) { c ->
                 val on = saved && c != Color.Black
-                QinblyThinIcon("M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z", tint = if (on) yellow else c, iconSize = 30.dp, fill = if (on) yellow else null, strokeWidth = 1.9f, modifier = Modifier.requiredSize(30.dp))
+                QinblyThinIcon("M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z", tint = if (on) yellow else c, iconSize = 26.dp, fill = if (on) yellow else null, strokeWidth = 1.7f, modifier = Modifier.requiredSize(26.dp))
             }
             item("Mais opções", null, onMore) { c ->
-                QinblyThinIcon("M5 7h14M5 12h14M5 17h14", tint = c, iconSize = 30.dp, strokeWidth = 1.9f, modifier = Modifier.requiredSize(30.dp))
+                QinblyEqualsIcon(c, 26.dp)
             }
         }
     }
