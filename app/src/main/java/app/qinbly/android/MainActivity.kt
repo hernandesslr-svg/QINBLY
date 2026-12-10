@@ -11885,12 +11885,12 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
         )
         var showBioEdit by remember { mutableStateOf(false) }
         QinblyProfileBioLeft(ownParts.description, placeholder = "Adicione uma descrição ao seu perfil", onAdd = { showBioEdit = true })
-        if (showBioEdit) QinblyBioEditDialog(initial = ownParts.description, onDismiss = { showBioEdit = false }, onSave = { newText ->
+        if (showBioEdit) QinblyBioEditDialog(initial = ownParts.description, initialPronouns = ownParts.pronouns, initialLinks = ownParts.links, onDismiss = { showBioEdit = false }, onSave = { newText, newPronouns, newLinks ->
             showBioEdit = false
             val token = profilePrefs.getString("token", null)
             if (token.isNullOrBlank()) { onNotice("Entre na sua conta para salvar."); return@QinblyBioEditDialog }
             val cur = qinblyBioParts(bio)
-            val composed = qinblyComposeBio(newText, cur.country, cur.links, cur.pronouns, cur.birthday, cur.music)
+            val composed = qinblyComposeBio(newText, cur.country, newLinks, newPronouns, cur.birthday, cur.music)
             Thread {
                 try {
                     QinblyApi.updateProfile(token, username.trim(), displayName.trim(), composed)

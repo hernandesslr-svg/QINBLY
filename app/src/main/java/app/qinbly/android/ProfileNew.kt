@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -686,19 +688,92 @@ internal fun QinblyProfileMusicCard(music: QinblyMusic?, editable: Boolean, onCh
 }
 
 
-/** "Adicionar descrição": banner para escrever a descrição do perfil; salva e fecha. */
+/** "Adicionar descrição": janela que sobe de baixo com descrição (até 300), pronomes e links; salva e fecha. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-internal fun QinblyBioEditDialog(initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun QinblyBioEditDialog(initial: String, initialPronouns: String = "", initialLinks: List<String> = emptyList(), onSave: (String, String, List<String>) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(initial) }
-    AlertDialog(
+    var pronouns by remember { mutableStateOf(initialPronouns) }
+    val links = remember { mutableStateListOf<String>().apply { addAll(initialLinks.take(3)) } }
+    var pronounsOpen by remember { mutableStateOf(false) }
+    val sheetBg = androidx.compose.ui.graphics.Color(0xFF1C1C1F)
+    val line = androidx.compose.ui.graphics.Color(0x22FFFFFF)
+    val muted = androidx.compose.ui.graphics.Color(0xFF8E8E93)
+    androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text("Descrição do perfil") },
-        text = {
-            OutlinedTextField(value = text, onValueChange = { if (it.length <= 150) text = it }, placeholder = { Text("Escreva algo sobre você") },
-                minLines = 3, maxLines = 6, modifier = Modifier.fillMaxWidth())
-        },
-        confirmButton = { TextButton(onClick = { onSave(text.trim()) }, enabled = text.isNotBlank()) { Text("Salvar", color = QinblyBrand.Accent) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar", color = RemoteAppearance.screenSecondaryTextColor) } },
-        containerColor = QiblyTheme.card, titleContentColor = QiblyTheme.text, textContentColor = QiblyTheme.text
-    )
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = sheetBg,
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+        dragHandle = {
+            Box(Modifier.padding(top = 10.dp, bottom = 6.dp).width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(androidx.compose.ui.graphics.Color(0x55FFFFFF)))
+        }
+    ) {
+        Column(
+            Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp).padding(bottom = 16.dp)
+        ) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Descrição do perfil", color = androidx.compose.ui.graphics.Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.Close, contentDescription = "Fechar", tint = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier.size(26.dp).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onDismiss() })
+            }
+            Box(Modifier.fillMaxWidth().heightIn(min = 96.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, line, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                if (text.isEmpty()) Text("Escreva algo sobre você...", color = muted, fontSize = 16.sp)
+                BasicTextField(
+                    value = text, onValueChange = { if (it.length <= 300) text = it },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.White),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Text("${text.length}/300", color = muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(line))
+            Box {
+                Row(
+                    Modifier.fillMaxWidth().clickable { pronounsOpen = true }.padding(vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Pronomes", color = androidx.compose.ui.graphics.Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(pronouns.ifBlank { "Selecionar" }, color = if (pronouns.isBlank()) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
+                }
+                DropdownMenu(expanded = pronounsOpen, onDismissRequest = { pronounsOpen = false }) {
+                    listOf("Ele/dele", "Ela/dela").forEach { option ->
+                        DropdownMenuItem(text = { Text(option) }, onClick = { pronouns = option; pronounsOpen = false })
+                    }
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(line))
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Links", color = androidx.compose.ui.graphics.Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("${links.size} de 3", color = muted, fontSize = 14.sp)
+            }
+            links.forEachIndexed { i, link ->
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, line, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 11.dp)) {
+                        if (link.isEmpty()) Text("seusite.com", color = muted, fontSize = 15.sp)
+                        BasicTextField(
+                            value = link, onValueChange = { links[i] = qinblyCleanLink(it) }, singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White, fontSize = 15.sp),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.White),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Icon(Icons.Default.Close, contentDescription = "Remover link", tint = muted,
+                        modifier = Modifier.padding(start = 10.dp).size(22.dp).clickable { links.removeAt(i) })
+                }
+            }
+            if (links.size < 3) {
+                Row(Modifier.fillMaxWidth().clickable { links.add("") }.padding(top = 14.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Add, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(24.dp))
+                    Text("Adicionar link", color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp, modifier = Modifier.padding(start = 12.dp))
+                }
+            } else Spacer(Modifier.height(16.dp))
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(line))
+            Box(
+                Modifier.padding(top = 16.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).background(androidx.compose.ui.graphics.Color.White)
+                    .clickable { onSave(text.trim(), pronouns, links.map { qinblyCleanLink(it) }.filter { it.isNotBlank() }.take(3)) },
+                contentAlignment = Alignment.Center
+            ) { Text("Salvar", color = androidx.compose.ui.graphics.Color.Black, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        }
+    }
 }
