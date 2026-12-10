@@ -2462,15 +2462,13 @@ private fun QinblyApp() {
                 val navDark = if (chatChrome != null) !chatChrome else QiblyTheme.dark
                 // Barra de baixo no estilo do esboço: ícones só de contorno, todos da mesma cor (preto no claro, branco nos vídeos/escuro).
                 // Barra de baixo padrão: igual no Início, nos Vídeos e em todo o app (sem modo separado).
-                val navVideo = false
                 val navInk = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else Color.Black
-                val navSlot = if (navVideo) 32.dp else 38.dp
                 NavigationBar(
                     containerColor = if (videoChrome) Color.Black.copy(alpha = 0.85f) else if (chatChrome != null) (QinblyChatChrome.color ?: Color.White) else if (QiblyTheme.dark) QiblyTheme.background else navigationBackgroundColor,
                     contentColor = if (videoChrome || navDark) Color.White else Color.Black,
                     tonalElevation = 0.dp,
                     // Na aba Vídeos a barra fica mais baixa, quase rente aos botões do celular.
-                    modifier = Modifier.height((if (navVideo) 62.dp else 64.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                    modifier = Modifier.height(64.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
                         .then(if (!videoChrome && chatChrome == null) Modifier.drawBehind { drawLine(QinblyBrand.AccentLine, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx()) } else Modifier)
                 ) {
                     val navColors = NavigationBarItemDefaults.colors(
@@ -2480,17 +2478,12 @@ private fun QinblyApp() {
                         unselectedIconColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor,
                         unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
                     )
-                    NavigationBarItem(selected = tab == 0 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Descobrir"; tab = 0 }, icon = { QinblyNavPill(tab == 0 && !showNotifications && !showSearchDialog, videoChrome) { if (navVideo) Icon(Icons.Default.Home, contentDescription = "Início", modifier = Modifier.size(24.dp), tint = navInk) else Icon(if (tab == 0 && !showNotifications && !showSearchDialog) QinblyNavHomeFilled else QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Início", tab == 0 && !showNotifications && !showSearchDialog, navVideo), alwaysShowLabel = true, colors = navColors)
-                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; searchFromNav = true; showSearchDialog = true }, icon = { QinblyNavPill(showSearchDialog, videoChrome) { if (navVideo) Icon(Icons.Default.Search, contentDescription = "Buscar", modifier = Modifier.size(24.dp), tint = navInk) else Icon(QinblyNavSearchLine, contentDescription = "Buscar", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Buscar", showSearchDialog, navVideo), alwaysShowLabel = true, colors = navColors)
+                    NavigationBarItem(selected = tab == 0 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Descobrir"; tab = 0 }, icon = { QinblyNavPill(tab == 0 && !showNotifications && !showSearchDialog, videoChrome) { Icon(if (tab == 0 && !showNotifications && !showSearchDialog) QinblyNavHomeFilled else QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Início", tab == 0 && !showNotifications && !showSearchDialog), alwaysShowLabel = true, colors = navColors)
+                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false; searchFromNav = true; showSearchDialog = true }, icon = { QinblyNavPill(showSearchDialog, videoChrome) { Icon(QinblyNavSearchLine, contentDescription = "Buscar", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Buscar", showSearchDialog), alwaysShowLabel = true, colors = navColors)
                     NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; createEntryMode = "camera"; tab = 2 }, icon = {
-                        // Botão do meio: círculo com contorno (esboço); 38dp no Início e 34dp nos vídeos.
+                        // Botão do meio: quadradinho arredondado com o mais.
                         QinblyNavPill(tab == 2 && !showNotifications && !showSearchDialog, videoChrome, 34.dp) {
-                        if (navVideo) Box(
-                            Modifier.size(34.dp).clip(CircleShape).border(2.dp, navInk, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = "Criar publicação", modifier = Modifier.size(22.dp), tint = navInk)
-                        } else Box(
+                        Box(
                             Modifier.size(width = 50.dp, height = 40.dp).clip(RoundedCornerShape(12.dp)).background(QinblyBrand.Fill),
                             contentAlignment = Alignment.Center
                         ) {
@@ -2503,12 +2496,11 @@ private fun QinblyApp() {
                         onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
                         icon = {
                             QinblyNavPill((tab == 1 || tab == 3) && !showNotifications && !showSearchDialog, videoChrome) {
-                                if (navVideo) Icon(QinblyMessagesNavIcon, contentDescription = "Mensagens", modifier = Modifier.size(24.dp), tint = navInk)
-                                else Icon(if ((tab == 1 || tab == 3) && !showNotifications && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
+                                Icon(if ((tab == 1 || tab == 3) && !showNotifications && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
                                 if (unreadMessages > 0) {
                                     Box(
                                         Modifier.align(Alignment.TopEnd)
-                                            .offset(x = if (navVideo) (-15).dp else (-17).dp, y = if (navVideo) (-3).dp else 5.dp)
+                                            .offset(x = (-17).dp, y = 5.dp)
                                             .sizeIn(minWidth = 18.dp, minHeight = 18.dp)
                                             .clip(CircleShape)
                                             .background(QinblyBrand.Notify)
@@ -2526,11 +2518,11 @@ private fun QinblyApp() {
                                 }
                             }
                         },
-                        label = qinblyNavLabel("Mensagens", (tab == 1 || tab == 3) && !showNotifications && !showSearchDialog, navVideo),
+                        label = qinblyNavLabel("Mensagens", (tab == 1 || tab == 3) && !showNotifications && !showSearchDialog),
                         alwaysShowLabel = true,
                         colors = navColors
                     )
-                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { QinblyNavPill(tab == 4 && !showNotifications && !showSearchDialog, videoChrome) { Icon(if (tab == 4 && !showNotifications && !showSearchDialog) QinblyNavProfileFilled else QinblyNavProfileLine, contentDescription = "Perfil", modifier = Modifier.size(if (navVideo) 24.dp else 29.dp), tint = navInk) } }, label = qinblyNavLabel("Perfil", tab == 4 && !showNotifications && !showSearchDialog, navVideo), alwaysShowLabel = true, colors = navColors)
+                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { QinblyNavPill(tab == 4 && !showNotifications && !showSearchDialog, videoChrome) { Icon(if (tab == 4 && !showNotifications && !showSearchDialog) QinblyNavProfileFilled else QinblyNavProfileLine, contentDescription = "Perfil", modifier = Modifier.size(if (navVideo) 24.dp else 29.dp), tint = navInk) } }, label = qinblyNavLabel("Perfil", tab == 4 && !showNotifications && !showSearchDialog), alwaysShowLabel = true, colors = navColors)
                 }
             }
             }
@@ -4148,83 +4140,6 @@ private fun QinblySearchPostMasonry(posts: List<QinblyApi.PostSummary>, onOpen: 
 
 
 /** Primeiro quadro do vídeo mostrado enquanto o player ainda carrega (em vez de um retângulo preto). */
-/** Faixa "Vídeos sugeridos" do feed: cards em pé (9:16). Os que aparecem na tela (no máximo 2) tocam mudos em loop; os outros mostram a capa. */
-@Composable
-private fun QinblySuggestedVideos(posts: List<QinblyApi.PostSummary>, onOpen: (QinblyApi.PostSummary) -> Unit) {
-    val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
-    var rowOnScreen by remember { mutableStateOf(false) }
-    val screenH = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp.toPx() }
-    val playingIds by remember(posts) {
-        derivedStateOf {
-            val info = rowState.layoutInfo
-            val start = info.viewportStartOffset
-            val end = info.viewportEndOffset
-            info.visibleItemsInfo
-                .filter { (minOf(it.offset + it.size, end) - maxOf(it.offset, start)).toFloat() >= it.size * 0.6f }
-                .take(2)
-                .mapNotNull { posts.getOrNull(it.index)?.id }
-                .toSet()
-        }
-    }
-    Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp).onGloballyPositioned { c ->
-            val b = c.boundsInWindow()
-            val h = b.height
-            rowOnScreen = c.isAttached && h > 0f && (minOf(b.bottom, screenH) - maxOf(b.top, 0f)) >= h * 0.5f
-        }
-    ) {
-        Text("Vídeos sugeridos", color = RemoteAppearance.feedTextColor, fontWeight = FontWeight.Medium, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
-        LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(posts, key = { "sug-" + it.id }) { post ->
-                QinblySuggestedVideoCard(post, playing = rowOnScreen && post.id in playingIds, onClick = { onOpen(post) })
-            }
-        }
-    }
-}
-
-@Composable
-private fun QinblySuggestedVideoCard(post: QinblyApi.PostSummary, playing: Boolean, onClick: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var firstFrame by remember(post.id) { mutableStateOf(false) }
-    Box(Modifier.width(180.dp).height(320.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B22)).clickable(onClick = onClick)) {
-        if (playing) {
-            val player = remember(post.mediaUrl) {
-                QinblyVideoCache.newPlayer(context).apply {
-                    setMediaItem(MediaItem.fromUri(post.mediaUrl))
-                    volume = 0f
-                    repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
-                    playWhenReady = true
-                    addListener(object : androidx.media3.common.Player.Listener {
-                        override fun onRenderedFirstFrame() { firstFrame = true }
-                    })
-                    prepare()
-                }
-            }
-            DisposableEffect(player) { onDispose { player.release(); firstFrame = false } }
-            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-            DisposableEffect(lifecycleOwner, player) {
-                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-                    if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) player.pause()
-                    else if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) player.play()
-                }
-                lifecycleOwner.lifecycle.addObserver(observer)
-                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-            }
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { viewContext ->
-                    (android.view.LayoutInflater.from(viewContext).inflate(R.layout.qinbly_inline_player, null) as PlayerView).apply {
-                        this.player = player
-                        useController = false
-                        resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                    }
-                }
-            )
-        }
-        if (!(playing && firstFrame)) QinblyVideoPoster(post.mediaUrl, Modifier.fillMaxSize(), ContentScale.Crop)
-    }
-}
-
 @Composable
 private fun QinblyVideoPoster(url: String, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit, alignment: Alignment = Alignment.Center) {
     if (!url.startsWith("http")) return
@@ -7445,15 +7360,12 @@ private fun qinblyShortCity(name: String): String {
     return if (words.size >= 3) words.first() + " " + words.drop(1).joinToString(" ") { if (it.length <= 3) it else it.first() + "." } else n
 }
 
-/** Um cartão do carrossel do Em alta: o mais curtido ou o mais comentado. */
-private data class EmAltaCard(val kind: String, val post: QinblyApi.PostSummary? = null)
-
-/** Em alta: carrossel de cartões (um por vez, de canto a canto), período, assuntos, top criadores e o início do ranking de vídeos. */
+/** Em alta: período, top criadores e o início do ranking de vídeos. */
 @Composable
 private fun QinblyEmAltaHeader(
-    period: String, onPeriod: (String) -> Unit, cards: List<EmAltaCard>,
+    period: String, onPeriod: (String) -> Unit,
     creators: List<Pair<QinblyApi.PostSummary, Int>>, hasVideos: Boolean, empty: Boolean,
-    onOpenCard: (EmAltaCard) -> Unit, onProfile: (String) -> Unit, onSeeAll: () -> Unit
+    onProfile: (String) -> Unit, onSeeAll: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -7779,12 +7691,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         "Vídeos" -> allFeedPosts.filter { it.mediaType.equals("video", ignoreCase = true) }
         "Em alta" -> allFeedPosts.filter { qinblyEmAltaMedia(it) && qinblyInPeriod(it, emAltaPeriod) }.sortedByDescending { qinblyHotScore(it) }.take(20)
         else -> feedTabPosts
-    }
-    // Vídeos para a faixa "Vídeos sugeridos": os mais curtidos que não são seus e não estão nas primeiras publicações do feed.
-    val suggestedVideos = remember(allFeedPosts, currentUsername, displayedPosts) {
-        val firstIds = displayedPosts.take(2).map { it.id }.toSet()
-        allFeedPosts.filter { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() && it.id !in firstIds && !it.username.equals(currentUsername.removePrefix("@"), ignoreCase = true) }
-            .sortedByDescending { qinblyHotScore(it) }.take(8)
     }
     // Como o Instagram: o feed é buscado ao entrar no app, ao voltar depois de um tempo e ao puxar para atualizar. Nunca fica consultando enquanto a pessoa usa.
     // Se a pessoa já começou a rolar quando o feed novo chega, ele não troca a tela por cima (fica guardado para a próxima vez).
@@ -8123,16 +8029,12 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                     val creators = periodPosts.groupBy { it.username.lowercase() }
                         .map { (_, ps) -> ps.first() to ps.sumOf { QinblyEngagement.likeCount(it) } }
                         .sortedByDescending { it.second }.take(3)
-                    val cards = buildList {
-                        periodPosts.maxByOrNull { QinblyEngagement.likeCount(it) }?.let { add(EmAltaCard("likes", post = it)) }
-                        periodPosts.filter { it.comments > 0 }.maxByOrNull { it.comments }?.let { add(EmAltaCard("comments", post = it)) }
-                    }
                     QinblyEmAltaHeader(
                         period = emAltaPeriod, onPeriod = { emAltaPeriod = it },
-                        cards = cards, creators = creators,
+                        creators = creators,
                         hasVideos = displayedPosts.any { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() },
                         empty = displayedPosts.isEmpty(),
-                        onOpenCard = { c -> val pst = c.post; if (pst != null) openPostMedia(pst) }, onProfile = onOpenProfile, onSeeAll = { showTrendingAll = true }
+                        onProfile = onOpenProfile, onSeeAll = { showTrendingAll = true }
                     )
                 }
                 if (!loading && displayedPosts.isEmpty() && !exploreOther) {
@@ -8184,7 +8086,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                         onRefresh = { refreshKey++ },
                         smallVideo = selectedFeedTab == "Descobrir"
                     )
-                    if (selectedFeedTab == "Descobrir" && index == 1 && suggestedVideos.size >= 3) QinblySuggestedVideos(suggestedVideos) { openPostMedia(it) }
                     }
                 }
             }
@@ -13855,9 +13756,8 @@ private fun BoxScope.QinblyNavUnderline(show: Boolean, color: Color, videoChrome
     // Sem tracinho embaixo do ícone: a aba aberta agora aparece com um fundinho oval (QinblyNavPill).
 }
 
-/** Nome embaixo do ícone da barra de baixo (some nos vídeos); a aba aberta fica em negrito. */
-private fun qinblyNavLabel(text: String, selected: Boolean, videoChrome: Boolean): (@Composable () -> Unit)? {
-    if (videoChrome) return null
+/** Nome embaixo do ícone da barra de baixo; a aba aberta fica em negrito. */
+private fun qinblyNavLabel(text: String, selected: Boolean): (@Composable () -> Unit)? {
     // Aba aberta: nome em negrito e um tracinho fino embaixo (esboço da Home), sem a pílula cinza.
     return {
         Text(text, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false,
