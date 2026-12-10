@@ -418,7 +418,7 @@ private fun RepostVerifiedIcon(verified: Boolean, tint: Color = Color.White, str
 }
 
 @androidx.compose.runtime.Composable
-private fun QinblyCommentIcon(tint: Color, iconSize: Dp = 24.dp, flip: Boolean = false, filled: Boolean = false) {
+private fun QinblyCommentIcon(tint: Color, iconSize: Dp = 24.dp, flip: Boolean = false, filled: Boolean = false, strokeWidth: Float = QINBLY_STROKE) {
     // Balão redondo com 2 tracinhos dentro. Grade 24x24, contorno arredondado. Cheio: balão branco com os tracinhos vazados.
     androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize).then(if (filled) Modifier.graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen) else Modifier)) {
         val k = size.width / 24f
@@ -428,7 +428,7 @@ private fun QinblyCommentIcon(tint: Color, iconSize: Dp = 24.dp, flip: Boolean =
             .toPath()
         val lines = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M8 10h8M8 13.5h5").toPath()
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-            width = if (plainBubble) QINBLY_STROKE else 1.7f,
+            width = if (plainBubble) strokeWidth else 1.7f,
             cap = androidx.compose.ui.graphics.StrokeCap.Round,
             join = androidx.compose.ui.graphics.StrokeJoin.Round
         )
@@ -4992,7 +4992,7 @@ private fun QinblyLikeButton(liked: Boolean, count: Int, onClick: () -> Unit, to
             "M12 20.5C5 15.5 3 12 3 9a4.5 4.5 0 0 1 9-1.2A4.5 4.5 0 0 1 21 9c0 3-2 6.5-9 11.5z",
             tint = if (liked) QinblyBrand.Liked else qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current,
             modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
-            fill = if (liked) QinblyBrand.Liked else null, strokeWidth = QINBLY_STROKE
+            fill = if (liked) QinblyBrand.Liked else null, strokeWidth = 2.0f
         )
         if (picker) androidx.compose.ui.window.Popup(alignment = Alignment.TopCenter, offset = androidx.compose.ui.unit.IntOffset(0, -150), onDismissRequest = { picker = false }) {
             Row(Modifier.clip(RoundedCornerShape(28.dp)).background(Color(0xE61C1C20)).padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -5015,7 +5015,7 @@ private fun QinblyLikeButton(liked: Boolean, count: Int, onClick: () -> Unit, to
 private fun QinblyCommentButton(count: Int, onClick: () -> Unit, tone: QinblyTone, vertical: Boolean = false) {
     QinblyActionButton("Comentários", onClick, tone, vertical, qinblyCount(count)) {
         // Balão redondo com 2 tracinhos. Nos vídeos (lateral) a pontinha fica na direita; no resto do app, na esquerda.
-        QinblyCommentIcon(qinblyIconTint(tone), LocalQinblyActionIconSize.current, flip = tone == QinblyTone.Overlay && vertical)
+        QinblyCommentIcon(qinblyIconTint(tone), LocalQinblyActionIconSize.current, flip = tone == QinblyTone.Overlay && vertical, strokeWidth = 2.0f)
     }
 }
 
@@ -5038,7 +5038,7 @@ private fun QinblySaveButton(saved: Boolean, onClick: () -> Unit, tone: QinblyTo
         ) else QinblyThinIcon(
             "M6 3h12v18l-6-4.5L6 21z",
             tint = if (saved) Color(0xFFFFD54F) else qinblyIconTint(tone), iconSize = LocalQinblyActionIconSize.current,
-            fill = if (saved) Color(0xFFFFD54F) else null, strokeWidth = QINBLY_STROKE
+            fill = if (saved) Color(0xFFFFD54F) else null, strokeWidth = 2.0f
         )
     }
 }
