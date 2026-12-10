@@ -782,8 +782,8 @@ internal fun QinblyBioEditDialog(initial: String, initialPronouns: String = "", 
 /** Tamanho da foto do perfil e das bolinhas de favoritos: acompanham a largura da tela (em telas largas ficam maiores). */
 @Composable
 internal fun qinblyAvatarDp(): androidx.compose.ui.unit.Dp =
-    (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.28f).dp.coerceIn(108.dp, 170.dp)
+    (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.23f).dp.coerceIn(108.dp, 140.dp)
 
 @Composable
 internal fun qinblyFavDp(): androidx.compose.ui.unit.Dp =
-    (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.18f).dp.coerceIn(70.dp, 108.dp)
+    (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.15f).dp.coerceIn(70.dp, 90.dp)
