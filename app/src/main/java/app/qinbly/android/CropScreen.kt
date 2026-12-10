@@ -248,19 +248,20 @@ private fun DrawScope.drawRatioGlyph(ratio: String, color: Color) {
     drawRoundRect(color, Offset((size.width - w) / 2f, (size.height - h) / 2f), Size(w, h), CornerRadius(s * 0.07f), style = Stroke(sw))
 }
 
-/** Girar: foto deitada com uma seta curva em cima; a da esquerda é o espelho da direita. */
+/** Girar: seta circular (quase uma volta) em volta de uma fotinho; a da esquerda é o espelho da direita. */
 private fun DrawScope.drawRotateGlyph(right: Boolean) {
     val s = size.minDimension; val sw = s * 0.085f; val white = Color.White
     val doDraw: DrawScope.() -> Unit = {
-        val rw = s * 0.62f; val rh = s * 0.38f
-        drawRoundRect(white, Offset((size.width - rw) / 2f, s * 0.58f), Size(rw, rh), CornerRadius(s * 0.07f), style = Stroke(sw))
-        val r = s * 0.27f; val cx = size.width / 2f; val cy = s * 0.46f
-        drawArc(white, 205f, 130f, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(sw, cap = StrokeCap.Round))
-        // ponta da seta no fim do arco (335°)
-        val ang = Math.toRadians(335.0)
+        val cx = size.width / 2f; val cy = size.height / 2f
+        val rw = s * 0.30f; val rh = s * 0.38f
+        drawRoundRect(white, Offset(cx - rw / 2f, cy - rh / 2f), Size(rw, rh), CornerRadius(s * 0.05f), style = Stroke(sw * 0.9f))
+        val r = s * 0.40f
+        drawArc(white, 20f, 280f, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(sw, cap = StrokeCap.Round))
+        // ponta da seta no fim do arco (300°), apontando no sentido horário
+        val ang = Math.toRadians(300.0)
         val px = cx + r * Math.cos(ang).toFloat(); val py = cy + r * Math.sin(ang).toFloat()
         val tx = (-Math.sin(ang)).toFloat(); val ty = Math.cos(ang).toFloat()
-        val nx = -ty; val ny = tx; val L = s * 0.11f
+        val nx = -ty; val ny = tx; val L = s * 0.105f
         val head = Path().apply {
             moveTo(px + tx * L * 1.3f, py + ty * L * 1.3f); lineTo(px - nx * L, py - ny * L); lineTo(px + nx * L, py + ny * L); close()
         }
