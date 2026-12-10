@@ -1104,19 +1104,19 @@ private fun QinblyFeedCaption(caption: String, modifier: Modifier = Modifier) {
     val legend = remember(caption) { qinblySplitCaption(caption).first }
     if (legend.isBlank()) return
     Column(modifier) {
-        // Publicação com foto/vídeo: legenda mostra 1 linha; o resto fica atrás do "mais".
-        QinblyCollapsibleText(legend, RemoteAppearance.feedTextColor, fontSize = 15.5.sp, collapsedLines = 2, lineHeight = 21.sp)
+        // Legenda aparece inteira, sem "mais".
+        QinblyCollapsibleText(legend, RemoteAppearance.feedTextColor, fontSize = 15.5.sp, lineHeight = 21.sp)
     }
 }
 
-/** Texto do card do feed: mostra 4 linhas e "… mais" no fim da última; tocando abre tudo (com "menos" no fim). */
+/** Texto com #hashtags/@menções. Sem collapsedLines mostra tudo; com collapsedLines (legendas sobre vídeo) corta com "… mais" e abre ao tocar (com "menos" no fim). */
 @Composable
 private fun QinblyCollapsibleText(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
     fontSize: androidx.compose.ui.unit.TextUnit = 16.sp,
-    collapsedLines: Int = 4,
+    collapsedLines: Int = Int.MAX_VALUE,
     moreColor: Color? = null,
     lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified
 ) {
@@ -6414,8 +6414,8 @@ private fun QinblyPostCard(
                     }
                     QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
                 } else {
-                    // Publicação só de texto: até 6 linhas; passou disso, o resto fica atrás do "mais".
-                    QinblyCollapsibleText(qinblySplitCaption(post.caption).first.ifBlank { post.caption }, RemoteAppearance.feedTextColor, fontSize = 16.sp, collapsedLines = 6,
+                    // Publicação só de texto: aparece inteira, sem "mais".
+                    QinblyCollapsibleText(qinblySplitCaption(post.caption).first.ifBlank { post.caption }, RemoteAppearance.feedTextColor, fontSize = 16.sp,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp))
                 }
             }
