@@ -11518,7 +11518,7 @@ private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String
             Box(Modifier.fillMaxSize().clip(CircleShape).border(3.dp, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
             QiblyAccountAvatar(username, avatarUrl, 70.dp) { onClick() }
             if (plus) Box(
-                Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp).size(28.dp).clip(CircleShape).background(Color.White).border(1.5.dp, QiblyTheme.background, CircleShape).clickable { onPlus() },
+                Modifier.align(Alignment.BottomCenter).offset(y = 9.dp).size(28.dp).clip(CircleShape).background(Color.White).border(2.dp, QiblyTheme.background, CircleShape).clickable { onPlus() },
                 contentAlignment = Alignment.Center
             ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color.Black, modifier = Modifier.size(19.dp)) }
         }
