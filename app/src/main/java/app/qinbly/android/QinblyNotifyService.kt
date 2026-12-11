@@ -12,7 +12,7 @@ import android.os.IBinder
 
 /**
  * Avisos com o app fechado, quase na hora: um serviço em primeiro plano (com um aviso discreto fixo na barra)
- * que consulta novidades a cada ~40 segundos (um alarme acorda o celular a cada consulta). Sem Firebase/Google é o jeito que o Android permite de não ser
+ * que consulta novidades a cada ~30 segundos (um alarme acorda o celular a cada consulta). Sem Firebase/Google é o jeito que o Android permite de não ser
  * dormido ou atrasado como acontece com tarefas agendadas. Para parar: desligar "Notificações" nas configurações do app.
  */
 class QinblyNotifyService : Service() {
@@ -22,12 +22,6 @@ class QinblyNotifyService : Service() {
 
     /** Cada chamada (abrir o app, alarme, reinício do sistema) faz uma consulta e agenda a próxima. */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Desligado: sem aviso fixo na barra. Um alarme antigo que ainda dispare só encerra o serviço.
-        stopSelf()
-        return START_NOT_STICKY
-    }
-
-    private fun legacyOnStartCommand(intent: Intent?): Int {
         try {
             startAsForeground("Recebendo seus avisos")
         } catch (_: Exception) {
@@ -100,7 +94,8 @@ class QinblyNotifyService : Service() {
     }
 
     private fun nextIntent(): PendingIntent =
-        PendingIntent.getService(this, 7003, Intent(this, QinblyNotifyService::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        if (android.os.Build.VERSION.SDK_INT >= 26) PendingIntent.getForegroundService(this, 7003, Intent(this, QinblyNotifyService::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        else PendingIntent.getService(this, 7003, Intent(this, QinblyNotifyService::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     /** Alarme que acorda o celular (mesmo em soneca) para a próxima consulta. */
     private fun scheduleNext() {
@@ -122,20 +117,26 @@ class QinblyNotifyService : Service() {
     companion object {
         private const val CHANNEL = "qinbly_background"
         private const val NOTIFICATION_ID = 7010
-        private const val POLL_MS = 40_000L
+        private const val POLL_MS = 30_000L
 
         /**
-         * O serviço fixo foi desligado de propósito: ele obrigava o Android a mostrar um aviso permanente na barra.
-         * Chamar isto limpa o que uma versão antiga deixou (serviço, alarme e aviso fixo). Os avisos com o app fechado
-         * vêm da verificação periódica do sistema (QinblyNotifyWorker).
+         * Liga o serviço de avisos em segundo plano (com um aviso discreto, sem som, fixo na barra: o Android exige isso
+         * de qualquer serviço que fica rodando). Sem conta logada ou com "Notificações" desligado, desliga tudo.
+         * Pode ser chamado várias vezes: cada chamada só faz uma consulta a mais.
          */
         fun start(context: Context) {
             try {
-                context.stopService(Intent(context, QinblyNotifyService::class.java))
-                (context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager).cancel(
-                    PendingIntent.getService(context, 7003, Intent(context, QinblyNotifyService::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                )
-                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
+                val prefs = context.getSharedPreferences("qinbly_session", Context.MODE_PRIVATE).byAccount()
+                val token = prefs.getString("token", null)
+                if (token.isNullOrBlank() || !prefs.getBoolean("setting_notifications", true)) {
+                    context.stopService(Intent(context, QinblyNotifyService::class.java))
+                    (context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager).cancel(
+                        PendingIntent.getForegroundService(context, 7003, Intent(context, QinblyNotifyService::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    )
+                    (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
+                    return
+                }
+                androidx.core.content.ContextCompat.startForegroundService(context, Intent(context, QinblyNotifyService::class.java))
             } catch (_: Exception) { }
         }
     }

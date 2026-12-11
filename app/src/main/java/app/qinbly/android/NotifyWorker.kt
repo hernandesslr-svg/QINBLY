@@ -44,7 +44,7 @@ class QinblyNotifyWorker(context: Context, params: WorkerParameters) : Worker(co
                 for (n in notifications) {
                     if (n.id in told) continue
                     told += n.id
-                    if (!firstRun && shown < 3 && kindAllowed(prefs, n.kind)) {
+                    if (!firstRun && shown < 5 && kindAllowed(prefs, n.kind)) {
                         qinblyNotify(ctx, n.actorDisplayName.ifBlank { n.actorUsername.ifBlank { "Qinbly" } }, qinblyNotificationText(n.kind), n.id.hashCode(), n.kind, n.entityId, n.actorUsername)
                         shown++
                     }
@@ -110,11 +110,13 @@ class QinblyNotifyWorker(context: Context, params: WorkerParameters) : Worker(co
             } catch (_: Exception) { }
         }
 
-        /** Só o básico: curtida e comentário/resposta. Seguidor, menção, marcação etc. não geram aviso na barra. */
+        /** Cada tipo de aviso respeita a sua chave nas configurações (padrão: ligado). */
         private fun kindAllowed(sp: android.content.SharedPreferences, kind: String): Boolean = when (kind) {
             "like" -> sp.getBoolean("setting_notice_likes", true)
             "comment", "reply" -> sp.getBoolean("setting_notice_comments", true)
-            else -> false
+            "mention", "mention_comment", "tag" -> sp.getBoolean("setting_notice_mentions", true)
+            "follow", "follow_request", "follow_accepted" -> sp.getBoolean("setting_notice_followers", true)
+            else -> sp.getBoolean("setting_notice_system", true)
         }
 
         private fun isAppInForeground(ctx: Context): Boolean {

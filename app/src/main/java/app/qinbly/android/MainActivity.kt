@@ -7568,6 +7568,19 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 kotlinx.coroutines.delay(1500)
                 notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
+        } else if (!prefs.getBoolean("battery_exempt_asked", false)) {
+            // Sem isto o Samsung "dorme" o app e os avisos chegam atrasados ou não chegam. Pergunta uma vez só.
+            prefs.edit().putBoolean("battery_exempt_asked", true).apply()
+            try {
+                val power = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+                if (!power.isIgnoringBatteryOptimizations(context.packageName)) {
+                    kotlinx.coroutines.delay(2500)
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + context.packageName))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            } catch (_: Exception) { }
         }
     }
     var selectedFeedTab by rememberKept("feed.tab", "Descobrir")
