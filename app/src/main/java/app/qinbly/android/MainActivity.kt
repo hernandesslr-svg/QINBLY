@@ -4305,7 +4305,7 @@ private fun QinblyFullscreenVideo(url: String, modifier: Modifier = Modifier, sh
             }
         }
         QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
-        if (thinProgress) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 50.dp).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f))) {
+        if (thinProgress) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(position.coerceIn(0f, 1f)).background(Color.White))
         }
         if (showProgress) Row(
@@ -5539,7 +5539,7 @@ private fun QinblyVideoPager(
                 // Aba Vídeos no estilo do esboço: degradê embaixo, bloco do autor, fileira de ícones e a barra de progresso fina.
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(260.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
                 QinblyVideoInfoBlock(post, prefs, currentUsername, onNotice, onOpenProfile, Modifier.align(Alignment.BottomStart).fillMaxWidth(0.78f).padding(start = 12.dp, bottom = 14.dp))
-                QinblyVideoRail(post, prefs, onNotice, onComment = { onComment(post) }, onShare = { sendFor = post }, onMore = { sheetLong = false; sheetFor = post }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 6.dp))
+                QinblyVideoRail(post, prefs, onNotice, onComment = { onComment(post) }, onShare = { sendFor = post }, onMore = { sheetLong = false; sheetFor = post }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 12.dp))
             }
         }
     }
@@ -17491,7 +17491,7 @@ private fun QinblyVideoRail(post: QinblyApi.PostSummary, prefs: android.content.
     val reposted = QinblyEngagement.isReposted(post)
     val saved = QinblyEngagement.isSaved(post)
     val shadowText = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 2f), 8f))
-    @Composable fun item(description: String, label: String?, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
+    @Composable fun item(description: String, label: String?, onClick: () -> Unit, slot: Boolean = true, icon: @Composable (Color) -> Unit) {
         Column(
             Modifier.width(56.dp).clip(RoundedCornerShape(20.dp)).clickable(onClickLabel = description, onClick = onClick).padding(vertical = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)
@@ -17500,7 +17500,7 @@ private fun QinblyVideoRail(post: QinblyApi.PostSummary, prefs: android.content.
                 Box(Modifier.offset(y = 1.dp).blur(2.dp).alpha(0.38f), contentAlignment = Alignment.Center) { icon(Color.Black) }
                 icon(Color.White)
             }
-            Text(label.orEmpty(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, style = shadowText, maxLines = 1, modifier = Modifier.height(18.dp))
+            if (slot) Text(label.orEmpty(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, style = shadowText, maxLines = 1, modifier = Modifier.height(18.dp))
         }
     }
     val yellow = Color(0xFFFFD54F)
@@ -17522,7 +17522,7 @@ private fun QinblyVideoRail(post: QinblyApi.PostSummary, prefs: android.content.
             val on = saved && c != Color.Black
             QinblyThinIcon("M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z", tint = if (on) yellow else c, iconSize = 28.dp, fill = if (on) yellow else null, strokeWidth = QINBLY_ACTION_STROKE * 30f / 28f, modifier = Modifier.requiredSize(28.dp))
         }
-        item("Mais opções", null, onMore) { c -> QinblyEqualsIcon(c, 28.dp) }
+        item("Mais opções", null, onMore, slot = false) { c -> QinblyEqualsIcon(c, 28.dp) }
     }
 }
 
