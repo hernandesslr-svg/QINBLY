@@ -5538,8 +5538,8 @@ private fun QinblyVideoPager(
             if (embedded && isVideo && !cleanScreen && post.id !in hiddenIds) {
                 // Aba Vídeos no estilo do esboço: degradê embaixo, bloco do autor, fileira de ícones e a barra de progresso fina.
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(260.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
-                QinblyVideoInfoBlock(post, prefs, currentUsername, onNotice, onOpenProfile, Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 58.dp))
-                QinblyVideoActionRow(post, prefs, onNotice, onComment = { onComment(post) }, onShare = { sendFor = post }, onMore = { sheetLong = false; sheetFor = post }, modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 8.dp, end = 10.dp, bottom = 4.dp))
+                QinblyVideoInfoBlock(post, prefs, currentUsername, onNotice, onOpenProfile, Modifier.align(Alignment.BottomStart).fillMaxWidth(0.78f).padding(start = 12.dp, bottom = 14.dp))
+                QinblyVideoRail(post, prefs, onNotice, onComment = { onComment(post) }, onShare = { sendFor = post }, onMore = { sheetLong = false; sheetFor = post }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 6.dp))
             }
         }
     }
@@ -7788,6 +7788,18 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         }
     }
     LaunchedEffect(selectedFeedTab, scrollToTopRequest) { headerOffset = 0f }
+    // Aba Vídeos: as abas de cima somem ao passar para o próximo vídeo e voltam ao subir.
+    var videoHeaderHidden by remember { mutableStateOf(false) }
+    var lastVideoPage by remember { mutableStateOf(0) }
+    val videoHeaderAnim by androidx.compose.animation.core.animateFloatAsState(if (videoHeaderHidden && selectedFeedTab == "Vídeos") 1f else 0f, label = "videoHeader")
+    LaunchedEffect(selectedFeedTab) { videoHeaderHidden = false }
+    LaunchedEffect(videoPagerState.currentPage) {
+        if (selectedFeedTab == "Vídeos") {
+            if (videoPagerState.currentPage > lastVideoPage) videoHeaderHidden = true
+            else if (videoPagerState.currentPage < lastVideoPage) videoHeaderHidden = false
+        }
+        lastVideoPage = videoPagerState.currentPage
+    }
     Column(
         Modifier.fillMaxSize().background(if (onVideoTab) Color.Black else RemoteAppearance.headerBackgroundColor).padding(0.dp)
             .nestedScroll(headerConnection)
@@ -7828,7 +7840,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                     modifier = Modifier.fillMaxSize(), bottomPad = 24.dp, embedded = true
                 )
                 // Degradê leve no alto para as abas aparecerem sobre qualquer vídeo.
-                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(113.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent))))
+                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(113.dp).alpha(1f - videoHeaderAnim).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent))))
             } else if (loading) QinblyLoadingSpinner(Modifier.fillMaxSize())
         }
         Column(Modifier.fillMaxSize()) {
@@ -7837,8 +7849,9 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 .layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints)
                     if (headerPx != placeable.height.toFloat()) headerPx = placeable.height.toFloat()
-                    val shownHeight = (placeable.height + headerOffset).toInt().coerceAtLeast(0)
-                    layout(placeable.width, shownHeight) { placeable.place(0, headerOffset.toInt()) }
+                    val effOffset = if (onVideoTab) -placeable.height * videoHeaderAnim else headerOffset
+                    val shownHeight = (placeable.height + effOffset).toInt().coerceAtLeast(0)
+                    layout(placeable.width, shownHeight) { placeable.place(0, effOffset.toInt()) }
                 }
         ) {
         // Linha de cima: criar (quadrado com lápis) e sino (notificações), à direita, acima das abas. Na aba Vídeos somem, mas o espaço fica para as abas não pularem.
@@ -17436,94 +17449,80 @@ private fun QinblyVideoSideButtons(post: QinblyApi.PostSummary, prefs: android.c
     }
 }
 
-/** Bloco do autor na aba Vídeos (esboço): foto redonda, nome com selo, @usuário · tempo, botão Seguir de contorno e a legenda com "mais". */
+/** Bloco do autor na aba Vídeos: foto redonda, nome (com selo), botão Seguir e a legenda em uma linha com "… mais". */
 @Composable
 private fun QinblyVideoInfoBlock(post: QinblyApi.PostSummary, prefs: android.content.SharedPreferences, currentUsername: String, onNotice: (String) -> Unit, onOpenProfile: (String) -> Unit, modifier: Modifier) {
     val mine = post.username.equals(currentUsername.removePrefix("@"), ignoreCase = true)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            QiblyAccountAvatar(post.username, post.avatarUrl, 42.dp) { onOpenProfile(post.username) }
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(post.displayName.ifBlank { post.username }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (post.verified) { Spacer(Modifier.width(4.dp)); QinblyVerifiedBadge(16.dp) }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("@" + post.username + " \u00b7 ", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    LivePostTime(post.createdAt, Color.White.copy(alpha = 0.75f), short = true, fontSizeSp = 13f)
-                }
+            QiblyAccountAvatar(post.username, post.avatarUrl, 38.dp) { onOpenProfile(post.username) }
+            Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
+                Text(post.displayName.ifBlank { post.username }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).clickable { onOpenProfile(post.username) })
+                if (post.verified) { Spacer(Modifier.width(4.dp)); QinblyVerifiedBadge(16.dp) }
             }
             if (post.username.isNotBlank() && !mine) {
                 val following = QinblyEngagement.isFollowing(prefs, post.username, post.isFollowing)
                 val busy = QinblyEngagement.isFollowBusy(post.username)
-                val pill = RoundedCornerShape(16.dp)
+                val pill = RoundedCornerShape(10.dp)
                 Box(
                     Modifier.clip(pill).background(if (following) Color.White.copy(alpha = 0.22f) else QinblyBrand.Action)
                         .clickable(enabled = !busy) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
-                        .padding(horizontal = 14.dp, vertical = 5.dp),
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = if (following) Color.White.copy(alpha = 0.85f) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }
         val legend = remember(post.id) { qinblySplitCaption(post.caption).first }
         if (legend.isNotBlank()) {
             Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                QinblyCollapsibleText(legend, Color.White, fontSize = 14.5.sp, collapsedLines = 2, moreColor = Color.White.copy(alpha = 0.7f))
+                QinblyCollapsibleText(legend, Color.White, fontSize = 15.sp, collapsedLines = 1, moreColor = Color.White.copy(alpha = 0.7f))
             }
         }
         if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier.padding(top = 2.dp))
     }
 }
 
-/** Fileira de ícones da aba Vídeos (esboço): curtir, comentar, repostar e enviar à esquerda; salvar e os 3 tracinhos na ponta direita. Tudo branco, só contorno. */
+/** Coluna lateral da aba Vídeos (estilo Instagram): curtir, comentar, repostar, enviar, salvar e o "=" de opções. Só contorno, tudo branco, número embaixo. */
 @Composable
-private fun QinblyVideoActionRow(post: QinblyApi.PostSummary, prefs: android.content.SharedPreferences, onNotice: (String) -> Unit, onComment: () -> Unit, onShare: () -> Unit, onMore: () -> Unit, modifier: Modifier) {
+private fun QinblyVideoRail(post: QinblyApi.PostSummary, prefs: android.content.SharedPreferences, onNotice: (String) -> Unit, onComment: () -> Unit, onShare: () -> Unit, onMore: () -> Unit, modifier: Modifier) {
     val liked = QinblyEngagement.isLiked(post)
     val reposted = QinblyEngagement.isReposted(post)
     val saved = QinblyEngagement.isSaved(post)
     val shadowText = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 2f), 8f))
     @Composable fun item(description: String, label: String?, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
-        Row(
-            Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClickLabel = description, onClick = onClick),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
+        Column(
+            Modifier.width(56.dp).clip(RoundedCornerShape(20.dp)).clickable(onClickLabel = description, onClick = onClick).padding(vertical = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            Box(Modifier.requiredWidth(30.dp).height(34.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.requiredWidth(34.dp).height(34.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.offset(y = 1.dp).blur(2.dp).alpha(0.38f), contentAlignment = Alignment.Center) { icon(Color.Black) }
                 icon(Color.White)
             }
-            if (label != null) Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, style = shadowText, maxLines = 1) else Spacer(Modifier.width(0.dp))
+            Text(label.orEmpty(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, style = shadowText, maxLines = 1, modifier = Modifier.height(18.dp))
         }
     }
     val yellow = Color(0xFFFFD54F)
-    Row(modifier, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
-            item(if (liked) "Descurtir" else "Curtir", qinblyCount(QinblyEngagement.likeCount(post)), { QinblyEngagement.toggleLike(prefs, post, onNotice) }) { c ->
-                val on = liked && c != Color.Black
-                QinblyThinIcon("M12 20.5l-1.1-1C5.7 14.9 3 12.4 3 9a4.6 4.6 0 0 1 4.6-4.6c1.7 0 3.4.9 4.4 2.3 1-1.4 2.7-2.3 4.4-2.3A4.6 4.6 0 0 1 21 9c0 3.4-2.7 5.9-7.9 10.5l-1.1 1z",
-                    tint = if (on) QinblyBrand.Liked else c, iconSize = 28.dp, fill = if (on) QinblyBrand.Liked else null, strokeWidth = QINBLY_ACTION_STROKE, modifier = Modifier.requiredSize(28.dp))
-            }
-            item("Comentários", qinblyCount(post.comments), onComment) { c ->
-                QinblyThinIcon("M20.5 11.5c0 4.2-3.8 7.5-8.5 7.5-1 0-2-.15-2.9-.4L4 20.5l1.4-4A7 7 0 0 1 3.5 11.5C3.5 7.3 7.3 4 12 4s8.5 3.3 8.5 7.5z", tint = c, iconSize = 28.dp, strokeWidth = QINBLY_ACTION_STROKE, modifier = Modifier.requiredSize(28.dp))
-            }
-            item(if (reposted) "Remover repost" else "Repostar", qinblyCount(QinblyEngagement.repostCount(post)), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }) { c ->
-                androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 28.dp) { Box(Modifier.requiredSize(28.dp)) { RepostVerifiedIcon(reposted, tint = c, strokeWidth = QINBLY_ACTION_STROKE) } }
-            }
-            // O servidor ainda não manda quantas vezes a publicação foi enviada, por isso a setinha fica sem número.
-            item("Enviar publicação", null, onShare) { c ->
-                QinblyShareArrowIcon(tint = c, iconSize = 32.dp)
-            }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        item(if (liked) "Descurtir" else "Curtir", qinblyCount(QinblyEngagement.likeCount(post)), { QinblyEngagement.toggleLike(prefs, post, onNotice) }) { c ->
+            val on = liked && c != Color.Black
+            QinblyThinIcon("M12 20.5l-1.1-1C5.7 14.9 3 12.4 3 9a4.6 4.6 0 0 1 4.6-4.6c1.7 0 3.4.9 4.4 2.3 1-1.4 2.7-2.3 4.4-2.3A4.6 4.6 0 0 1 21 9c0 3.4-2.7 5.9-7.9 10.5l-1.1 1z",
+                tint = if (on) QinblyBrand.Liked else c, iconSize = 30.dp, fill = if (on) QinblyBrand.Liked else null, strokeWidth = QINBLY_ACTION_STROKE, modifier = Modifier.requiredSize(30.dp))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            item(if (saved) "Remover dos salvos" else "Salvar publicação", null, { QinblyEngagement.toggleSaved(prefs, post, onNotice) }) { c ->
-                val on = saved && c != Color.Black
-                QinblyThinIcon("M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z", tint = if (on) yellow else c, iconSize = 26.dp, fill = if (on) yellow else null, strokeWidth = QINBLY_ACTION_STROKE * 28f / 26f, modifier = Modifier.requiredSize(26.dp))
-            }
-            item("Mais opções", null, onMore) { c ->
-                QinblyEqualsIcon(c, 26.dp)
-            }
+        item("Comentários", qinblyCount(post.comments), onComment) { c ->
+            QinblyThinIcon("M20.5 11.5c0 4.2-3.8 7.5-8.5 7.5-1 0-2-.15-2.9-.4L4 20.5l1.4-4A7 7 0 0 1 3.5 11.5C3.5 7.3 7.3 4 12 4s8.5 3.3 8.5 7.5z", tint = c, iconSize = 30.dp, strokeWidth = QINBLY_ACTION_STROKE, modifier = Modifier.requiredSize(30.dp))
         }
+        item(if (reposted) "Remover repost" else "Repostar", qinblyCount(QinblyEngagement.repostCount(post)), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }) { c ->
+            androidx.compose.runtime.CompositionLocalProvider(LocalQinblyActionIconSize provides 30.dp) { Box(Modifier.requiredSize(30.dp)) { RepostVerifiedIcon(reposted, tint = c, strokeWidth = QINBLY_ACTION_STROKE) } }
+        }
+        // O servidor ainda não manda quantas vezes a publicação foi enviada, por isso a setinha fica sem número.
+        item("Enviar publicação", null, onShare) { c -> QinblyShareArrowIcon(tint = c, iconSize = 34.dp) }
+        item(if (saved) "Remover dos salvos" else "Salvar publicação", null, { QinblyEngagement.toggleSaved(prefs, post, onNotice) }) { c ->
+            val on = saved && c != Color.Black
+            QinblyThinIcon("M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.2L5.5 21V4.5a1 1 0 0 1 1-1z", tint = if (on) yellow else c, iconSize = 28.dp, fill = if (on) yellow else null, strokeWidth = QINBLY_ACTION_STROKE * 30f / 28f, modifier = Modifier.requiredSize(28.dp))
+        }
+        item("Mais opções", null, onMore) { c -> QinblyEqualsIcon(c, 28.dp) }
     }
 }
 
