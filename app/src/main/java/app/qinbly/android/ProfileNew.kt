@@ -263,7 +263,7 @@ internal fun QinblyProfileAbout(joined: String, country: String, birthday: Strin
 
 // ───────── Favoritos ─────────
 
-private fun qinblyUploadFavorite(context: Context, prefs: android.content.SharedPreferences, title: String, uris: List<Uri>, onNotice: (String) -> Unit, done: () -> Unit) {
+internal fun qinblyUploadFavorite(context: Context, prefs: android.content.SharedPreferences, title: String, uris: List<Uri>, onNotice: (String) -> Unit, done: () -> Unit) {
     val token = prefs.getString("token", null)
     val main = android.os.Handler(android.os.Looper.getMainLooper())
     if (token.isNullOrBlank()) { onNotice("Entre na sua conta."); return }

@@ -752,7 +752,7 @@ internal fun qinblyNotify(context: android.content.Context, title: String, text:
 /** Texto inicial para a próxima publicação (pergunta do dia, desafio da semana). */
 /** Pedido vindo de "Seu story" (tela Enviar para): abre a tela de criar story com a mídia da publicação já carregada. */
 private object QinblyStoryRequest { var pending by androidx.compose.runtime.mutableStateOf(false) }
-private object QinblyComposeSeed { var origin: String = ""; var text: String = ""; var story: Boolean = false; var contribTo: String = ""; var collabNew: Boolean = false; var pickedUri: Uri? = null; var pickedVideo: Boolean = false; var fromGallery: Boolean = false }
+private object QinblyComposeSeed { var origin: String = ""; var text: String = ""; var story: Boolean = false; var contribTo: String = ""; var collabNew: Boolean = false; var pickedUri: Uri? = null; var pickedMore: List<Uri> = emptyList(); var pickedVideo: Boolean = false; var fromGallery: Boolean = false }
 /** Pedido para o Perfil abrir já numa aba (ex.: "Salvos", vindo da tela de atalhos); é lido uma vez. */
 internal object QinblyProfileJump { var tab: String? = null }
 /** Voltar do editor de um story comum (escolhido em "Novo story") reabre o "Novo story", não a galeria do "Participar". */
@@ -760,6 +760,8 @@ internal object QinblyStoryReopen { var menu by mutableStateOf(false) }
 /** Chamado antes de abrir a câmera do app: a foto/vídeo tirado vira resposta do story coletivo [storyId] em vez de story novo. */
 internal fun qinblyStartContribution(storyId: String) { QinblyComposeSeed.contribTo = storyId }
 /** Foto/vídeo já escolhido na galeria do story coletivo: abre direto na tela de edição padrão. */
+/** Foto(s) ou vídeo escolhidos na tela "Criar" para uma publicação: abrem direto no editor (a primeira foto é a principal). */
+internal fun qinblySetPickedPost(uris: List<Uri>, video: Boolean) { QinblyComposeSeed.pickedUri = uris.firstOrNull(); QinblyComposeSeed.pickedMore = uris.drop(1); QinblyComposeSeed.pickedVideo = video; QinblyComposeSeed.fromGallery = false }
 internal fun qinblySetPickedMedia(uri: Uri, video: Boolean) { QinblyComposeSeed.pickedUri = uri; QinblyComposeSeed.pickedVideo = video; QinblyComposeSeed.fromGallery = true }
 
 /** Ícones de linha do menu "Criar" (traço de 1,8, pontas arredondadas, grade 24x24). */
@@ -2826,31 +2828,17 @@ private fun QinblyApp() {
             })
         }
         if (showCreateOptions) {
-            // Tela inteira com 4 cartões (Texto, Galeria, Câmera, Enquete).
-            QinblyFullScreen("Criar", { showCreateOptions = false }, background = QiblyTheme.background, contentColor = RemoteAppearance.screenTextColor) {
-                listOf(
-                    listOf(Triple("Texto", "text", QinblyCreateIcons.text), Triple("Galeria", "gallery", QinblyCreateIcons.gallery)),
-                    listOf(Triple("Câmera", "camera", QinblyCreateIcons.camera), Triple("Enquete", "poll", QinblyCreateIcons.poll))
-                ).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { (label, mode, icon) ->
-                            Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                                    .background(QiblyTheme.soft)
-                                    .clickable { showCreateOptions = false; createEntryMode = mode; tab = 2 }
-                                    .padding(vertical = 14.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                Box(Modifier.size(46.dp).clip(CircleShape).background(qinblyAccentBrush(0.14f)), contentAlignment = Alignment.Center) {
-                                    QinblyAccentIcon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
-                                }
-                                Text(label, color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                            }
-                        }
-                    }
-                }
-            }
+            // Tela "Criar": Publicação, Story, Vídeo e Favoritos, com um botãozinho roxo no canto para avançar.
+            QinblyCreateHub(
+                prefs = appPrefs, username = loggedInUser,
+                onClose = { showCreateOptions = false },
+                onPostMedia = { uris, video -> showCreateOptions = false; qinblySetPickedPost(uris, video); createEntryMode = "gallery"; tab = 2 },
+                onStoryMedia = { uri, video -> showCreateOptions = false; qinblySetPickedMedia(uri, video); QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 },
+                onCamera = { showCreateOptions = false; createEntryMode = "camera"; tab = 2 },
+                onText = { showCreateOptions = false; createEntryMode = "text"; tab = 2 },
+                onPoll = { showCreateOptions = false; createEntryMode = "poll"; tab = 2 },
+                onNotice = { notice = it }
+            )
         }
         if (profileStat.isNotBlank()) {
             QinblyDialog(
@@ -14412,6 +14400,11 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         QinblyComposeSeed.pickedUri = null
         sourceUri = u; selectedUri = u
         selectedType = if (QinblyComposeSeed.pickedVideo) "vídeo" else "foto"
+        if (QinblyComposeSeed.pickedMore.isNotEmpty()) {
+            gallerySelection.clear()
+            gallerySelection.addAll((listOf(u) + QinblyComposeSeed.pickedMore).take(10))
+            QinblyComposeSeed.pickedMore = emptyList()
+        }
         galleryOpen = false; publishSettings = false; showComposer = true; showCollabGallery = false
     }
     LaunchedEffect(Unit) { applyPicked() }
@@ -14529,7 +14522,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         )
     }
     LaunchedEffect(initialMode) {
-        if (initialMode == "gallery") openQinblyGallery()
+        if (initialMode == "gallery" && !showComposer) openQinblyGallery()
     }
     LaunchedEffect(sourceUri) {
         bakedUri = null
