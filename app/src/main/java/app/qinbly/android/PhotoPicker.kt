@@ -178,7 +178,7 @@ private fun QinblyPhotoPickerDialog(
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("Permita o acesso às suas fotos para escolher daqui.", color = Color(0xFFF2F4F8), fontSize = 16.sp)
                             Text("Permitir acesso", color = Color.White, fontWeight = FontWeight.Medium,
-                                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(QinblyBrand.Accent).clickable { permissionLauncher.launch(perms) }.padding(horizontal = 20.dp, vertical = 10.dp))
+                                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(QinblyBrand.Action).clickable { permissionLauncher.launch(perms) }.padding(horizontal = 20.dp, vertical = 10.dp))
                         }
                     }
                 }

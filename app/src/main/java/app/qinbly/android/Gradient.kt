@@ -65,7 +65,7 @@ internal fun QinblyGradientButton(
     val a = if (enabled) 1f else 0.4f
     Button(
         onClick = onClick,
-        modifier = modifier.background(if (horizontal) qinblyAccentBrushH(a) else qinblyAccentBrush(a), shape),
+        modifier = modifier.background(QinblyBrand.Action.copy(alpha = a), shape),
         enabled = enabled,
         shape = shape,
         colors = ButtonDefaults.buttonColors(

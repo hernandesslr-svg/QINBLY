@@ -589,7 +589,7 @@ private fun QinblyVerificationCard(token: String, onNotice: (String) -> Unit) {
             else -> {
                 if (status == "rejected") Text("Seu último pedido não foi aprovado." + if (note.isNotBlank()) " Motivo: $note" else "", color = QiblyTheme.secondary, style = MaterialTheme.typography.bodySmall)
                 else Text("Peça o selo para mostrar que sua conta é autêntica. Não há número mínimo de seguidores: cada pedido é analisado por nós.", color = QiblyTheme.secondary, style = MaterialTheme.typography.bodySmall)
-                QinblyGradientButton(onClick = { dialog = true }, colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)) {
+                QinblyGradientButton(onClick = { dialog = true }, colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)) {
                     Text(if (status == "rejected") "Pedir de novo" else "Pedir verificação")
                 }
             }
@@ -3937,10 +3937,10 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
 private fun QinblyMiniAction(label: String, filled: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier.height(28.dp).clip(RoundedCornerShape(14.dp))
-            .background(QiblyTheme.text.copy(alpha = 0.10f))
+            .background(if (filled) QinblyBrand.Action else QiblyTheme.text.copy(alpha = 0.10f))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = QinblyBrand.Action, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+    ) { Text(label, color = if (filled) Color.White else QiblyTheme.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
 }
 
 /** Pessoa sugerida na abertura da busca (linha estreita: foto redonda, nome, @ e botão Seguir na frente). */
@@ -5197,12 +5197,12 @@ private fun QinblyCardFollow(post: QinblyApi.PostSummary, prefs: android.content
         val busy = QinblyEngagement.isFollowBusy(post.username)
         val pillShape = RoundedCornerShape(50)
         Box(
-            Modifier.height(32.dp).clip(pillShape).background(RemoteAppearance.feedTextColor.copy(alpha = 0.10f))
+            Modifier.height(32.dp).clip(pillShape).background(if (following || busy) RemoteAppearance.feedTextColor.copy(alpha = 0.10f) else QinblyBrand.Action)
                 .clickable(enabled = !busy) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = if (following || busy) RemoteAppearance.feedTextColor else QinblyBrand.Action, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = if (following || busy) RemoteAppearance.feedTextColor else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         Spacer(Modifier.width(3.dp))
     }
@@ -5234,12 +5234,12 @@ private fun QinblyFollowButton(
         val slimShape = RoundedCornerShape(13.dp)
         Box(
             modifier.height(26.dp).widthIn(min = 72.dp).clip(slimShape)
-                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(if (tone == QinblyTone.Overlay) Color(0x33FFFFFF) else QiblyTheme.text.copy(alpha = 0.10f)))
+                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(QinblyBrand.Action))
                 .clickable(enabled = !busy, onClick = onClick)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) QinblyBrand.Action else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) Color.White else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
         return
     }
@@ -5248,12 +5248,12 @@ private fun QinblyFollowButton(
         val compactShape = RoundedCornerShape(if (big) 8.dp else 10.dp)
         Box(
             modifier.height(if (big) 32.dp else 25.dp).widthIn(min = if (big) 72.dp else 43.dp).clip(compactShape)
-                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(if (tone == QinblyTone.Overlay) Color(0x33FFFFFF) else QiblyTheme.text.copy(alpha = 0.10f)))
+                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(QinblyBrand.Action))
                 .clickable(enabled = !busy, onClick = onClick)
                 .padding(horizontal = if (big) 16.dp else 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) QinblyBrand.Action else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = if (big) 14.sp else 9.sp, fontWeight = if (big) FontWeight.Medium else FontWeight.Medium, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) Color.White else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = if (big) 14.sp else 9.sp, fontWeight = if (big) FontWeight.Medium else FontWeight.Medium, maxLines = 1)
         }
         return
     }
@@ -5270,10 +5270,10 @@ private fun QinblyFollowButton(
         // Perfil de outra pessoa: mesma altura do botão Mensagem. "Seguir" azul preenchido; "Seguindo" cinza.
         val grey = if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)
         Row(
-            sizing.clip(shape).then(if (following) Modifier.background(grey) else Modifier.background(if (tone == QinblyTone.Overlay) Color(0x33FFFFFF) else QiblyTheme.text.copy(alpha = 0.10f))).clickable(enabled = !busy, onClick = onClick),
+            sizing.clip(shape).then(if (following) Modifier.background(grey) else Modifier.background(QinblyBrand.Action)).clickable(enabled = !busy, onClick = onClick),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
         ) {
-            val fg = if (following) RemoteAppearance.screenTextColor else QinblyBrand.Action
+            val fg = if (following) RemoteAppearance.screenTextColor else Color.White
             Icon(if (following) Icons.Outlined.CheckCircle else Icons.Default.PersonAddAlt1, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = fg, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
@@ -5289,7 +5289,7 @@ private fun QinblyFollowButton(
         androidx.compose.material3.Button(
             onClick = onClick, enabled = !busy, modifier = sizing, shape = shape,
             contentPadding = PaddingValues(horizontal = 14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = if (tone == QinblyTone.Overlay) Color(0x33FFFFFF) else QiblyTheme.text.copy(alpha = 0.10f), contentColor = QinblyBrand.Action, disabledContainerColor = if (tone == QinblyTone.Overlay) Color(0x33FFFFFF) else QiblyTheme.text.copy(alpha = 0.10f), disabledContentColor = QinblyBrand.Action.copy(alpha = 0.5f)),
+            colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White, disabledContainerColor = QinblyBrand.Action.copy(alpha = 0.5f), disabledContentColor = Color.White.copy(alpha = 0.7f)),
             elevation = null
         ) { label() }
     }
@@ -6939,7 +6939,7 @@ private fun QinblyEditCaptionDialog(
                     onClick = { save() },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
                 ) { Text(if (busy) "Salvando…" else "Salvar alterações", fontWeight = FontWeight.Medium, color = Color.White) }
                 Spacer(Modifier.height(34.dp))
                 Row(
@@ -7122,7 +7122,7 @@ private fun QiblyShareDialog(
                             enabled = sendingTo.isBlank(),
                             modifier = Modifier.fillMaxWidth().height(50.dp),
                             shape = RoundedCornerShape(26.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                            colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
                         ) {
                             Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(10.dp))
@@ -7263,7 +7263,7 @@ private fun QiblyShareCommunityDialog(
                 enabled = chosen.isNotEmpty() && !sending,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
             ) {
                 Text(if (sending) "Enviando..." else if (chosen.isEmpty()) "Enviar" else "Enviar (${chosen.size})", fontWeight = FontWeight.Medium)
             }
@@ -7318,8 +7318,8 @@ private fun QinblyHomeHeader(
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (participants > 0) Text(if (participants == 1) "1 participante" else "$participants participantes", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 12.sp, maxLines = 1)
             }
-            Text("Participar", color = QinblyBrand.ButtonText, fontWeight = FontWeight.Medium, fontSize = 14.sp,
-                modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(QinblyBrand.ButtonBg)
+            Text("Participar", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp,
+                modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(QinblyBrand.Action)
                     .clickable { onCreateWith("camera", "#" + challenge.first + " ") }.padding(horizontal = 14.dp, vertical = 7.dp))
         }
     }
@@ -8830,7 +8830,7 @@ private fun CommunitiesPage(onNotice: (String) -> Unit) {
                         } else if (c.pending) {
                             OutlinedButton(onClick = { toggleJoin(c) }) { Text("Pedido enviado", color = RemoteAppearance.screenSecondaryTextColor) }
                         } else {
-                            QinblyGradientButton(onClick = { toggleJoin(c) }, colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)) { Text(if (c.joinMode == "approval") "Pedir" else "Entrar") }
+                            QinblyGradientButton(onClick = { toggleJoin(c) }, colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)) { Text(if (c.joinMode == "approval") "Pedir" else "Entrar") }
                         }
                     }
                 }
@@ -9005,7 +9005,7 @@ private fun QinblyCreateCommunityDialog(onDismiss: () -> Unit, onCreate: (String
                         onCreate(name.trim(), description.trim(), emoji, isPrivate, picked.map { it.username }) { err -> sending = false; errorText = err }
                     },
                     shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent),
+                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth().height(54.dp)
                 ) { Text(if (sending) "Criando..." else "Criar comunidade", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp) }
                 Spacer(Modifier.height(12.dp))
@@ -9064,7 +9064,7 @@ private fun QinblyInvitePickerDialog(token: String, initial: List<QinblyApi.User
                 }
                 QinblyGradientButton(
                     onClick = { onDone(all.filter { it.username in chosen }) },
-                    shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent),
+                    shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth().height(54.dp)
                 ) { Text(if (chosen.isEmpty()) "Pronto" else "Confirmar (${chosen.size})", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp) }
                 Spacer(Modifier.height(12.dp))
@@ -9168,7 +9168,7 @@ private fun QinblyEditCommunityScreen(
             },
             enabled = valid,
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent),
+            colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(52.dp)
         ) { Text("Salvar", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp) }
         Spacer(Modifier.height(12.dp))
@@ -9552,7 +9552,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                     QiblyAccountAvatar(m.username, m.avatarUrl, 40.dp) { QinblyTagNav.profile = m.username }
                                     Text(m.displayName.ifBlank { "@" + m.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 12.dp).weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                     TextButton(onClick = { memberAction(m, "reject") }) { Text("Recusar", color = QiblyTheme.secondary) }
-                                    QinblyGradientButton(onClick = { memberAction(m, "approve") }, colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)) { Text("Aceitar") }
+                                    QinblyGradientButton(onClick = { memberAction(m, "approve") }, colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)) { Text("Aceitar") }
                                 }
                             }
                         }
@@ -9774,7 +9774,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                     } else if (c.pending) {
                         Text("Pedido enviado. Quando o dono aprovar, você já pode conversar.", color = QiblyTheme.secondary, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
                     } else {
-                        QinblyGradientButton(onClick = { toggleJoin(c) }, shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent), modifier = Modifier.fillMaxWidth().padding(12.dp).height(50.dp)) {
+                        QinblyGradientButton(onClick = { toggleJoin(c) }, shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(12.dp).height(50.dp)) {
                             Text(if (c.joinMode == "approval") "Pedir para entrar" else "Entrar na comunidade", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp)
                         }
                     }
@@ -10944,7 +10944,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             declinedReq = declinedReq + recipientUsername.lowercase(); reqPrefs.edit().putStringSet("declined", declinedReq).apply()
                             onNotice("Solicitação recusada."); onOpenConversation("")
                         }, contentAlignment = Alignment.Center) { Text("Recusar", color = Color.White, fontWeight = FontWeight.Medium) }
-                        Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(QinblyBrand.Accent).clickable {
+                        Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(QinblyBrand.Action).clickable {
                             acceptedReq = acceptedReq + recipientUsername.lowercase(); reqPrefs.edit().putStringSet("accepted", acceptedReq).apply()
                             onNotice("Conversa aceita.")
                         }, contentAlignment = Alignment.Center) { Text("Aceitar", color = Color.White, fontWeight = FontWeight.Medium) }
@@ -11737,7 +11737,7 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
                 onClick = onAuth,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 22.dp).height(52.dp),
                 shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
             ) { Text("Entrar", fontSize = 17.sp, fontWeight = FontWeight.Medium) }
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 QinblyAccentIcon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(40.dp))
@@ -13559,7 +13559,7 @@ private fun QinblyLoginPrompt(message: String, onEnter: () -> Unit, onDismiss: (
                     onClick = onEnter,
                     modifier = Modifier.fillMaxWidth().padding(top = 18.dp).height(50.dp),
                     shape = RoundedCornerShape(26.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
                 ) { Text("Entrar", fontSize = 16.sp, fontWeight = FontWeight.Medium) }
                 TextButton(onClick = onDismiss, Modifier.padding(top = 4.dp)) { Text("Agora não", color = QiblyTheme.secondary) }
             }
@@ -15037,7 +15037,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         enabled = !publishing && caption.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(28.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
                     ) { Text(if (publishing) "Publicando…" else if (scheduledAtMs > 0L) "Agendar" else "Publicar", fontWeight = FontWeight.Medium) }
                 }
             }
@@ -15152,7 +15152,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 enabled = !publishing && caption.isNotBlank() && (initialMode != "poll" || pollOptions.count { it.isNotBlank() } >= 2),
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
             ) { Text(if (publishing) "Publicando…" else "Publicar", fontWeight = FontWeight.Medium) }
          }
 }
@@ -15693,7 +15693,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(52.dp),
                 shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)
+                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
             ) { Text(if (gallerySelection.isEmpty()) "Avançar" else "Avançar (${gallerySelection.size}/10)", fontWeight = FontWeight.Medium) }
          }
 }
@@ -16678,7 +16678,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     onClick = { coverBitmap = frames.getOrNull(coverIndex); coverPicker = false },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
                 ) { Text("Usar esta capa", fontWeight = FontWeight.Medium, color = Color.White) }
             }
         }
@@ -16774,12 +16774,12 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 enabled = !publishing,
                 shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = QiblyTheme.text, contentColor = QiblyTheme.background)
+                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
             ) {
-                if (publishing) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp, color = QiblyTheme.background)
-                else Icon(Icons.Default.Send, contentDescription = null, tint = QiblyTheme.background)
+                if (publishing) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp, color = Color.White)
+                else Icon(Icons.Default.Send, contentDescription = null, tint = Color.White)
                 Spacer(Modifier.width(8.dp))
-                Text(if (publishing) "Publicando…" else if (mediaScheduledMs > 0L && !QinblyComposeSeed.story) "Agendar" else "Publicar", fontWeight = FontWeight.Bold, color = QiblyTheme.background)
+                Text(if (publishing) "Publicando…" else if (mediaScheduledMs > 0L && !QinblyComposeSeed.story) "Agendar" else "Publicar", fontWeight = FontWeight.Bold, color = Color.White)
             }
           }
         }
@@ -16986,7 +16986,7 @@ private fun QinblyCredentialScreen(kind: String, prefs: android.content.SharedPr
                 }
             },
             modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(26.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
         ) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White) else Text("Salvar", fontWeight = FontWeight.Medium) }
     }
 }
@@ -17068,7 +17068,7 @@ private fun QinblyFollowRequestsScreen(token: String, requests: List<QinblyApi.F
                         }.start()
                     },
                     shape = RoundedCornerShape(20.dp), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Accent, contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
                 ) { if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White) else Text("Aprovar", fontSize = 14.sp, fontWeight = FontWeight.Medium) }
                 OutlinedButton(
                     enabled = busyId.isBlank(),
@@ -17458,12 +17458,12 @@ private fun QinblyVideoInfoBlock(post: QinblyApi.PostSummary, prefs: android.con
                 val busy = QinblyEngagement.isFollowBusy(post.username)
                 val pill = RoundedCornerShape(16.dp)
                 Box(
-                    Modifier.clip(pill).background(Color.White.copy(alpha = 0.22f))
+                    Modifier.clip(pill).background(if (following) Color.White.copy(alpha = 0.22f) else QinblyBrand.Action)
                         .clickable(enabled = !busy) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
                         .padding(horizontal = 14.dp, vertical = 5.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = if (following) Color.White.copy(alpha = 0.85f) else QinblyBrand.Action, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = if (following) Color.White.copy(alpha = 0.85f) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }
