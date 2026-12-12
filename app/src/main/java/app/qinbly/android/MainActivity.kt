@@ -9448,12 +9448,6 @@ private fun QinblyEditCommunityScreen(
     }
 }
 
-@Composable
-private fun qinblySwitchColors() = SwitchDefaults.colors(
-    checkedThumbColor = Color.White, checkedTrackColor = QinblyBrand.Accent, checkedBorderColor = Color.Transparent,
-    uncheckedThumbColor = Color.White, uncheckedTrackColor = Color(0xFF3A3A46), uncheckedBorderColor = Color.Transparent
-)
-
 /** Topo das telas de dentro da comunidade: voltar, título no meio e (opcional) o menu à direita. */
 @Composable
 private fun QinblyCommunityTopBar(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
