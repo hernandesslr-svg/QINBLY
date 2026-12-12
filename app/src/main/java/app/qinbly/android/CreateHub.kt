@@ -143,6 +143,7 @@ internal fun QinblyCreateHub(
     }
     val gridState = rememberLazyGridState()
     var previewRatio by remember { mutableStateOf(1.04f) }
+    var previewFill by remember { mutableStateOf(true) }
     // Voltando do editor tocando numa miniatura: abre a galeria já na foto tocada (escolhida e à vista).
     LaunchedEffect(items) {
         val want = QinblyHubReturn.focus ?: return@LaunchedEffect
@@ -205,9 +206,25 @@ internal fun QinblyCreateHub(
                     // Prévia grande
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         val previewItem = selected.lastOrNull() ?: shown.firstOrNull()
-                        // A prévia toma o formato da foto (sem cortar e sem sobrar fundo); só passa dos limites em fotos muito compridas.
-                        Box(Modifier.fillMaxWidth().padding(horizontal = 9.dp).aspectRatio(previewRatio.coerceIn(0.75f, 1.91f)).clip(RoundedCornerShape(16.dp)).background(QiblyTheme.soft)) {
-                            if (previewItem != null) QinblyPanZoomPreview(previewItem.uri, previewItem.video) { previewRatio = it }
+                        // Igual ao Instagram: quadro quadrado de ponta a ponta, a foto preenche, dá para mover e dar zoom, e o botão do canto alterna entre preencher e ver inteira.
+                        Box(Modifier.fillMaxWidth().aspectRatio(1f).background(QiblyTheme.background)) {
+                            if (previewItem != null) QinblyPanZoomPreview(previewItem.uri, previewItem.video, previewFill) { previewRatio = it }
+                            if (previewItem != null && !previewItem.video) Box(
+                                Modifier.align(Alignment.BottomStart).padding(10.dp).size(34.dp).clip(CircleShape).background(Color(0x99000000)).clickable { previewFill = !previewFill },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                androidx.compose.foundation.Canvas(Modifier.size(16.dp)) {
+                                    val w = size.width; val l = w * 0.36f; val sw = 1.8.dp.toPx()
+                                    if (previewFill) {
+                                        // preenchendo: setas para fora (toque para ver inteira)
+                                        drawLine(Color.White, androidx.compose.ui.geometry.Offset(0f, w), androidx.compose.ui.geometry.Offset(0f, w - l), sw); drawLine(Color.White, androidx.compose.ui.geometry.Offset(0f, w), androidx.compose.ui.geometry.Offset(l, w), sw)
+                                        drawLine(Color.White, androidx.compose.ui.geometry.Offset(w, 0f), androidx.compose.ui.geometry.Offset(w, l), sw); drawLine(Color.White, androidx.compose.ui.geometry.Offset(w, 0f), androidx.compose.ui.geometry.Offset(w - l, 0f), sw)
+                                    } else {
+                                        drawLine(Color.White, androidx.compose.ui.geometry.Offset(0f, l), androidx.compose.ui.geometry.Offset(l, l), sw); drawLine(Color.White, androidx.compose.ui.geometry.Offset(l, l), androidx.compose.ui.geometry.Offset(l, 0f), sw)
+                                        drawLine(Color.White, androidx.compose.ui.geometry.Offset(w - l, w), androidx.compose.ui.geometry.Offset(w - l, w - l), sw); drawLine(Color.White, androidx.compose.ui.geometry.Offset(w - l, w - l), androidx.compose.ui.geometry.Offset(w, w - l), sw)
+                                    }
+                                }
+                            }
                             if (previewItem?.video == true) Box(Modifier.align(Alignment.Center).size(58.dp).clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
                             }
@@ -403,7 +420,7 @@ internal fun QinblyCreateHub(
 
 /** Prévia grande: mesmo tamanho da moldura, mas livre pra arrastar e dar zoom (pinça). */
 @Composable
-private fun QinblyPanZoomPreview(uri: Uri, video: Boolean, onRatio: (Float) -> Unit = {}) {
+private fun QinblyPanZoomPreview(uri: Uri, video: Boolean, fill: Boolean = true, onRatio: (Float) -> Unit = {}) {
     val context = LocalContext.current
     val bmp by produceState<android.graphics.Bitmap?>(null, uri) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -420,10 +437,10 @@ private fun QinblyPanZoomPreview(uri: Uri, video: Boolean, onRatio: (Float) -> U
         MediaThumb(uri, video, Modifier.fillMaxSize(), size = 1000)
         return
     }
-    // 0 = ainda não mexeu: abre com a foto INTEIRA à mostra (nada cortado); o zoom é para aproximar.
-    var scale by remember(uri) { mutableStateOf(0f) }
-    var offX by remember(uri) { mutableStateOf(0f) }
-    var offY by remember(uri) { mutableStateOf(0f) }
+    // 0 = ainda não mexeu: abre preenchendo o quadro (ou com a foto inteira, se o botão do canto estiver em "ver inteira"). Dá para dar zoom e mover à vontade.
+    var scale by remember(uri, fill) { mutableStateOf(0f) }
+    var offX by remember(uri, fill) { mutableStateOf(0f) }
+    var offY by remember(uri, fill) { mutableStateOf(0f) }
     var box by remember { mutableStateOf(IntSize.Zero) }
     // Tamanho da imagem já preenchendo a moldura (Crop), antes do zoom.
     fun coverSize(): Pair<Float, Float> {
@@ -437,7 +454,7 @@ private fun QinblyPanZoomPreview(uri: Uri, video: Boolean, onRatio: (Float) -> U
         val kx = box.width.toFloat() / b.width; val ky = box.height.toFloat() / b.height
         return (minOf(kx, ky) / maxOf(kx, ky)).coerceIn(0.2f, 1f)
     }
-    fun curScale() = if (scale <= 0f) minScale() else scale
+    fun curScale() = if (scale <= 0f) (if (fill) 1f else minScale()) else scale
     fun limitX(sc: Float) = maxOf(0f, (coverSize().first * sc - box.width) / 2f)
     fun limitY(sc: Float) = maxOf(0f, (coverSize().second * sc - box.height) / 2f)
     Image(
