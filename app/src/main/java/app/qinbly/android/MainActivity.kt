@@ -13898,10 +13898,11 @@ private fun QinblyRailItem(icon: androidx.compose.ui.graphics.vector.ImageVector
     val tint = if (on) QinblyBrand.Accent else Color.White
     if (LocalQinblyBottomTools.current) {
         // Barra de baixo: botões redondos de 40 dp (ícone de linha, "Mais" com 3 tracinhos).
-        Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF1E1E21)).clickable(onClickLabel = label) { onClick() }, contentAlignment = Alignment.Center) {
-            if (glyph) Text("T", color = tint, fontSize = 21.sp, fontWeight = FontWeight.Medium, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
-            else if (dots) Icon(Icons.Default.Menu, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
-            else if (icon != null) Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        val bu = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 390f
+        Box(Modifier.size((40f * bu).dp).clip(CircleShape).background(Color(0xFF1E1E21)).clickable(onClickLabel = label) { onClick() }, contentAlignment = Alignment.Center) {
+            if (glyph) Text("T", color = tint, fontSize = (21f * bu).sp, fontWeight = FontWeight.Medium, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+            else if (dots) Icon(Icons.Default.Menu, contentDescription = label, tint = tint, modifier = Modifier.size((21f * bu).dp))
+            else if (icon != null) Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size((21f * bu).dp))
         }
         return
     }
@@ -16004,6 +16005,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             val uri = selectedUri
             var editorSideExpanded by remember { mutableStateOf(false) }
             val bottomTools = newEditorChrome && !storyDirect
+            // Medidas do esboço (feito em 390 de largura) ajustadas à largura real da tela: fica igual em qualquer celular.
+            val ux = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 390f
             val railLabels = editorSideExpanded
             val saveEditedPhoto: () -> Unit = {
                     val src = selectedUri
@@ -16089,7 +16092,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 QinblyRailItem(null, "Mais", railLabels, dots = true) { editorSideExpanded = !editorSideExpanded }
              }
 }
-            Box(if (bottomTools) Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 56.dp, bottom = 150.dp).clip(RoundedCornerShape(14.dp)) else Modifier.fillMaxSize()) {
+            Box(if (bottomTools) Modifier.fillMaxSize().padding(start = (12f * ux).dp, end = (12f * ux).dp, top = (62f * ux).dp, bottom = (184f * ux).dp).clip(RoundedCornerShape((14f * ux).dp)) else Modifier.fillMaxSize()) {
             if (uri != null && selectedType == "foto") {
  QinblySplit {
                 val previewFrame = qinblyRatioValue(editorRatio, editorImageRatio)
@@ -16451,8 +16454,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             Column(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .then(if (bottomTools) Modifier else Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000)))))
-                    .padding(bottom = 20.dp, top = 52.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(bottom = if (bottomTools) (22f * ux).dp else 20.dp, top = if (bottomTools) 0.dp else 52.dp),
+                verticalArrangement = Arrangement.spacedBy(if (bottomTools) (14f * ux).dp else 14.dp)
             ) {
  QinblySplit {
                 if (newEditorChrome && editorTool == "Filtros" && storyFiltersOpen) {
@@ -16614,11 +16617,11 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 if (bottomTools) {
                     // Ferramentas na horizontal, rente ao Avançar (esboço aprovado). "Mais" abre uma segunda fileira.
                     androidx.compose.runtime.CompositionLocalProvider(LocalQinblyBottomTools provides true) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (editorSideExpanded) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(verticalArrangement = Arrangement.spacedBy((10f * ux).dp)) {
+                            if (editorSideExpanded) Row(Modifier.fillMaxWidth().padding(horizontal = (12f * ux).dp), horizontalArrangement = Arrangement.spacedBy((14f * ux).dp), verticalAlignment = Alignment.CenterVertically) {
                                 railExtras()
                             }
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = (12f * ux).dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 railContent(false)
                             }
                         }
@@ -16632,18 +16635,22 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         busy = editorBusy || publishing, onPublish = { advance() }
                     )
                 } else Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = if (bottomTools) (12f * ux).dp else 14.dp, vertical = if (bottomTools) 0.dp else 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
  QinblySplit {
+                    // Medidas da miniatura, do "+" e do Avançar: do esboço quando as ferramentas estão embaixo.
+                    val tw = if (bottomTools) (34f * ux).dp else 48.dp
+                    val th = if (bottomTools) (46f * ux).dp else 48.dp
+                    val tr = if (bottomTools) (10f * ux).dp else 10.dp
                     // Fileira das fotos escolhidas (a primeira, em edição, com borda branca) e o "+" para juntar mais (esboço aprovado).
                     if (selectedType == "foto") {
                         val thumbs = if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)
-                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (bottomTools) (10f * ux).dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             thumbs.forEachIndexed { i, u ->
-                                Box(Modifier.size(52.dp), contentAlignment = Alignment.BottomStart) {
-                                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).border(if (i == 0) 2.5.dp else 0.dp, Color.White, RoundedCornerShape(10.dp))) {
+                                Box(Modifier.size(tw + 4.dp, th + 4.dp), contentAlignment = Alignment.BottomStart) {
+                                    Box(Modifier.size(tw, th).clip(RoundedCornerShape(tr)).border(if (i == 0) (if (bottomTools) (2f * ux).dp else 2.5.dp) else 0.dp, Color.White, RoundedCornerShape(tr))) {
                                         AsyncImage(model = if (i == 0) (bakedUri ?: u) else u, contentDescription = "Foto ${i + 1}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                     }
                                     // X para tirar esta foto da lista (a última que sobra não sai).
@@ -16659,29 +16666,33 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                 }
                             }
                             if (thumbs.size < 10) Box(
-                                Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Adicionar mais fotos") {
+                                Modifier.size(tw, th).clip(RoundedCornerShape(tr)).clickable(onClickLabel = "Adicionar mais fotos") {
                                     addMorePhotos = true
                                     try { multiPhotoPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                                     catch (e: Exception) { addMorePhotos = false; onNotice("Não foi possível abrir a galeria.") }
-                                }.drawBehind {
-                                    drawRoundRect(
-                                        Color.White.copy(alpha = 0.7f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
-                                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
-                                    )
-                                },
+                                }.then(
+                                    // Esboço: borda cheia (sem pontilhado). Fora dele, o pontilhado de antes.
+                                    if (bottomTools) Modifier.border((2f * ux).dp, Color(0xFF8A8A90), RoundedCornerShape(tr))
+                                    else Modifier.drawBehind {
+                                        drawRoundRect(
+                                            Color.White.copy(alpha = 0.7f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+                                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+                                        )
+                                    }
+                                ),
                                 contentAlignment = Alignment.Center
-                            ) { Icon(Icons.Default.Add, contentDescription = "Adicionar mais fotos", tint = Color.White, modifier = Modifier.size(26.dp)) }
+                            ) { Icon(Icons.Default.Add, contentDescription = "Adicionar mais fotos", tint = Color.White, modifier = Modifier.size(if (bottomTools) (22f * ux).dp else 26.dp)) }
                         }
                     } else Spacer(Modifier.weight(1f))
                     Button(
                         onClick = { advance() },
-                        modifier = Modifier.height(40.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        contentPadding = PaddingValues(horizontal = 18.dp),
+                        modifier = Modifier.height(if (bottomTools) (44f * ux).dp else 40.dp),
+                        shape = RoundedCornerShape(if (bottomTools) (22f * ux).dp else 20.dp),
+                        contentPadding = PaddingValues(horizontal = if (bottomTools) (21f * ux).dp else 18.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
                     ) {
-                        Text(if (editorBusy) "Aplicando…" else if (onCaptured != null) "Pronto" else "Avançar", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 15.sp)
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        Text(if (editorBusy) "Aplicando…" else if (onCaptured != null) "Pronto" else "Avançar", fontWeight = if (bottomTools) FontWeight.Medium else FontWeight.Bold, color = Color.White, fontSize = if (bottomTools) (15f * ux).sp else 15.sp)
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(if (bottomTools) (18f * ux).dp else 20.dp))
                     }
                  }
 }
