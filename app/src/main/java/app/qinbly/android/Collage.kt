@@ -13,6 +13,7 @@ import android.os.Looper
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.max
+import kotlin.math.min
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,7 +60,7 @@ import coil.compose.AsyncImage
 
 /**
  * Monta a colagem da câmera: 2 fotos (uma em cima da outra) ou 4 fotos (grade 2x2), em 1080x1920.
- * Cada foto é cortada no centro para caber no quadro, com uma fresta branca entre elas.
+ * Cada foto aparece inteira no quadro, com uma fresta branca entre elas.
  * O arquivo novo volta em [onDone] na thread principal (null se der erro).
  */
 internal fun qinblyBuildCollage(context: Context, photos: List<Uri>, onDone: (Uri?) -> Unit) {
@@ -84,11 +85,15 @@ internal fun qinblyBuildCollage(context: Context, photos: List<Uri>, onDone: (Ur
                 val row = index / cols
                 val left = col * (cellW + gap)
                 val top = row * (cellH + gap)
-                val scale = max(cellW / bmp.width, cellH / bmp.height)
-                val srcW = cellW / scale
-                val srcH = cellH / scale
-                val src = Rect(((bmp.width - srcW) / 2f).toInt(), ((bmp.height - srcH) / 2f).toInt(), ((bmp.width + srcW) / 2f).toInt(), ((bmp.height + srcH) / 2f).toInt())
-                canvas.drawBitmap(bmp, src, RectF(left, top, left + cellW, top + cellH), paint)
+                // Foto inteira no quadro (nada cortado), com fundo preto onde sobrar.
+                val scale = min(cellW / bmp.width, cellH / bmp.height)
+                val dw = bmp.width * scale; val dh = bmp.height * scale
+                val cx = left + cellW / 2f; val cy = top + cellH / 2f
+                canvas.save()
+                canvas.clipRect(RectF(left, top, left + cellW, top + cellH))
+                canvas.drawRect(RectF(left, top, left + cellW, top + cellH), Paint().apply { color = Color.BLACK })
+                canvas.drawBitmap(bmp, null, RectF(cx - dw / 2f, cy - dh / 2f, cx + dw / 2f, cy + dh / 2f), paint)
+                canvas.restore()
                 bmp.recycle()
             }
             val file = File(context.cacheDir, "qinbly-collage-${System.currentTimeMillis()}.jpg")
@@ -113,12 +118,13 @@ internal val QINBLY_COLLAGE_LAYOUTS: List<List<RectF>> = listOf(
 /** Fresta branca entre os quadros da colagem, em pixels da imagem final (1080 de largura). Fina de propósito. */
 internal const val QINBLY_COLLAGE_GAP = 4f
 
-/** Quanto a foto pode andar para cada lado dentro do quadro (fração do tamanho do quadro), com a foto cobrindo o quadro e [zoom] aplicado. */
+/** Quanto a foto pode andar para cada lado dentro do quadro (fração do tamanho do quadro), com a foto inteira no quadro e [zoom] aplicado. */
 internal fun qinblyCollageMaxPan(imageRatio: Float, cellW: Float, cellH: Float, zoom: Float): Pair<Float, Float> {
     if (cellW <= 0f || cellH <= 0f || imageRatio <= 0f) return 0f to 0f
-    val coverW = if (imageRatio > cellW / cellH) cellH * imageRatio else cellW
-    val coverH = if (imageRatio > cellW / cellH) cellH else cellW / imageRatio
-    return max(0f, (coverW * zoom - cellW) / 2f) / cellW to max(0f, (coverH * zoom - cellH) / 2f) / cellH
+    // Base = foto INTEIRA dentro do quadro (nada cortado); o zoom aproxima a partir daí.
+    val fitW = if (imageRatio > cellW / cellH) cellW else cellH * imageRatio
+    val fitH = if (imageRatio > cellW / cellH) cellW / imageRatio else cellH
+    return max(0f, (fitW * zoom - cellW) / 2f) / cellW to max(0f, (fitH * zoom - cellH) / 2f) / cellH
 }
 
 /** Zoom e posição de uma foto dentro do quadro da colagem (posição como fração do quadro). */
@@ -138,22 +144,23 @@ internal fun qinblyBuildCollageLayout(context: Context, layout: Int, photos: Lis
             val canvas = Canvas(out)
             canvas.drawColor(Color.WHITE)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            val bg = Paint().apply { color = Color.BLACK }
             cells.forEachIndexed { i, c ->
                 val bmp = fxLoadUpright(context, photos[i.coerceAtMost(photos.lastIndex)])
                 val shot = shots.getOrNull(i) ?: QinblyCollageShot()
                 val dst = RectF(c.left * w + gap / 2, c.top * h + gap / 2, c.right * w - gap / 2, c.bottom * h - gap / 2)
                 val z = shot.zoom.coerceIn(1f, 6f)
-                val scale = max(dst.width() / bmp.width, dst.height() / bmp.height) * z
-                val srcW = dst.width() / scale
-                val srcH = dst.height() / scale
+                // Foto inteira dentro do quadro (sem cortar); o zoom aproxima e a posição vem do arrastar.
+                val scale = min(dst.width() / bmp.width, dst.height() / bmp.height) * z
                 val lim = qinblyCollageMaxPan(bmp.width.toFloat() / bmp.height, dst.width(), dst.height(), z)
-                // A foto andou (pan * tamanho do quadro) na tela; na foto original isso é o contrário e dividido pela escala.
-                val cx = bmp.width / 2f - shot.panX.coerceIn(-lim.first, lim.first) * dst.width() / scale
-                val cy = bmp.height / 2f - shot.panY.coerceIn(-lim.second, lim.second) * dst.height() / scale
-                val l = (cx - srcW / 2f).coerceIn(0f, max(0f, bmp.width - srcW))
-                val t = (cy - srcH / 2f).coerceIn(0f, max(0f, bmp.height - srcH))
-                val src = Rect(l.toInt(), t.toInt(), minOf(bmp.width, (l + srcW).toInt()), minOf(bmp.height, (t + srcH).toInt()))
-                canvas.drawBitmap(bmp, src, dst, paint)
+                val cx = dst.centerX() + shot.panX.coerceIn(-lim.first, lim.first) * dst.width()
+                val cy = dst.centerY() + shot.panY.coerceIn(-lim.second, lim.second) * dst.height()
+                val dw = bmp.width * scale; val dh = bmp.height * scale
+                canvas.save()
+                canvas.clipRect(dst)
+                canvas.drawRect(dst, bg)
+                canvas.drawBitmap(bmp, null, RectF(cx - dw / 2f, cy - dh / 2f, cx + dw / 2f, cy + dh / 2f), paint)
+                canvas.restore()
                 bmp.recycle()
             }
             val file = File(context.cacheDir, "qinbly-collage-${System.currentTimeMillis()}.jpg")
@@ -176,7 +183,7 @@ private fun QinblyCollageCell(
     val shotChange by rememberUpdatedState(onShot)
     val tapNow by rememberUpdatedState(onTap)
     Box(
-        modifier.clipToBounds()
+        modifier.clipToBounds().background(androidx.compose.ui.graphics.Color.Black)
             .pointerInput(Unit) { detectTapGestures { tapNow() } }
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, gz, _ ->
@@ -190,7 +197,7 @@ private fun QinblyCollageCell(
             }
     ) {
         AsyncImage(
-            model = uri, contentDescription = null, contentScale = ContentScale.Crop,
+            model = uri, contentDescription = null, contentScale = ContentScale.Fit,
             onSuccess = { st -> val sz = st.painter.intrinsicSize; if (sz.width > 0f && sz.height > 0f) onRatio(sz.width / sz.height) },
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 val lim = qinblyCollageMaxPan(ratio, size.width, size.height, shot.zoom)
