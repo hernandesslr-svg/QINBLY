@@ -14250,6 +14250,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     var openedFromHub by remember { mutableStateOf(false) }
     // Depois da colagem: a colagem é a foto grande e as miniaturas mostram as fotos usadas nela (a publicação leva só a colagem).
     var collageSources by remember { mutableStateOf(false) }
+    var collageState by remember { mutableStateOf<QinblyCollageState?>(null) }
+    var collageSlot by remember { mutableStateOf(-1) }
     var photoVideoOpen by remember { mutableStateOf(false) }
     var photoVideoBusy by remember { mutableStateOf(false) }
     var photoVideoPending by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -14357,7 +14359,14 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     var replaceIndex by remember { mutableStateOf(-1) }
     val replacePicker = rememberQinblyPhotoLauncher(onCamera = { onSwitchMode("camera") }) { picked ->
         val i = replaceIndex; replaceIndex = -1
-        if (picked != null && i >= 0) {
+        val cs0 = collageState
+        if (picked != null && i >= 0 && collageSources && cs0 != null) {
+            // Colagem: a foto nova entra no mesmo quadro da que saiu.
+            val slot = cs0.photos.indexOf(gallerySelection.getOrNull(i))
+            qinblyCollageSet(context, cs0, slot, picked) { ns, made ->
+                if (made != null) { collageState = ns; sourceUri = made; selectedUri = made; gallerySelection.clear(); gallerySelection.addAll(ns.photos.filterNotNull().distinct()) }
+            }
+        } else if (picked != null && i >= 0) {
             val list = (if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)).toMutableList()
             if (i in list.indices) {
                 val old = list[i]; val j = list.indexOf(picked)
@@ -14365,6 +14374,16 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 if (j >= 0 && j != i) list[j] = old
                 gallerySelection.clear(); gallerySelection.addAll(list)
                 if (list[0] != (sourceUri ?: selectedUri)) { sourceUri = list[0]; selectedUri = list[0] }
+            }
+        }
+    }
+    // Quadro em branco da colagem: a foto escolhida vai exatamente para ele.
+    val collageSlotPicker = rememberQinblyPhotoLauncher(onCamera = { onSwitchMode("camera") }) { picked ->
+        val slot = collageSlot; collageSlot = -1
+        val cs = collageState
+        if (picked != null && slot >= 0 && cs != null) {
+            qinblyCollageSet(context, cs, slot, picked) { ns, made ->
+                if (made != null) { collageState = ns; sourceUri = made; selectedUri = made; gallerySelection.clear(); gallerySelection.addAll(ns.photos.filterNotNull().distinct()) }
             }
         }
     }
@@ -14443,7 +14462,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         val u = QinblyComposeSeed.pickedUri ?: return
         QinblyComposeSeed.pickedUri = null
         openedFromHub = QinblyHubReturn.next; QinblyHubReturn.next = false
-        collageSources = false
+        collageSources = false; collageState = null
         sourceUri = u; selectedUri = u
         selectedType = if (QinblyComposeSeed.pickedVideo) "vídeo" else "foto"
         if (QinblyComposeSeed.pickedMore.isNotEmpty()) {
@@ -14513,7 +14532,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         QinblyComposeSeed.origin = ""
         if (openedFromHub && onBackToCreate != null) {
             // Veio da tela "Criar": voltar leva de volta pra ela (com a galeria de sempre), sem fechar tudo.
-            openedFromHub = false; collageSources = false
+            openedFromHub = false; collageSources = false; collageState = null
             publishSettings = false
             showComposer = false
             editorTool = "Filtros"
@@ -14576,7 +14595,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         if (collageBase != null) QinblyCollagePicker(
             current = if (collageSources) gallerySelection.firstOrNull() ?: collageBase else collageBase,
             chosen = if (collageSources) gallerySelection.toList() else listOf(collageBase) + gallerySelection.drop(1),
-            onDone = { made, used ->
+            onDone = { made, used, st ->
+                collageState = st
                 collageOpen = false; sourceUri = made; selectedUri = made; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
                 // A colagem fica em cima e as fotos usadas nela ficam marcadas embaixo.
                 gallerySelection.clear(); gallerySelection.addAll(used); collageSources = true
@@ -16106,6 +16126,32 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         onChange = { z, x, y -> editorZoom = z; editorPanX = x; editorPanY = y },
                         modifier = Modifier.fillMaxSize()
                     )
+                    // Colagem: cada quadro em branco mostra um "+" no lugar para escolher a foto que entra nele.
+                    val csOv = collageState
+                    if (collageSources && csOv != null && editorRatio == "Original" && editorZoom <= 1.01f && editorTool != "Ajustar") {
+                        val plOv = qinblyCollagePlan(csOv.rows, csOv.ratios)
+                        val densOv = androidx.compose.ui.platform.LocalDensity.current
+                        csOv.photos.forEachIndexed { si, pu ->
+                            if (pu == null && si < plOv.cells.size) {
+                                val cOv = plOv.cells[si]
+                                val lOv = editorFrame.left + cOv.left / plOv.w * editorFrame.w
+                                val tOv = editorFrame.top + cOv.top / plOv.h * editorFrame.h
+                                val wOv = cOv.width() / plOv.w * editorFrame.w
+                                val hOv = cOv.height() / plOv.h * editorFrame.h
+                                Box(
+                                    Modifier.align(Alignment.TopStart)
+                                        .offset { androidx.compose.ui.unit.IntOffset(lOv.toInt(), tOv.toInt()) }
+                                        .size(with(densOv) { wOv.toDp() }, with(densOv) { hOv.toDp() })
+                                        .clickable(onClickLabel = "Adicionar foto neste quadro") { collageSlot = si; collageSlotPicker.launch() },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(Modifier.size(48.dp).clip(CircleShape).background(QinblyBrand.Action), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.Add, contentDescription = "Adicionar foto neste quadro", tint = Color.White, modifier = Modifier.size(28.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
                     // Vinheta do filtro também na prévia (nitidez e granulado só aparecem na foto final).
                     val previewFinish = qinblyFinishOf(selectedFilter, filterIntensity)
                     if (previewFinish.vignette > 0.001f) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -16652,6 +16698,15 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                     if (thumbs.size > 1) Box(
                                         Modifier.align(Alignment.TopEnd).size(20.dp).clip(CircleShape).background(Color(0xFF3A3A40)).border(1.5.dp, Color.Black, CircleShape)
                                             .clickable(onClickLabel = "Remover foto") {
+                                                val cs1 = collageState
+                                                if (collageSources && cs1 != null) {
+                                                    // Colagem: a foto some do quadro (fica em branco, com o "+" para por outra) e das miniaturas.
+                                                    val slot = cs1.photos.indexOf(u)
+                                                    qinblyCollageSet(context, cs1, slot, null) { ns, made ->
+                                                        if (made != null) { collageState = ns; sourceUri = made; selectedUri = made; gallerySelection.clear(); gallerySelection.addAll(ns.photos.filterNotNull().distinct()) }
+                                                    }
+                                                    return@clickable
+                                                }
                                                 val rest = thumbs.toMutableList().also { it.removeAt(i) }
                                                 gallerySelection.clear(); gallerySelection.addAll(rest)
                                                 if (i == 0) { sourceUri = rest.first(); selectedUri = rest.first() }
@@ -16660,7 +16715,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                     ) { Icon(Icons.Default.Close, contentDescription = "Remover foto", tint = Color.White, modifier = Modifier.size(12.dp)) }
                                 }
                             }
-                            if (thumbs.size < 6) Box(
+                            if (thumbs.size < 6 && !collageSources) Box(
                                 Modifier.size(tw, th).clip(RoundedCornerShape(tr)).clickable(onClickLabel = "Adicionar mais fotos") {
                                     addMorePhotos = true
                                     try { multiPhotoPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }

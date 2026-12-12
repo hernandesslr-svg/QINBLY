@@ -104,7 +104,7 @@ internal fun qinblyCollageMaxPan(imageRatio: Float, cellW: Float, cellH: Float, 
 internal data class QinblyCollageShot(val zoom: Float = 1f, val panX: Float = 0f, val panY: Float = 0f)
 
 /** Formato (largura/altura) da foto já na posição certa (considera a rotação do EXIF), sem carregar a foto inteira. */
-private fun qinblyImageRatio(context: Context, uri: Uri): Float = try {
+internal fun qinblyImageRatio(context: Context, uri: Uri): Float = try {
     val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, b) }
     var r = if (b.outHeight > 0) b.outWidth.toFloat() / b.outHeight else 0.75f
@@ -114,7 +114,7 @@ private fun qinblyImageRatio(context: Context, uri: Uri): Float = try {
 } catch (_: Exception) { 0.75f }
 
 /** Desenha a colagem [rows] com [photos] nos formatos [ratios] e entrega o arquivo em [onDone] (thread principal; null se der erro). */
-internal fun qinblyBuildCollageLayout(context: Context, rows: List<Int>, photos: List<Uri>, ratios: List<Float>, shots: List<QinblyCollageShot>, onDone: (Uri?) -> Unit) {
+internal fun qinblyBuildCollageLayout(context: Context, rows: List<Int>, photos: List<Uri?>, ratios: List<Float>, shots: List<QinblyCollageShot>, onDone: (Uri?) -> Unit) {
     val main = Handler(Looper.getMainLooper())
     Thread {
         var result: Uri? = null
@@ -126,7 +126,9 @@ internal fun qinblyBuildCollageLayout(context: Context, rows: List<Int>, photos:
             canvas.drawColor(Color.WHITE)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             plan.cells.forEachIndexed { i, c ->
-                val bmp = fxLoadUpright(context, photos[i.coerceAtMost(photos.lastIndex)])
+                // Quadro vazio (foto removida) fica branco, esperando outra foto.
+                val pu = photos[i.coerceAtMost(photos.lastIndex)] ?: return@forEachIndexed
+                val bmp = fxLoadUpright(context, pu)
                 val shot = shots.getOrNull(i) ?: QinblyCollageShot()
                 val dst = RectF(c.left * s, c.top * s, c.right * s, c.bottom * s)
                 val z = shot.zoom.coerceIn(1f, 6f)
@@ -148,6 +150,21 @@ internal fun qinblyBuildCollageLayout(context: Context, rows: List<Int>, photos:
             result = Uri.fromFile(file)
         } catch (_: Throwable) { }
         main.post { onDone(result) }
+    }.start()
+}
+
+/** A colagem pronta, guardada no editor: assim dá para tirar/pôr uma foto de um quadro sem refazer tudo. */
+internal class QinblyCollageState(val rows: List<Int>, val photos: List<Uri?>, val ratios: List<Float>, val shots: List<QinblyCollageShot>)
+
+/** Põe (ou tira, com null) a foto de um quadro e remonta a colagem: o quadro vazio fica em branco; a foto nova ocupa o lugar com o formato dela (sem cortar). */
+internal fun qinblyCollageSet(context: Context, st: QinblyCollageState, slot: Int, uri: Uri?, onDone: (QinblyCollageState, Uri?) -> Unit) {
+    Thread {
+        if (slot !in st.photos.indices) { Handler(Looper.getMainLooper()).post { onDone(st, null) }; return@Thread }
+        val photos = st.photos.toMutableList(); val ratios = st.ratios.toMutableList(); val shots = st.shots.toMutableList()
+        photos[slot] = uri
+        if (uri != null) { ratios[slot] = qinblyImageRatio(context, uri); if (slot in shots.indices) shots[slot] = QinblyCollageShot() }
+        val ns = QinblyCollageState(st.rows, photos, ratios, shots)
+        qinblyBuildCollageLayout(context, ns.rows, ns.photos, ns.ratios, ns.shots) { made -> onDone(ns, made) }
     }.start()
 }
 
@@ -212,7 +229,7 @@ private fun QinblyCollageCell(
  * "trocar foto" escolhe outra e Pronto monta a colagem.
  */
 @Composable
-internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(current), onDone: (Uri, List<Uri>) -> Unit, onDismiss: () -> Unit) {
+internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(current), onDone: (Uri, List<Uri>, QinblyCollageState) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val ux = LocalConfiguration.current.screenWidthDp / 390f
     // Os quadros começam com as fotos que a pessoa já escolheu (no máximo 6).
@@ -308,7 +325,7 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
                     Modifier.height((44f * ux).dp).clip(RoundedCornerShape((22f * ux).dp)).background(QinblyBrand.Action)
                         .clickable(enabled = !busy) {
                             busy = true
-                            qinblyBuildCollageLayout(context, rows, photos.take(count), ratios.take(count).toList(), shots.take(count).toList()) { made -> busy = false; if (made != null) onDone(made, photos.take(count).distinct()) else onDismiss() }
+                            qinblyBuildCollageLayout(context, rows, photos.take(count), ratios.take(count).toList(), shots.take(count).toList()) { made -> busy = false; if (made != null) onDone(made, photos.take(count).distinct(), QinblyCollageState(rows, photos.take(count).toList(), ratios.take(count).toList(), shots.take(count).toList())) else onDismiss() }
                         }.padding(horizontal = (24f * ux).dp),
                     contentAlignment = Alignment.Center
                 ) { Text(if (busy) "Montando…" else "Pronto", color = androidx.compose.ui.graphics.Color.White, fontSize = (15f * ux).sp, fontWeight = FontWeight.Medium) }
