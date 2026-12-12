@@ -143,7 +143,8 @@ internal fun QinblyCreateHub(
     }
     val gridState = rememberLazyGridState()
     var previewRatio by remember { mutableStateOf(1.04f) }
-    var previewFill by remember { mutableStateOf(true) }
+    // Como o Instagram: o botão do canto alterna entre o quadro quadrado preenchido e o formato da própria foto (limites 4:5 e 1.91:1). Abre com a foto inteira.
+    var previewFill by remember { mutableStateOf(false) }
     // Voltando do editor tocando numa miniatura: abre a galeria já na foto tocada (escolhida e à vista).
     LaunchedEffect(items) {
         val want = QinblyHubReturn.focus ?: return@LaunchedEffect
@@ -206,8 +207,8 @@ internal fun QinblyCreateHub(
                     // Prévia grande
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         val previewItem = selected.lastOrNull() ?: shown.firstOrNull()
-                        // Igual ao Instagram: quadro quadrado de ponta a ponta, a foto preenche, dá para mover e dar zoom, e o botão do canto alterna entre preencher e ver inteira.
-                        Box(Modifier.fillMaxWidth().aspectRatio(1f).background(QiblyTheme.background)) {
+                        // Igual ao Instagram: quadro de ponta a ponta; abre no formato da foto (inteira, sem cortar), dá para mover e dar zoom, e o botão do canto alterna com o quadrado preenchido.
+                        Box(Modifier.fillMaxWidth().aspectRatio(if (previewFill) 1f else previewRatio.coerceIn(0.8f, 1.91f)).background(QiblyTheme.background)) {
                             if (previewItem != null) QinblyPanZoomPreview(previewItem.uri, previewItem.video, previewFill) { previewRatio = it }
                             if (previewItem != null && !previewItem.video) Box(
                                 Modifier.align(Alignment.BottomStart).padding(10.dp).size(34.dp).clip(CircleShape).background(Color(0x99000000)).clickable { previewFill = !previewFill },
