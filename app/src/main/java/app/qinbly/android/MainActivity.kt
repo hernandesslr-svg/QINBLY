@@ -755,6 +755,10 @@ private object QinblyStoryRequest { var pending by androidx.compose.runtime.muta
 private object QinblyComposeSeed { var origin: String = ""; var text: String = ""; var story: Boolean = false; var contribTo: String = ""; var collabNew: Boolean = false; var pickedUri: Uri? = null; var pickedMore: List<Uri> = emptyList(); var pickedVideo: Boolean = false; var fromGallery: Boolean = false }
 /** Pedido para o Perfil abrir já numa aba (ex.: "Salvos", vindo da tela de atalhos); é lido uma vez. */
 internal object QinblyProfileJump { var tab: String? = null }
+/** A foto/story foi escolhida na tela "Criar": voltar do editor leva de volta pra ela (e não fecha tudo). Lido uma vez pelo editor. */
+internal object QinblyHubReturn { var next: Boolean = false }
+/** Verdadeiro quando as ferramentas do editor estão na barra de baixo (botões redondos) em vez da coluna lateral. */
+private val LocalQinblyBottomTools = androidx.compose.runtime.compositionLocalOf { false }
 /** Voltar do editor de um story comum (escolhido em "Novo story") reabre o "Novo story", não a galeria do "Participar". */
 internal object QinblyStoryReopen { var menu by mutableStateOf(false) }
 /** Chamado antes de abrir a câmera do app: a foto/vídeo tirado vira resposta do story coletivo [storyId] em vez de story novo. */
@@ -2185,6 +2189,7 @@ private fun QinblyApp() {
         }
     }
     var showCreateOptions by remember { mutableStateOf(false) }
+    var createReturnTab by remember { mutableIntStateOf(0) }
     var createEntryMode by remember { mutableStateOf("camera") }
     var profileStat by remember { mutableStateOf("") }
     var profileStatUsers by remember { mutableStateOf<List<QinblyApi.UserSummary>>(emptyList()) }
@@ -2702,7 +2707,7 @@ private fun QinblyApp() {
                 } else androidx.compose.runtime.key(accountSessionVersion) { QinblyPullRefresh(enabled = tab != 0 && tab != 2) { when (tab) {
                     0 -> FeedPage(scrollToTopRequest = navTopRequest, onlineUsers = onlineUsers, currentUsername = loggedInUser, photoRefreshKey = profilePhotoRefreshKey, nameFontStyle = nameFontStyle, onNotice = { notice = it }, onOpenProfile = { publicProfileUsername = it }, onAddStory = { QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 }, onSearch = { showSearchDialog = true }, onNotifications = { showNotifications = true }, onCreateWith = { mode, seed -> QinblyComposeSeed.text = seed; createEntryMode = mode; tab = 2 }, onOpenConversation = { u -> messageRecipient = u; tab = 1 }, onGoTab = { tab = it }, onSettings = { showSettings = true })
                     1 -> MessagesPage(scrollToTopRequest = navTopRequest, recipientUsername = messageRecipient, onSearch = { searchFromNav = false; showSearchDialog = true }, onOpenConversation = { messageRecipient = it }, onConversationRead = { n -> unreadMessages = (unreadMessages - n).coerceAtLeast(0) }, onOpenProfile = { publicProfileUsername = it }, onNotice = { notice = it }, onAddStory = { QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 })
-                    2 -> PostPage(onNotice = { notice = it }, onCameraCancelled = { tab = 0 }, initialMode = createEntryMode, onSwitchMode = { createEntryMode = it })
+                    2 -> PostPage(onNotice = { notice = it }, onCameraCancelled = { tab = 0 }, initialMode = createEntryMode, onSwitchMode = { createEntryMode = it }, onBackToCreate = { tab = createReturnTab; showCreateOptions = true })
                     3 -> CommunitiesPage(onNotice = { notice = it })
                     else -> if (showAuth) {
                         AuthPage(
@@ -2832,8 +2837,8 @@ private fun QinblyApp() {
             QinblyCreateHub(
                 prefs = appPrefs, username = loggedInUser,
                 onClose = { showCreateOptions = false },
-                onPostMedia = { uris, video -> showCreateOptions = false; qinblySetPickedPost(uris, video); createEntryMode = "gallery"; tab = 2 },
-                onStoryMedia = { uri, video -> showCreateOptions = false; qinblySetPickedMedia(uri, video); QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 },
+                onPostMedia = { uris, video -> showCreateOptions = false; if (tab != 2) createReturnTab = tab; QinblyHubReturn.next = true; qinblySetPickedPost(uris, video); createEntryMode = "gallery"; tab = 2 },
+                onStoryMedia = { uri, video -> showCreateOptions = false; if (tab != 2) createReturnTab = tab; QinblyHubReturn.next = true; qinblySetPickedMedia(uri, video); QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 },
                 onCamera = { showCreateOptions = false; createEntryMode = "camera"; tab = 2 },
                 onText = { showCreateOptions = false; createEntryMode = "text"; tab = 2 },
                 onPoll = { showCreateOptions = false; createEntryMode = "poll"; tab = 2 },
@@ -13891,6 +13896,15 @@ private object QinblyCameraIcons {
 @Composable
 private fun QinblyRailItem(icon: androidx.compose.ui.graphics.vector.ImageVector?, label: String, showLabel: Boolean, on: Boolean = false, glyph: Boolean = false, dots: Boolean = false, onClick: () -> Unit) {
     val tint = if (on) QinblyBrand.Accent else Color.White
+    if (LocalQinblyBottomTools.current) {
+        // Barra de baixo: botões redondos de 40 dp (ícone de linha, "Mais" com 3 tracinhos).
+        Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF1E1E21)).clickable(onClickLabel = label) { onClick() }, contentAlignment = Alignment.Center) {
+            if (glyph) Text("T", color = tint, fontSize = 21.sp, fontWeight = FontWeight.Medium, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+            else if (dots) Icon(Icons.Default.Menu, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+            else if (icon != null) Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        return
+    }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = label) { onClick() }.padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -14048,7 +14062,7 @@ internal fun QinblyCameraCapture(onResult: (Uri) -> Unit, onDismiss: () -> Unit)
 }
 
 @Composable
-private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, initialMode: String = "camera", onSwitchMode: (String) -> Unit = {}, onCaptured: ((Uri) -> Unit)? = null, editBeforeReturn: Boolean = false) {
+private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, initialMode: String = "camera", onSwitchMode: (String) -> Unit = {}, onCaptured: ((Uri) -> Unit)? = null, editBeforeReturn: Boolean = false, onBackToCreate: (() -> Unit)? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
@@ -14237,6 +14251,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     var videoFrames by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
     val gallerySelection = remember { mutableStateListOf<Uri>() }
     var addMorePhotos by remember { mutableStateOf(false) }
+    var openedFromHub by remember { mutableStateOf(false) }
     var photoVideoOpen by remember { mutableStateOf(false) }
     var photoVideoBusy by remember { mutableStateOf(false) }
     var photoVideoPending by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -14340,12 +14355,12 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         if (uri != null) { sourceUri = uri; selectedUri = uri; showComposer = true; selectedType = "vídeo" }
     }
     // Seletor do Android: não depende de permissão de acesso a toda a biblioteca.
-    val multiPhotoPicker = rememberQinblyMultiPhotoLauncher(10, onCamera = { onSwitchMode("camera") }) { uris ->
+    val multiPhotoPicker = rememberQinblyMultiPhotoLauncher(10, onCamera = { onSwitchMode("camera") }, locked = { if (addMorePhotos) (if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)) else emptyList() }) { uris ->
         if (addMorePhotos) {
             // "+" do editor: junta as novas fotos às que já estão (a primeira, que está sendo editada, continua primeira).
             addMorePhotos = false
             if (uris.isNotEmpty()) {
-                val base = if (gallerySelection.isEmpty()) listOfNotNull(selectedUri ?: sourceUri) else gallerySelection.toList()
+                val base = if (gallerySelection.isEmpty()) listOfNotNull(sourceUri ?: selectedUri) else gallerySelection.toList()
                 gallerySelection.clear()
                 gallerySelection.addAll((base + uris.filter { it !in base }).take(10))
             }
@@ -14411,6 +14426,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     fun applyPicked() {
         val u = QinblyComposeSeed.pickedUri ?: return
         QinblyComposeSeed.pickedUri = null
+        openedFromHub = QinblyHubReturn.next; QinblyHubReturn.next = false
         sourceUri = u; selectedUri = u
         selectedType = if (QinblyComposeSeed.pickedVideo) "vídeo" else "foto"
         if (QinblyComposeSeed.pickedMore.isNotEmpty()) {
@@ -14478,7 +14494,19 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     val storyDirect = onCaptured == null && QinblyComposeSeed.story && QinblyComposeSeed.contribTo.isBlank() && !QinblyComposeSeed.collabNew
     fun leaveEditor() {
         QinblyComposeSeed.origin = ""
-        if (QinblyComposeSeed.fromGallery && QinblyComposeSeed.contribTo.isBlank() && !QinblyComposeSeed.collabNew) {
+        if (openedFromHub && onBackToCreate != null) {
+            // Veio da tela "Criar": voltar leva de volta pra ela (com a galeria de sempre), sem fechar tudo.
+            openedFromHub = false
+            publishSettings = false
+            showComposer = false
+            editorTool = "Filtros"
+            sourceUri = null; selectedUri = null; bakedUri = null
+            editorText = ""; editorTextEditing = false; editorTextDx = 0f; editorTextDy = 0f; editorStickers.clear(); editorSelSticker = null; editorTextScale = 1f; editorTextSelected = false; editorWordColors.clear(); editorSelWord = -1
+            editorStrokes.clear(); editorStrokeMeta.clear(); editorRedo.clear()
+            gallerySelection.clear()
+            QinblyComposeSeed.story = false; QinblyComposeSeed.fromGallery = false; QinblyComposeSeed.pickedUri = null
+            onBackToCreate()
+        } else if (QinblyComposeSeed.fromGallery && QinblyComposeSeed.contribTo.isBlank() && !QinblyComposeSeed.collabNew) {
             // Story comum escolhido em "Novo story": voltar leva de novo ao "Novo story".
             publishSettings = false
             showComposer = false
@@ -15974,6 +16002,94 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         Box(Modifier.fillMaxSize().background(Color.Black)) {
  QinblySplit {
             val uri = selectedUri
+            var editorSideExpanded by remember { mutableStateOf(false) }
+            val bottomTools = newEditorChrome && !storyDirect
+            val railLabels = editorSideExpanded
+            val saveEditedPhoto: () -> Unit = {
+                    val src = selectedUri
+                    if (src == null) qinblyToastNow(context, "Escolha uma foto ou vídeo primeiro.")
+                    else if (editorBusy) qinblyToastNow(context, "Aguarde, aplicando as edições…")
+                    else if (selectedType != "foto") qinblyToastNow(context, if (qinblySaveMediaCopy(context, src, true)) "Vídeo salvo na galeria" else "Não foi possível salvar o vídeo.")
+                    else {
+                        editorBusy = true
+                        val ratioNow = editorRatio; val z = editorZoom; val px = editorPanX; val py = editorPanY
+                        val matrixNow = qinblyEditMatrix(selectedFilter, filterIntensity, editorBrightness, editorContrast); val finishNow = qinblyFinishOf(selectedFilter, filterIntensity)
+                        val blurNow = editorBlur; val dxNow = if (editorFrame.w > 0f) editorTextDx / editorFrame.w else 0f; val dyNow = if (editorFrame.h > 0f) editorTextDy / editorFrame.h else 0f
+                        val fontNow = editorTextFont; val colorNow = editorTextColor; val wordsNow = editorWordColors.toMap(); val textNow = editorText
+                        val stickerNow = editorStickers.map { QinblyStickerSpec(it.emoji, it.nx, it.ny, it.scale, it.rot) }; val strokesNow = editorStrokes.toList(); val strokeMetaNow = editorStrokeMeta.toList()
+                        Thread {
+                            val ok = try {
+                                val done = qinblyRenderEditedPhoto(context, src, ratioNow, z, px, py, matrixNow, textNow, stickerNow, strokesNow, fontNow, colorNow, wordsNow, dxNow, dyNow, blurNow, editorTextScale, strokeMetaNow, finishNow)
+                                qinblySaveMediaCopy(context, done, false)
+                            } catch (_: Exception) { false }
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                editorBusy = false
+                                qinblyToastNow(context, if (ok) "Foto salva na galeria" else "Não foi possível salvar a foto.")
+                            }
+                        }.start()
+                    }
+                }
+            val railExtras: @Composable () -> Unit = {
+ QinblySplit {
+                QinblyRailItem(QinblyCameraIcons.format, "Formato", railLabels) {
+                    editorTool = "Ajustar"
+                    // Vídeo: só 2 formatos, como no TikTok (9:16 tela cheia e 3:4). Foto continua com todos.
+                    val ratioList = if (selectedType == "foto") QINBLY_FORMATS else listOf("9:16", "3:4")
+                    val nextRatio = ratioList[(ratioList.indexOf(editorRatio) + 1) % ratioList.size]
+                    editorRatio = nextRatio; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
+                    val u = selectedUri
+                    if (u != null && selectedType == "foto") formatScope.launch { editorPanY = qinblyFacePanY(context, u, editorImageRatio, qinblyRatioValue(nextRatio, editorImageRatio)) }
+                }
+                if (selectedType == "foto") QinblyRailItem(QinblyCameraIcons.collage, "Colagem", railLabels) { collageOpen = true }
+                if (selectedType == "foto") QinblyRailItem(QinblyCameraIcons.mirror, "Espelhar", railLabels) {
+                    val current = selectedUri
+                    if (current != null && !editorBusy) {
+                        editorBusy = true
+                        Thread {
+                            try {
+                                val copy = qinblyTransformCopy(context, current, false, true)
+                                android.os.Handler(android.os.Looper.getMainLooper()).post { selectedUri = copy; editorBusy = false }
+                            } catch (e: Exception) {
+                                android.os.Handler(android.os.Looper.getMainLooper()).post { editorBusy = false; onNotice("Não foi possível espelhar a foto.") }
+                            }
+                        }.start()
+                    }
+                }
+             }
+}
+            val railContent: @Composable (Boolean) -> Unit = { withExtras ->
+ QinblySplit {
+                QinblyRailItem(QinblyCameraIcons.editor, "Ajustes", railLabels) {
+                    photoVideoClips.clear()
+                    if (selectedType == "foto") {
+                        val seed = if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)
+                        photoVideoClips.addAll(seed.map { PvClip(it) })
+                    } else {
+                        val v = selectedUri
+                        if (v != null) photoVideoClips.add(PvClip(v, secs = qinblyVideoSecs(context, v), video = true))
+                    }
+                    photoVideoPending = emptyList()
+                    photoVideoOpen = true
+                }
+                QinblyRailItem(null, "Texto", railLabels, on = editorTool == "Texto", glyph = true) { editorTool = if (editorTool == "Texto") "Filtros" else "Texto"; editorTextEditing = editorTool == "Texto" }
+                QinblyRailItem(QinblyCameraIcons.brush, "Desenho", railLabels, on = editorTool == "Desenho") {
+                    editorTool = if (editorTool == "Desenho") "Filtros" else "Desenho"
+                }
+                QinblyRailItem(QinblyCreateIcons.sticker, "Stickers", railLabels, on = editorTool == "Stickers") { editorTool = if (editorTool == "Stickers") "Filtros" else "Stickers" }
+                if (withExtras && railLabels) railExtras()
+                if (selectedType == "foto") QinblyRailItem(QinblyCameraIcons.crop, "Recortar", railLabels) {
+                    cropRatio = editorRatio; cropZoom = editorZoom; cropPanX = editorPanX; cropPanY = editorPanY
+                    cropOpen = true
+                }
+                QinblyRailItem(QinblyCameraIcons.filters, "Filtros", railLabels, on = editorTool == "Filtros" && storyFiltersOpen) {
+                    // Igual à câmera: a faixa de filtros só aparece quando a pessoa toca em Filtros.
+                    storyFiltersOpen = !(editorTool == "Filtros" && storyFiltersOpen); editorTool = "Filtros"
+                }
+                QinblyRailItem(QinblyCameraIcons.download, "Salvar", railLabels) { saveEditedPhoto() }
+                QinblyRailItem(null, "Mais", railLabels, dots = true) { editorSideExpanded = !editorSideExpanded }
+             }
+}
+            Box(if (bottomTools) Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 56.dp, bottom = 150.dp).clip(RoundedCornerShape(14.dp)) else Modifier.fillMaxSize()) {
             if (uri != null && selectedType == "foto") {
  QinblySplit {
                 val previewFrame = qinblyRatioValue(editorRatio, editorImageRatio)
@@ -16137,7 +16253,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 Text("Toque para escrever", color = Color(0xB3FFFFFF), fontSize = 24.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(12.dp)).clickable { editorTextEditing = true }.padding(horizontal = 28.dp, vertical = 16.dp))
             }
-            if (editorTool == "Texto" && editorTextEditing) EditorTextOverlay { editorTextEditing = false }
+            if (!bottomTools && editorTool == "Texto" && editorTextEditing) EditorTextOverlay { editorTextEditing = false }
             if (editorText.isNotBlank() && !(editorTool == "Texto" && editorTextEditing) && editorTool != "Ajustar") {
                 Text(qinblyColoredText(editorTextFont, editorText, editorTextColor, editorWordColors), modifier = Modifier.align(Alignment.Center).offset { androidx.compose.ui.unit.IntOffset(editorTextDx.toInt(), editorTextDy.toInt()) }
                         .clip(RoundedCornerShape(12.dp))
@@ -16193,11 +16309,12 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     ) { Icon(Icons.Default.Close, contentDescription = "Remover emote", tint = Color.White, modifier = Modifier.size(15.dp)) }
                 }
             }
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99000000), Color.Transparent, Color.Transparent, Color(0xEE000000)))))
+            }
+            if (bottomTools && editorTool == "Texto" && editorTextEditing) EditorTextOverlay { editorTextEditing = false }
+            if (!bottomTools) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99000000), Color.Transparent, Color.Transparent, Color(0xEE000000)))))
             if (newEditorChrome) {
  QinblySplit {
             // Mesmo visual da câmera: X no canto e ferramentas de edição de foto na lateral (ícone de linha fina + nome).
-            var editorSideExpanded by remember { mutableStateOf(false) }
             IconButton(
                 onClick = { leaveEditor() },
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp)
@@ -16222,44 +16339,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 if (showMusicPicker) QinblyMusicPicker(onPick = { storyMusic = it; showMusicPicker = false }, onDismiss = { showMusicPicker = false }, freeOnly = !QinblyComposeSeed.story)
                 if (sm0 != null && selectedUri != null) QinblyMusicPlayer(sm0.url, muted = false, paused = showMusicPicker)
             }
-            val saveEditedPhoto: () -> Unit = {
-                    val src = selectedUri
-                    if (src == null) qinblyToastNow(context, "Escolha uma foto ou vídeo primeiro.")
-                    else if (editorBusy) qinblyToastNow(context, "Aguarde, aplicando as edições…")
-                    else if (selectedType != "foto") qinblyToastNow(context, if (qinblySaveMediaCopy(context, src, true)) "Vídeo salvo na galeria" else "Não foi possível salvar o vídeo.")
-                    else {
-                        editorBusy = true
-                        val ratioNow = editorRatio; val z = editorZoom; val px = editorPanX; val py = editorPanY
-                        val matrixNow = qinblyEditMatrix(selectedFilter, filterIntensity, editorBrightness, editorContrast); val finishNow = qinblyFinishOf(selectedFilter, filterIntensity)
-                        val blurNow = editorBlur; val dxNow = if (editorFrame.w > 0f) editorTextDx / editorFrame.w else 0f; val dyNow = if (editorFrame.h > 0f) editorTextDy / editorFrame.h else 0f
-                        val fontNow = editorTextFont; val colorNow = editorTextColor; val wordsNow = editorWordColors.toMap(); val textNow = editorText
-                        val stickerNow = editorStickers.map { QinblyStickerSpec(it.emoji, it.nx, it.ny, it.scale, it.rot) }; val strokesNow = editorStrokes.toList(); val strokeMetaNow = editorStrokeMeta.toList()
-                        Thread {
-                            val ok = try {
-                                val done = qinblyRenderEditedPhoto(context, src, ratioNow, z, px, py, matrixNow, textNow, stickerNow, strokesNow, fontNow, colorNow, wordsNow, dxNow, dyNow, blurNow, editorTextScale, strokeMetaNow, finishNow)
-                                qinblySaveMediaCopy(context, done, false)
-                            } catch (_: Exception) { false }
-                            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                editorBusy = false
-                                qinblyToastNow(context, if (ok) "Foto salva na galeria" else "Não foi possível salvar a foto.")
-                            }
-                        }.start()
-                    }
-                }
-            // Topo à direita: desfazer e refazer (só do desenho). O Salvar fica na lateral.
-            Row(Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).clip(CircleShape).alpha(if (editorStrokes.isNotEmpty()) 1f else 0.4f).clickable(enabled = editorStrokes.isNotEmpty(), onClickLabel = "Desfazer") {
-                    val i = editorStrokes.lastIndex
-                    editorRedo.add(editorStrokes[i] to (editorStrokeMeta.getOrNull(i) ?: (editorDrawColor to editorDrawWidth)))
-                    editorStrokes.removeAt(i); if (editorStrokeMeta.size > i) editorStrokeMeta.removeAt(i)
-                }, contentAlignment = Alignment.Center) { Icon(QinblyCameraIcons.undo, contentDescription = "Desfazer", tint = Color.White, modifier = Modifier.size(26.dp)) }
-                Box(Modifier.size(40.dp).clip(CircleShape).alpha(if (editorRedo.isNotEmpty()) 1f else 0.4f).clickable(enabled = editorRedo.isNotEmpty(), onClickLabel = "Refazer") {
-                    val back = editorRedo.removeAt(editorRedo.lastIndex)
-                    editorStrokes.add(back.first); editorStrokeMeta.add(back.second)
-                }, contentAlignment = Alignment.Center) { Icon(QinblyCameraIcons.redo, contentDescription = "Refazer", tint = Color.White, modifier = Modifier.size(26.dp)) }
-            }
-            val railLabels = editorSideExpanded
-            Column(
+            if (!bottomTools) Column(
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 92.dp)
                     .width(if (railLabels) 62.dp else 42.dp).clip(RoundedCornerShape(31.dp)).background(Color(0xCC18181C))
                     .verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
@@ -16267,57 +16347,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 verticalArrangement = Arrangement.spacedBy(if (railLabels) 10.dp else 16.dp)
             ) {
  QinblySplit {
-                QinblyRailItem(QinblyCameraIcons.editor, "Ajustes", railLabels) {
-                    photoVideoClips.clear()
-                    if (selectedType == "foto") {
-                        val seed = if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)
-                        photoVideoClips.addAll(seed.map { PvClip(it) })
-                    } else {
-                        val v = selectedUri
-                        if (v != null) photoVideoClips.add(PvClip(v, secs = qinblyVideoSecs(context, v), video = true))
-                    }
-                    photoVideoPending = emptyList()
-                    photoVideoOpen = true
-                }
-                QinblyRailItem(null, "Texto", railLabels, on = editorTool == "Texto", glyph = true) { editorTool = if (editorTool == "Texto") "Filtros" else "Texto"; editorTextEditing = editorTool == "Texto" }
-                QinblyRailItem(QinblyCameraIcons.brush, "Desenho", railLabels, on = editorTool == "Desenho") {
-                    editorTool = if (editorTool == "Desenho") "Filtros" else "Desenho"
-                }
-                QinblyRailItem(QinblyCreateIcons.sticker, "Stickers", railLabels, on = editorTool == "Stickers") { editorTool = if (editorTool == "Stickers") "Filtros" else "Stickers" }
-                if (railLabels) QinblyRailItem(QinblyCameraIcons.format, "Formato", railLabels) {
-                    editorTool = "Ajustar"
-                    // Vídeo: só 2 formatos, como no TikTok (9:16 tela cheia e 3:4). Foto continua com todos.
-                    val ratioList = if (selectedType == "foto") QINBLY_FORMATS else listOf("9:16", "3:4")
-                    val nextRatio = ratioList[(ratioList.indexOf(editorRatio) + 1) % ratioList.size]
-                    editorRatio = nextRatio; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
-                    val u = selectedUri
-                    if (u != null && selectedType == "foto") formatScope.launch { editorPanY = qinblyFacePanY(context, u, editorImageRatio, qinblyRatioValue(nextRatio, editorImageRatio)) }
-                }
-                if (railLabels && selectedType == "foto") QinblyRailItem(QinblyCameraIcons.collage, "Colagem", railLabels) { collageOpen = true }
-                if (railLabels && selectedType == "foto") QinblyRailItem(QinblyCameraIcons.mirror, "Espelhar", railLabels) {
-                    val current = selectedUri
-                    if (current != null && !editorBusy) {
-                        editorBusy = true
-                        Thread {
-                            try {
-                                val copy = qinblyTransformCopy(context, current, false, true)
-                                android.os.Handler(android.os.Looper.getMainLooper()).post { selectedUri = copy; editorBusy = false }
-                            } catch (e: Exception) {
-                                android.os.Handler(android.os.Looper.getMainLooper()).post { editorBusy = false; onNotice("Não foi possível espelhar a foto.") }
-                            }
-                        }.start()
-                    }
-                }
-                if (selectedType == "foto") QinblyRailItem(QinblyCameraIcons.crop, "Recortar", railLabels) {
-                    cropRatio = editorRatio; cropZoom = editorZoom; cropPanX = editorPanX; cropPanY = editorPanY
-                    cropOpen = true
-                }
-                QinblyRailItem(QinblyCameraIcons.filters, "Filtros", railLabels, on = editorTool == "Filtros" && storyFiltersOpen) {
-                    // Igual à câmera: a faixa de filtros só aparece quando a pessoa toca em Filtros.
-                    storyFiltersOpen = !(editorTool == "Filtros" && storyFiltersOpen); editorTool = "Filtros"
-                }
-                QinblyRailItem(QinblyCameraIcons.download, "Salvar", railLabels) { saveEditedPhoto() }
-                QinblyRailItem(null, "Mais", railLabels, dots = true) { editorSideExpanded = !editorSideExpanded }
+                railContent(true)
              }
 }
 
@@ -16420,7 +16450,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
 }
             Column(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))))
+                    .then(if (bottomTools) Modifier else Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000)))))
                     .padding(bottom = 20.dp, top = 52.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -16579,6 +16609,19 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                             QinblyEditorChip(label, edHdr == v) { if (!editorBusy) { edHdr = v; runEditorFx("") } }
                         }
                         QinblyEditorChip("Pronto", false) { editorTool = "Filtros" }
+                    }
+                }
+                if (bottomTools) {
+                    // Ferramentas na horizontal, rente ao Avançar (esboço aprovado). "Mais" abre uma segunda fileira.
+                    androidx.compose.runtime.CompositionLocalProvider(LocalQinblyBottomTools provides true) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (editorSideExpanded) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                railExtras()
+                            }
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                railContent(false)
+                            }
+                        }
                     }
                 }
                 if (storyDirect) {

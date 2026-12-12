@@ -64,7 +64,7 @@ internal class QinblyPhotoLauncher(private val openIt: () -> Unit) {
 internal fun rememberQinblyPhotoLauncher(onCamera: (() -> Unit)? = null, onResult: (Uri?) -> Unit): QinblyPhotoLauncher {
     var open by remember { mutableStateOf(false) }
     if (open) QinblyPhotoPickerDialog(
-        max = 1, onCamera = onCamera,
+        max = 1, onCamera = onCamera, locked = emptyList(),
         onDone = { open = false; onResult(it.firstOrNull()) },
         onClose = { open = false; onResult(null) },
         onCameraHandled = { open = false }
@@ -74,32 +74,35 @@ internal fun rememberQinblyPhotoLauncher(onCamera: (() -> Unit)? = null, onResul
 
 /** Várias fotos (até max). Recebe lista vazia se a pessoa fechou sem escolher. */
 @Composable
-internal fun rememberQinblyMultiPhotoLauncher(max: Int, onCamera: (() -> Unit)? = null, onResult: (List<Uri>) -> Unit): QinblyPhotoLauncher {
+internal fun rememberQinblyMultiPhotoLauncher(max: Int, onCamera: (() -> Unit)? = null, locked: () -> List<Uri> = { emptyList() }, onResult: (List<Uri>) -> Unit): QinblyPhotoLauncher {
     var open by remember { mutableStateOf(false) }
+    var lockedAtOpen by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    val lockedNow by androidx.compose.runtime.rememberUpdatedState(locked)
     if (open) QinblyPhotoPickerDialog(
-        max = max.coerceAtLeast(2), onCamera = onCamera,
+        max = max.coerceAtLeast(2), onCamera = onCamera, locked = lockedAtOpen,
         onDone = { open = false; onResult(it) },
         onClose = { open = false; onResult(emptyList()) },
         onCameraHandled = { open = false }
     )
-    return remember { QinblyPhotoLauncher { open = true } }
+    return remember { QinblyPhotoLauncher { lockedAtOpen = lockedNow(); open = true } }
 }
 
 @Composable
 private fun QinblyPhotoPickerDialog(
-    max: Int, onCamera: (() -> Unit)?, onDone: (List<Uri>) -> Unit, onClose: () -> Unit, onCameraHandled: () -> Unit
+    max: Int, onCamera: (() -> Unit)?, locked: List<Uri>, onDone: (List<Uri>) -> Unit, onClose: () -> Unit, onCameraHandled: () -> Unit
 ) {
     val context = LocalContext.current
     val multi = max > 1
     var granted by remember { mutableStateOf(hasGalleryPermission(context)) }
     var items by remember { mutableStateOf<List<GalleryItem>>(emptyList()) }
-    val selected = remember { mutableStateListOf<Uri>() }
+    // Fotos que já estão no editor ficam travadas no começo da lista (sempre as primeiras); as novas entram depois.
+    val selected = remember { mutableStateListOf<Uri>().also { it.addAll(locked) } }
     var showCamera by remember { mutableStateOf(false) }
     val perms = if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(android.Manifest.permission.READ_MEDIA_IMAGES)
         else arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted = hasGalleryPermission(context) }
     val systemSingle = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) onDone(listOf(uri)) }
-    val systemMulti = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(max.coerceAtLeast(2))) { uris -> if (uris.isNotEmpty()) onDone(uris) }
+    val systemMulti = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(max.coerceAtLeast(2))) { uris -> if (uris.isNotEmpty()) onDone((locked + uris.filter { it !in locked }).take(max)) }
     fun openSystem() {
         val req = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
         try { if (multi) systemMulti.launch(req) else systemSingle.launch(req) } catch (_: Exception) { }
@@ -141,11 +144,12 @@ private fun QinblyPhotoPickerDialog(
                 ) {
                     Box(Modifier.padding(top = 8.dp).width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x66FFFFFF)))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val hasNew = selected.size > locked.size
                         Text(if (multi && selected.isNotEmpty()) "${selected.size} selecionada(s)" else "Escolher foto", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp,
                             modifier = Modifier.weight(1f))
-                        if (multi) Text("Pronto", color = if (selected.isEmpty()) Color(0x66FFFFFF) else Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp,
-                            modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected.isEmpty()) Color(0x22FFFFFF) else QinblyBrand.Accent)
-                                .clickable(enabled = selected.isNotEmpty()) { onDone(selected.toList()) }.padding(horizontal = 18.dp, vertical = 8.dp))
+                        if (multi) Text("Pronto", color = if (!hasNew) Color(0x66FFFFFF) else Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (!hasNew) Color(0x22FFFFFF) else QinblyBrand.Accent)
+                                .clickable(enabled = hasNew) { onDone(selected.toList()) }.padding(horizontal = 18.dp, vertical = 8.dp))
                     }
                 }
                 LazyVerticalGrid(GridCells.Fixed(3), modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -164,6 +168,7 @@ private fun QinblyPhotoPickerDialog(
                         val idx = selected.indexOf(g.uri)
                         Box(Modifier.aspectRatio(1f).clickable {
                             if (!multi) onDone(listOf(g.uri))
+                            else if (g.uri in locked) { }
                             else if (idx >= 0) selected.remove(g.uri) else if (selected.size < max) selected.add(g.uri)
                         }) {
                             MediaThumb(g.uri, false, Modifier.fillMaxSize())
