@@ -16131,32 +16131,6 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         onChange = { z, x, y -> editorZoom = z; editorPanX = x; editorPanY = y },
                         modifier = Modifier.fillMaxSize()
                     )
-                    // Colagem: cada quadro em branco mostra um "+" no lugar para escolher a foto que entra nele.
-                    val csOv = collageState
-                    if (collageSources && csOv != null && (editorRatio == "Tela" || editorRatio == "Original") && editorZoom <= 1.01f && editorTool != "Ajustar") {
-                        val plOv = qinblyCollagePlan(csOv.rows, csOv.ratios)
-                        val densOv = androidx.compose.ui.platform.LocalDensity.current
-                        csOv.photos.forEachIndexed { si, pu ->
-                            if (pu == null && si < plOv.cells.size) {
-                                val cOv = plOv.cells[si]
-                                val lOv = editorFrame.left + cOv.left / plOv.w * editorFrame.w
-                                val tOv = editorFrame.top + cOv.top / plOv.h * editorFrame.h
-                                val wOv = cOv.width() / plOv.w * editorFrame.w
-                                val hOv = cOv.height() / plOv.h * editorFrame.h
-                                Box(
-                                    Modifier.align(Alignment.TopStart)
-                                        .offset { androidx.compose.ui.unit.IntOffset(lOv.toInt(), tOv.toInt()) }
-                                        .size(with(densOv) { wOv.toDp() }, with(densOv) { hOv.toDp() })
-                                        .clickable(onClickLabel = "Adicionar foto neste quadro") { collageSlot = si; collageSlotPicker.launch() },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(Modifier.size(48.dp).clip(CircleShape).background(QinblyBrand.Action), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.Add, contentDescription = "Adicionar foto neste quadro", tint = Color.White, modifier = Modifier.size(28.dp))
-                                    }
-                                }
-                            }
-                        }
-                    }
                     // Vinheta do filtro também na prévia (nitidez e granulado só aparecem na foto final).
                     val previewFinish = qinblyFinishOf(selectedFilter, filterIntensity)
                     if (previewFinish.vignette > 0.001f) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -16283,6 +16257,32 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     },
                     onChange = { z, x, y -> editorZoom = z; editorPanX = x; editorPanY = y }
                 ) else Modifier)))
+            // Colagem: cada quadro em branco mostra um "+" no lugar para escolher a foto que entra nele.
+            val csOv = collageState
+            if (collageSources && csOv != null && (editorRatio == "Tela" || editorRatio == "Original") && editorZoom <= 1.01f && editorTool != "Ajustar") {
+                val plOv = qinblyCollagePlan(csOv.rows, csOv.ratios)
+                val densOv = androidx.compose.ui.platform.LocalDensity.current
+                csOv.photos.forEachIndexed { si, pu ->
+                    if (pu == null && si < plOv.cells.size) {
+                        val cOv = plOv.cells[si]
+                        val lOv = editorFrame.left + cOv.left / plOv.w * editorFrame.w
+                        val tOv = editorFrame.top + cOv.top / plOv.h * editorFrame.h
+                        val wOv = cOv.width() / plOv.w * editorFrame.w
+                        val hOv = cOv.height() / plOv.h * editorFrame.h
+                        Box(
+                            Modifier.align(Alignment.TopStart).zIndex(20f)
+                                .offset { androidx.compose.ui.unit.IntOffset(lOv.toInt(), tOv.toInt()) }
+                                .size(with(densOv) { wOv.toDp() }, with(densOv) { hOv.toDp() })
+                                .clickable(onClickLabel = "Adicionar foto neste quadro") { collageSlot = si; collageSlotPicker.launch() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(Modifier.size(48.dp).clip(CircleShape).background(QinblyBrand.Action), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Add, contentDescription = "Adicionar foto neste quadro", tint = Color.White, modifier = Modifier.size(28.dp))
+                            }
+                        }
+                    }
+                }
+            }
             if (fxStatus.isNotBlank()) {
                 Row(
                     Modifier.align(Alignment.TopCenter).padding(top = 80.dp, start = 24.dp, end = 24.dp).zIndex(30f)
