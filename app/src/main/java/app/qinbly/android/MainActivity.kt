@@ -14230,13 +14230,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     var editorImageRatio by remember { mutableFloatStateOf(1f) }
     var bakedUri by remember { mutableStateOf<Uri?>(null) }
     var showCollabGallery by remember { mutableStateOf(false) }
-    var cropOpen by remember { mutableStateOf(false) }
     var collageOpen by remember { mutableStateOf(false) }
     var editorBusy by remember { mutableStateOf(false) }
-    var cropRatio by remember { mutableStateOf("Original") }
-    var cropZoom by remember { mutableFloatStateOf(1f) }
-    var cropPanX by remember { mutableFloatStateOf(0f) }
-    var cropPanY by remember { mutableFloatStateOf(0f) }
     val editorStrokes = remember { mutableStateListOf<List<Offset>>() }
     // Texto, emotes e desenho ficam presos ao quadro da foto (e não à tela): o que a pessoa vê é o que sai.
     val editorFrame = if (selectedType == "foto") qinblyFrameRect(editorPreviewW, editorPreviewH, qinblyRatioValue(editorRatio, editorImageRatio))
@@ -15832,17 +15827,6 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             if (msg.isNotBlank()) onNotice(msg)
         }
     }
-    if (cropOpen && selectedType == "foto" && selectedUri != null) {
- QinblySplit {
-        val cropUri = selectedUri!!
-        QinblyCropScreen(
-            uri = cropUri, imageRatio = editorImageRatio, initialRatio = cropRatio, initialZoom = cropZoom, initialPanX = cropPanX, initialPanY = cropPanY, busy = editorBusy,
-            onCancel = { cropOpen = false },
-            onSave = { r, z, px, py -> editorRatio = r; editorZoom = z; editorPanX = px; editorPanY = py; cropRatio = r; cropZoom = z; cropPanX = px; cropPanY = py; cropOpen = false }
-        )
-        return@QinblySplit
-     }
-}
 
     val doPublish: () -> Unit = {
                     val token = prefs.getString("token", null)
@@ -16087,10 +16071,6 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 // Esboço: Colagem no meio da barra de baixo; Formato e Espelhar saem (já existem no Recortar).
                 if (bottomTools && selectedType == "foto") QinblyRailItem(QinblyCameraIcons.collage, "Colagem", railLabels) { collageOpen = true }
                 if (withExtras && railLabels && !bottomTools) railExtras()
-                if (selectedType == "foto") QinblyRailItem(QinblyCameraIcons.crop, "Recortar", railLabels) {
-                    cropRatio = editorRatio; cropZoom = editorZoom; cropPanX = editorPanX; cropPanY = editorPanY
-                    cropOpen = true
-                }
                 QinblyRailItem(QinblyCameraIcons.filters, "Filtros", railLabels, on = editorTool == "Filtros" && storyFiltersOpen) {
                     // Igual à câmera: a faixa de filtros só aparece quando a pessoa toca em Filtros.
                     storyFiltersOpen = !(editorTool == "Filtros" && storyFiltersOpen); editorTool = "Filtros"
