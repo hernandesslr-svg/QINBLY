@@ -56,14 +56,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".RemoteUiActivity" android:exported="false" />
-        <service
-            android:name=".QinblyNotifyService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Receber avisos de mensagens e novidades com o app fechado" />
-        </service>
+        <receiver android:name=".QinblyPollReceiver" android:exported="false" />
         <receiver android:name=".QinblyBootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
