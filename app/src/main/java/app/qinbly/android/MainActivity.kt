@@ -254,6 +254,7 @@ import androidx.compose.animation.core.animateFloat
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -5398,10 +5399,10 @@ internal object QinblyNavRequest { var kind by androidx.compose.runtime.mutableS
 @Composable
 private fun QinblyViewerNavBar(onGo: (String) -> Unit) {
     @Composable
-    fun Item(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, kind: String) {
-        Column(Modifier.width(72.dp).clip(RoundedCornerShape(12.dp)).clickable { onGo(kind) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    fun RowScope.Item(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, kind: String) {
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onGo(kind) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(width = 64.dp, height = 30.dp), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = label, modifier = Modifier.size(29.dp), tint = QiblyTheme.text) }
-            Text(label, color = QiblyTheme.text, fontSize = 12.sp, maxLines = 1)
+            Text(label, color = QiblyTheme.text, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
         }
     }
     Row(
@@ -5411,7 +5412,7 @@ private fun QinblyViewerNavBar(onGo: (String) -> Unit) {
     ) {
         Item("Início", QinblyNavHomeLine, "home")
         Item("Buscar", QinblyNavSearchLine, "search")
-        Box(Modifier.size(width = 50.dp, height = 40.dp).clip(RoundedCornerShape(12.dp)).background(QinblyBrand.Fill).clickable(onClickLabel = "Criar publicação") { onGo("create") }, contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(horizontal = 6.dp).size(width = 50.dp, height = 40.dp).clip(RoundedCornerShape(12.dp)).background(QinblyBrand.Fill).clickable(onClickLabel = "Criar publicação") { onGo("create") }, contentAlignment = Alignment.Center) {
             Icon(QinblyNavPlusLine, contentDescription = "Criar publicação", modifier = Modifier.size(26.dp), tint = Color.White)
         }
         Item("Mensagens", QinblyNavMessageLine, "messages")
@@ -5447,6 +5448,7 @@ private fun QinblyPhotoViewerDialog(
     ) {
         val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { images.size.coerceAtLeast(1) })
         var likeBurst by remember { mutableIntStateOf(0) }
+        val ratios = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
         val bg = QiblyTheme.background
         val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
         SideEffect {
@@ -5497,7 +5499,11 @@ private fun QinblyPhotoViewerDialog(
                 }
             }
             // A foto inteira: zoom com os dois dedos; toque duplo curte; setas passam para as outras fotos da publicação.
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val maxPhotoH = (maxHeight - 230.dp).coerceAtLeast(160.dp)
+                Column(Modifier.fillMaxWidth()) {
+                val ratio = (ratios[pager.currentPage] ?: 0.8f).coerceIn(0.5f, 1.91f)
+                Box(Modifier.fillMaxWidth().heightIn(max = maxPhotoH).aspectRatio(ratio)) {
                 androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
                     Box(
                         Modifier.fillMaxSize().clipToBounds().pointerInput(post.id) {
@@ -5513,7 +5519,11 @@ private fun QinblyPhotoViewerDialog(
                             model = images.getOrNull(index).orEmpty(),
                             contentDescription = "Foto ${index + 1}",
                             modifier = Modifier.fillMaxSize().qinblyPinchZoom(snapBack = false),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                            onSuccess = { st ->
+                                val sz = st.painter.intrinsicSize
+                                if (sz.isSpecified && sz.height > 0f && sz.width > 0f) ratios[index] = sz.width / sz.height
+                            }
                         )
                     }
                 }
@@ -5548,6 +5558,8 @@ private fun QinblyPhotoViewerDialog(
             }
             // Botões de reação: os mesmos do resto do app.
             QinblyPostActionBar(post, prefs, QinblyTone.Screen, onNotice, onComment = { onComment(post) }, onShare = { onShare(post) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp))
+                }
+            }
             QinblyViewerNavBar { k -> QinblyNavRequest.kind = k; onDismiss() }
         }
         reportPost?.let { target ->
