@@ -14255,7 +14255,6 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     // Depois da colagem: a colagem é a foto grande e as miniaturas mostram as fotos usadas nela (a publicação leva só a colagem).
     var collageSources by remember { mutableStateOf(false) }
     var collageState by remember { mutableStateOf<QinblyCollageState?>(null) }
-    var collageSlot by remember { mutableStateOf(-1) }
     var photoVideoOpen by remember { mutableStateOf(false) }
     var photoVideoBusy by remember { mutableStateOf(false) }
     var photoVideoPending by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -14378,16 +14377,6 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 if (j >= 0 && j != i) list[j] = old
                 gallerySelection.clear(); gallerySelection.addAll(list)
                 if (list[0] != (sourceUri ?: selectedUri)) { sourceUri = list[0]; selectedUri = list[0] }
-            }
-        }
-    }
-    // Quadro em branco da colagem: a foto escolhida vai exatamente para ele.
-    val collageSlotPicker = rememberQinblyPhotoLauncher(onCamera = { onSwitchMode("camera") }) { picked ->
-        val slot = collageSlot; collageSlot = -1
-        val cs = collageState
-        if (picked != null && slot >= 0 && cs != null) {
-            qinblyCollageSet(context, cs, slot, picked) { ns, made ->
-                if (made != null) { collageState = ns; sourceUri = made; selectedUri = made; gallerySelection.clear(); gallerySelection.addAll(ns.photos.filterNotNull().distinct()) }
             }
         }
     }
@@ -16257,32 +16246,6 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     },
                     onChange = { z, x, y -> editorZoom = z; editorPanX = x; editorPanY = y }
                 ) else Modifier)))
-            // Colagem: cada quadro em branco mostra um "+" no lugar para escolher a foto que entra nele.
-            val csOv = collageState
-            if (collageSources && csOv != null && (editorRatio == "Tela" || editorRatio == "Original") && editorZoom <= 1.01f && editorTool != "Ajustar") {
-                val plOv = qinblyCollagePlan(csOv.rows, csOv.ratios)
-                val densOv = androidx.compose.ui.platform.LocalDensity.current
-                csOv.photos.forEachIndexed { si, pu ->
-                    if (pu == null && si < plOv.cells.size) {
-                        val cOv = plOv.cells[si]
-                        val lOv = editorFrame.left + cOv.left / plOv.w * editorFrame.w
-                        val tOv = editorFrame.top + cOv.top / plOv.h * editorFrame.h
-                        val wOv = cOv.width() / plOv.w * editorFrame.w
-                        val hOv = cOv.height() / plOv.h * editorFrame.h
-                        Box(
-                            Modifier.align(Alignment.TopStart).zIndex(20f)
-                                .offset { androidx.compose.ui.unit.IntOffset(lOv.toInt(), tOv.toInt()) }
-                                .size(with(densOv) { wOv.toDp() }, with(densOv) { hOv.toDp() })
-                                .clickable(onClickLabel = "Adicionar foto neste quadro") { collageSlot = si; collageSlotPicker.launch() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(Modifier.size(48.dp).clip(CircleShape).background(QinblyBrand.Action), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Add, contentDescription = "Adicionar foto neste quadro", tint = Color.White, modifier = Modifier.size(28.dp))
-                            }
-                        }
-                    }
-                }
-            }
             if (fxStatus.isNotBlank()) {
                 Row(
                     Modifier.align(Alignment.TopCenter).padding(top = 80.dp, start = 24.dp, end = 24.dp).zIndex(30f)
@@ -16705,7 +16668,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                             .clickable(onClickLabel = "Remover foto") {
                                                 val cs1 = collageState
                                                 if (collageSources && cs1 != null) {
-                                                    // Colagem: a foto some do quadro (fica em branco, com o "+" para por outra) e das miniaturas.
+                                                    // Colagem: a foto sai e a colagem se refaz com as que sobraram (3 fotos, depois 2...).
                                                     val slot = cs1.photos.indexOf(u)
                                                     qinblyCollageSet(context, cs1, slot, null) { ns, made ->
                                                         if (made != null) { collageState = ns; sourceUri = made; selectedUri = made; gallerySelection.clear(); gallerySelection.addAll(ns.photos.filterNotNull().distinct()) }

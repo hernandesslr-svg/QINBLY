@@ -167,14 +167,31 @@ internal fun qinblyBuildCollageLayout(context: Context, rows: List<Int>, photos:
 /** A colagem pronta, guardada no editor: assim dá para tirar/pôr uma foto de um quadro sem refazer tudo. */
 internal class QinblyCollageState(val rows: List<Int>, val photos: List<Uri?>, val ratios: List<Float>, val shots: List<QinblyCollageShot>)
 
-/** Põe (ou tira, com null) a foto de um quadro e remonta a colagem: o quadro vazio fica em branco; a foto nova ocupa o lugar com o formato dela (sem cortar). */
+/**
+ * Troca a foto de um quadro (uri) ou TIRA a foto (uri null): ao tirar, a colagem se refaz com as que sobraram,
+ * no modelo de colagem dessa quantidade (4 fotos, 3 fotos, 2...), sem quadro vazio e sem cortar as outras.
+ */
 internal fun qinblyCollageSet(context: Context, st: QinblyCollageState, slot: Int, uri: Uri?, onDone: (QinblyCollageState, Uri?) -> Unit) {
     Thread {
         if (slot !in st.photos.indices) { Handler(Looper.getMainLooper()).post { onDone(st, null) }; return@Thread }
-        val photos = st.photos.toMutableList(); val ratios = st.ratios.toMutableList(); val shots = st.shots.toMutableList()
-        photos[slot] = uri
-        if (uri != null) { ratios[slot] = qinblyImageRatio(context, uri); if (slot in shots.indices) shots[slot] = QinblyCollageShot() }
-        val ns = QinblyCollageState(st.rows, photos, ratios, shots)
+        val ns: QinblyCollageState
+        if (uri != null) {
+            val photos = st.photos.toMutableList(); val ratios = st.ratios.toMutableList(); val shots = st.shots.toMutableList()
+            photos[slot] = uri
+            ratios[slot] = qinblyImageRatio(context, uri); if (slot in shots.indices) shots[slot] = QinblyCollageShot()
+            ns = QinblyCollageState(st.rows, photos, ratios, shots)
+        } else {
+            val keep = st.photos.indices.filter { it != slot && st.photos[it] != null }
+            val photos = keep.map { st.photos[it] }
+            val ratios = keep.map { st.ratios.getOrElse(it) { 0.75f } }
+            val shots = keep.map { st.shots.getOrElse(it) { QinblyCollageShot() } }
+            val n = photos.size
+            val rows = QINBLY_COLLAGE_ROWS.filter { it.sum() == n }.minByOrNull { r ->
+                val pl = qinblyCollagePlan(r, ratios)
+                pl.cells.withIndex().sumOf { (i, c) -> val cr = c.width() / c.height(); val pr = ratios[i]; (1.0 - minOf(cr / pr, pr / cr)) }
+            } ?: listOf(n.coerceAtLeast(1))
+            ns = QinblyCollageState(rows, photos, ratios, shots)
+        }
         qinblyBuildCollageLayout(context, ns.rows, ns.photos, ns.ratios, ns.shots) { made -> onDone(ns, made) }
     }.start()
 }
