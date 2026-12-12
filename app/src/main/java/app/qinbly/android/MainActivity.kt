@@ -9473,12 +9473,12 @@ private fun QinblyCommunityTopBar(title: String, onBack: () -> Unit, trailing: @
 
 /** Atalhos de dentro da comunidade: Chat, Membros, Permissões, Pedidos (admins) e Ajustes (dono). */
 @Composable
-private fun QinblyCommunityChips(active: String, pending: Int, showPending: Boolean, showSettings: Boolean, onChat: () -> Unit, onMembers: () -> Unit, onPerms: () -> Unit, onPending: () -> Unit, onSettings: () -> Unit) {
+private fun QinblyCommunityChips(active: String, pending: Int, showPending: Boolean, showSettings: Boolean, showPerms: Boolean, onChat: () -> Unit, onMembers: () -> Unit, onPerms: () -> Unit, onPending: () -> Unit, onSettings: () -> Unit) {
     data class Chip(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val badge: Int, val onClick: () -> Unit)
     val chips = buildList {
         add(Chip("Chat", Icons.Outlined.ChatBubbleOutline, 0, onChat))
         add(Chip("Membros", Icons.Outlined.Groups, 0, onMembers))
-        add(Chip("Permissões", Icons.Outlined.Shield, 0, onPerms))
+        if (showPerms) add(Chip("Permissões", Icons.Outlined.Shield, 0, onPerms))
         if (showPending) add(Chip("Pedidos", Icons.Outlined.PersonAdd, pending, onPending))
         if (showSettings) add(Chip("Ajustes", Icons.Outlined.Settings, 0, onSettings))
     }
@@ -9883,7 +9883,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                 Column(Modifier.fillMaxSize().statusBarsPadding()) {
                     if (subScreen == "members" || subScreen == "pending") {
                         QinblyCommunityTopBar(c.name, onBack = { subScreen = "" })
-                        QinblyCommunityChips(if (subScreen == "pending") "Pedidos" else "Membros", pendingList.size, c.isAdmin, c.isOwner, goChat, { subScreen = "members" }, { subScreen = "perms" }, { subScreen = "pending" }, { showEdit = true })
+                        QinblyCommunityChips(if (subScreen == "pending") "Pedidos" else "Membros", pendingList.size, c.isAdmin, c.isOwner, c.isOwner, goChat, { subScreen = "members" }, { subScreen = "perms" }, { subScreen = "pending" }, { showEdit = true })
                         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp).clip(RoundedCornerShape(18.dp)).background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(18.dp)).padding(top = 12.dp)) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (subScreen == "pending") "Pedidos (${pendingList.size})" else "Membros (${c.members})", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
@@ -9922,9 +9922,9 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                                 }
                             }
                         }
-                    } else if (subScreen == "perms") {
+                    } else if (subScreen == "perms" && c.isOwner) {
                         QinblyCommunityTopBar(c.name, onBack = { subScreen = "" })
-                        QinblyCommunityChips("Permissões", pendingList.size, c.isAdmin, c.isOwner, goChat, { subScreen = "members" }, { subScreen = "perms" }, { subScreen = "pending" }, { showEdit = true })
+                        QinblyCommunityChips("Permissões", pendingList.size, c.isAdmin, c.isOwner, c.isOwner, goChat, { subScreen = "members" }, { subScreen = "perms" }, { subScreen = "pending" }, { showEdit = true })
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp).clip(RoundedCornerShape(18.dp)).background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp)) {
                             Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Icon(Icons.Outlined.Shield, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(26.dp))
@@ -10002,8 +10002,8 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                             // Membros, administradores e permissões.
                             QinblyInfoGroup {
                                 QinblyInfoRow(Icons.Outlined.Groups, "Membros", if (c.members == 1) "1 membro" else "${c.members} membros", { subScreen = "members" }) { QinblyAvatarStack(c.memberList.filter { it.role != "pending" }) }
-                                QinblyInfoRow(Icons.Outlined.Shield, "Administradores", (if (staff.size == 1) "1 administrador" else "${staff.size} administradores"), { subScreen = "members" }) { QinblyAvatarStack(staff) }
-                                QinblyInfoRow(Icons.Outlined.VpnKey, "Permissões", if (c.isOwner) "Defina o que os membros podem fazer" else "Veja o que os membros podem fazer", { subScreen = "perms" }, last = true)
+                                QinblyInfoRow(Icons.Outlined.Shield, "Administradores", (if (staff.size == 1) "1 administrador" else "${staff.size} administradores"), { subScreen = "members" }, last = !c.isOwner) { QinblyAvatarStack(staff) }
+                                if (c.isOwner) QinblyInfoRow(Icons.Outlined.VpnKey, "Permissões", "Defina o que os membros podem fazer", { subScreen = "perms" }, last = true)
                             }
                             // Notificações e aparência.
                             QinblyInfoGroup {
