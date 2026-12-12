@@ -3696,8 +3696,8 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                 }
                 val bottomPad = 20.dp + qinblyNavBarPadding()
                 when {
-                    !searching -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad)) {
-                        if (history.isNotEmpty()) {
+                    !searching && activeTab != "Hashtags" -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad)) {
+                        if (history.isNotEmpty() && (activeTab == "Todos" || searchContext == "messages")) {
                             item {
                                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text("Recentes", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.weight(1f))
@@ -3720,33 +3720,45 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                         }
                         if (searchContext != "messages") {
                             val myName = prefs.getString("username", "").orEmpty().removePrefix("@")
-                            val suggestedPeople = suggested.filter { !it.username.equals(myName, ignoreCase = true) && !it.username.equals("poplin.lr", ignoreCase = true) }.take(4)
-                            item(key = "sg-two") {
-                                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text("Pessoas", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
-                                        suggestedPeople.forEach { u -> QinblySearchPersonCompact(u, prefs, openUser, onError) }
-                                    }
-                                    Column(Modifier.weight(1f)) {
-                                        Text("Comunidades", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
-                                        suggestedComms.forEach { c -> QinblySearchCommunityRow(c, compact = true, onJoin = { joinCommunity(c) }) }
-                                    }
-                                }
+                            val allPeople = suggested.filter { !it.username.equals(myName, ignoreCase = true) && !it.username.equals("poplin.lr", ignoreCase = true) }
+                            // Cada filtro mostra só o que o nome diz: Tudo = pessoas + publicações (sem comunidades); Pessoas; Comunidades; Publicações (fotos e vídeos); Vídeos.
+                            val showPeople = activeTab == "Todos" || activeTab == "Usuários"
+                            val showComms = activeTab == "Comunidades"
+                            val showPosts = activeTab == "Todos" || activeTab == "Fotos" || activeTab == "Vídeos"
+                            if (showPeople) {
+                                val people = if (activeTab == "Todos") allPeople.take(4) else allPeople
+                                item(key = "sg-people-title") { Text("Pessoas", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)) }
+                                if (people.isEmpty()) item(key = "sg-people-empty") { Text("Nenhuma pessoa para sugerir agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+                                items(people.size, key = { "sg-p-" + people[it].username }) { i -> Box(Modifier.padding(horizontal = 16.dp)) { QinblySearchPersonCompact(people[i], prefs, openUser, onError) } }
                             }
-                            if (suggestedPosts.isNotEmpty()) {
-                                item(key = "sg-title") { Text("Fotos e vídeos para você", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp)) }
-                                val rows = suggestedPosts.chunked(3)
-                                items(rows.size, key = { "sg-row-$it" }) { r ->
-                                    Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        rows[r].forEach { p ->
-                                            Box(Modifier.weight(1f).aspectRatio(3f / 4f).background(Color(0xFF1B1B22)).clickable { if (p.mediaType.equals("video", true)) videoViewerId = p.id else postOpen = p }) {
-                                                QinblyPostThumb(p, Modifier.fillMaxSize())
-                                                if (p.mediaType.equals("video", true)) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp))
-                                            }
-                                        }
-                                        repeat(3 - rows[r].size) { Spacer(Modifier.weight(1f)) }
-                                    }
+                            if (showComms) {
+                                item(key = "sg-comm-title") { Text("Comunidades", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)) }
+                                if (comms.isEmpty()) item(key = "sg-comm-empty") { Text("Nenhuma comunidade para sugerir agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+                                items(comms.size, key = { "sg-c-" + comms[it].id }) { i -> QinblySearchCommunityRow(comms[i], compact = false, onJoin = { joinCommunity(comms[i]) }) }
+                            }
+                            if (showPosts) {
+                                val feedPosts = QinblyCache.feed.filter { it.mediaUrl.isNotBlank() }.distinctBy { it.id }
+                                val posts = when (activeTab) {
+                                    "Vídeos" -> feedPosts.filter { it.mediaType.equals("video", true) }
+                                    "Fotos" -> feedPosts
+                                    else -> suggestedPosts
                                 }
+                                val title = when (activeTab) { "Vídeos" -> "Vídeos para você"; "Fotos" -> "Publicações para você"; else -> "Fotos e vídeos para você" }
+                                if (posts.isNotEmpty()) {
+                                    item(key = "sg-title") { Text(title, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp)) }
+                                    val rows = posts.chunked(3)
+                                    items(rows.size, key = { "sg-row-$it" }) { r ->
+                                        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            rows[r].forEach { p ->
+                                                Box(Modifier.weight(1f).aspectRatio(3f / 4f).background(Color(0xFF1B1B22)).clickable { if (p.mediaType.equals("video", true)) videoViewerId = p.id else postOpen = p }) {
+                                                    QinblyPostThumb(p, Modifier.fillMaxSize())
+                                                    if (p.mediaType.equals("video", true)) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp))
+                                                }
+                                            }
+                                            repeat(3 - rows[r].size) { Spacer(Modifier.weight(1f)) }
+                                        }
+                                    }
+                                } else item(key = "sg-posts-empty") { Text(if (activeTab == "Vídeos") "Nenhum vídeo para mostrar agora." else "Nenhuma publicação para mostrar agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) }
                             }
                         }
                     }
