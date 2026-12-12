@@ -2492,6 +2492,21 @@ private fun QinblyApp() {
                     modifier = Modifier.height(64.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
                         .then(if (!videoChrome && chatChrome == null) Modifier.drawBehind { drawLine(QinblyBrand.AccentLine, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx()) } else Modifier)
                 ) {
+                    // Pedido vindo da barra do visualizador de foto: faz o mesmo que tocar no botão da barra.
+                    LaunchedEffect(QinblyNavRequest.kind) {
+                        val k = QinblyNavRequest.kind
+                        if (k.isNotEmpty()) {
+                            QinblyNavRequest.kind = ""
+                            QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false
+                            when (k) {
+                                "home" -> { showSearchDialog = false; publicProfileUsername = ""; messageRecipient = ""; if (tab == 0) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Descobrir"; tab = 0 }
+                                "search" -> { searchFromNav = true; showSearchDialog = true }
+                                "create" -> { showSearchDialog = false; publicProfileUsername = ""; showCreateOptions = true }
+                                "messages" -> { showSearchDialog = false; publicProfileUsername = ""; if (tab == 1) navTopRequest++; tab = 1 }
+                                "profile" -> { showSearchDialog = false; publicProfileUsername = ""; if (tab == 4) navTopRequest++; tab = 4 }
+                            }
+                        }
+                    }
                     val navColors = NavigationBarItemDefaults.colors(
                         selectedIconColor = if (videoChrome) Color.White else if (chatChrome == true) QinblyBrand.Accent else if (chatChrome == false) Color.White else QinblyBrand.SelectedIcon,
                         selectedTextColor = if (videoChrome) Color.White else if (chatChrome == true) QinblyBrand.Accent else if (chatChrome == false) QinblyBrand.AccentLight else QinblyBrand.TextAccent,
@@ -5376,6 +5391,34 @@ private fun QinblyViewerImages(images: List<String>, post: QinblyApi.PostSummary
     }
 }
 
+/** Pedido para a barra de baixo do app trocar de aba (usado pela barra do visualizador de foto). */
+internal object QinblyNavRequest { var kind by androidx.compose.runtime.mutableStateOf("") }
+
+/** Barra de baixo do visualizador de foto: os mesmos ícones da barra do app. Tocar fecha o visualizador e vai para a aba. */
+@Composable
+private fun QinblyViewerNavBar(onGo: (String) -> Unit) {
+    @Composable
+    fun Item(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, kind: String) {
+        Column(Modifier.width(72.dp).clip(RoundedCornerShape(12.dp)).clickable { onGo(kind) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(width = 64.dp, height = 30.dp), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = label, modifier = Modifier.size(29.dp), tint = QiblyTheme.text) }
+            Text(label, color = QiblyTheme.text, fontSize = 12.sp, maxLines = 1)
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().height(64.dp).background(QiblyTheme.background)
+            .drawBehind { drawLine(QinblyBrand.AccentLine, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx()) },
+        horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically
+    ) {
+        Item("Início", QinblyNavHomeLine, "home")
+        Item("Buscar", QinblyNavSearchLine, "search")
+        Box(Modifier.size(width = 50.dp, height = 40.dp).clip(RoundedCornerShape(12.dp)).background(QinblyBrand.Fill).clickable(onClickLabel = "Criar publicação") { onGo("create") }, contentAlignment = Alignment.Center) {
+            Icon(QinblyNavPlusLine, contentDescription = "Criar publicação", modifier = Modifier.size(26.dp), tint = Color.White)
+        }
+        Item("Mensagens", QinblyNavMessageLine, "messages")
+        Item("Perfil", QinblyNavProfileLine, "profile")
+    }
+}
+
 /**
  * Visualizador de FOTO (esboço aprovado): não rola para outras publicações. Em cima "Foto 1 de N" e as opções; depois quem postou
  * com Seguir; a foto inteira (zoom com os dois dedos, setas para as outras fotos da mesma publicação); legenda, hashtags e
@@ -5505,6 +5548,7 @@ private fun QinblyPhotoViewerDialog(
             }
             // Botões de reação: os mesmos do resto do app.
             QinblyPostActionBar(post, prefs, QinblyTone.Screen, onNotice, onComment = { onComment(post) }, onShare = { onShare(post) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp))
+            QinblyViewerNavBar { k -> QinblyNavRequest.kind = k; onDismiss() }
         }
         reportPost?.let { target ->
             ReportReasonDialog(title = "Denunciar: qual o motivo?", onDismiss = { reportPost = null }) { reason ->
