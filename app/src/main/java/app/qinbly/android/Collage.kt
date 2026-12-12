@@ -19,6 +19,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas as ComposeCanvas
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -106,13 +108,28 @@ internal fun qinblyBuildCollage(context: Context, photos: List<Uri>, onDone: (Ur
 }
 
 
-/** Modelos de colagem (quadros em frações da tela): 2 lado a lado, 2 empilhadas, 1 grande + 2, 4 e 9. */
+private fun collageGrid(cols: Int, rows: Int): List<RectF> =
+    (0 until cols * rows).map { RectF((it % cols).toFloat() / cols, (it / cols).toFloat() / rows, (it % cols + 1f) / cols, (it / cols + 1f) / rows) }
+
+/** Linha de [n] quadros lado a lado ocupando a faixa vertical [top, bottom]. */
+private fun collageRow(n: Int, top: Float, bottom: Float): List<RectF> = (0 until n).map { RectF(it.toFloat() / n, top, (it + 1f) / n, bottom) }
+
+/**
+ * Modelos de colagem (quadros em frações da tela), de 2 a 6 fotos. O editor mostra só os modelos que têm
+ * a mesma quantidade de quadros que de fotos escolhidas. O índice 3 (2x2) é o modelo padrão.
+ */
 internal val QINBLY_COLLAGE_LAYOUTS: List<List<RectF>> = listOf(
-    listOf(RectF(0f, 0f, .5f, 1f), RectF(.5f, 0f, 1f, 1f)),
-    listOf(RectF(0f, 0f, 1f, .5f), RectF(0f, .5f, 1f, 1f)),
-    listOf(RectF(0f, 0f, .5f, 1f), RectF(.5f, 0f, 1f, .5f), RectF(.5f, .5f, 1f, 1f)),
-    (0 until 4).map { RectF((it % 2) / 2f, (it / 2) / 2f, (it % 2 + 1) / 2f, (it / 2 + 1) / 2f) },
-    (0 until 9).map { RectF((it % 3) / 3f, (it / 3) / 3f, (it % 3 + 1) / 3f, (it / 3 + 1) / 3f) }
+    collageGrid(2, 1),                                                                  // 0: 2 lado a lado
+    collageGrid(1, 2),                                                                  // 1: 2 empilhadas
+    listOf(RectF(0f, 0f, .5f, 1f), RectF(.5f, 0f, 1f, .5f), RectF(.5f, .5f, 1f, 1f)),   // 2: 1 grande + 2
+    collageGrid(2, 2),                                                                  // 3: 4 (2x2)
+    collageGrid(3, 1),                                                                  // 4: 3 em colunas
+    collageGrid(1, 3),                                                                  // 5: 3 em linhas
+    listOf(RectF(0f, 0f, 1f, .5f)) + collageRow(3, .5f, 1f),                            // 6: 1 grande em cima + 3
+    collageRow(2, 0f, .5f) + collageRow(3, .5f, 1f),                                    // 7: 2 em cima + 3 embaixo
+    collageRow(3, 0f, .5f) + collageRow(2, .5f, 1f),                                    // 8: 3 em cima + 2 embaixo
+    collageGrid(2, 3),                                                                  // 9: 6 (2 colunas)
+    collageGrid(3, 2)                                                                   // 10: 6 (3 colunas)
 )
 
 /** Fresta branca entre os quadros da colagem, em pixels da imagem final (1080 de largura). Fina de propósito. */
@@ -225,14 +242,16 @@ private fun QinblyCollageCell(
 internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(current), onDone: (Uri) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val ux = LocalConfiguration.current.screenWidthDp / 390f
-    var layout by remember { mutableStateOf(3) }
-    // Os quadros começam com as fotos que a pessoa já escolheu; os que sobram ganham outras fotos da galeria (sem repetir).
-    val seeds = remember { chosen.distinct().take(9).ifEmpty { listOf(current) } }
+    // Os quadros começam com as fotos que a pessoa já escolheu (no máximo 6).
+    val seeds = remember { chosen.distinct().take(6).ifEmpty { listOf(current) } }
+    // Com 2 ou mais fotos escolhidas, só aparecem os modelos com essa quantidade de quadros. Com 1, todos, e os quadros que sobram ganham outras fotos da galeria.
+    val visible = remember { if (seeds.size >= 2) QINBLY_COLLAGE_LAYOUTS.indices.filter { QINBLY_COLLAGE_LAYOUTS[it].size == seeds.size } else QINBLY_COLLAGE_LAYOUTS.indices.toList() }
+    var layout by remember { mutableStateOf(if (seeds.size >= 2) visible.first() else 3) }
     val photos = remember { mutableStateListOf<Uri>().apply { repeat(9) { add(seeds[it % seeds.size]) } } }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (seeds.size >= 9 || !hasGalleryPermission(context)) return@LaunchedEffect
+        if (seeds.size >= 2 || !hasGalleryPermission(context)) return@LaunchedEffect
         val others = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            try { loadRecentMedia(context).filter { !it.video && it.uri !in seeds }.map { it.uri }.shuffled().take(9 - seeds.size) } catch (_: Throwable) { emptyList() }
+            try { loadRecentMedia(context).filter { !it.video && it.uri !in seeds }.map { it.uri }.shuffled().take(8) } catch (_: Throwable) { emptyList() }
         }
         others.forEachIndexed { k, u -> val at = seeds.size + k; if (at < 9 && photos[at] == seeds[at % seeds.size]) photos[at] = u }
     }
@@ -268,10 +287,14 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = (14f * ux).dp), horizontalArrangement = Arrangement.Center) {
-                QINBLY_COLLAGE_LAYOUTS.forEachIndexed { i, cells ->
+            Row(
+                Modifier.fillMaxWidth().padding(top = (14f * ux).dp).then(if (visible.size > 6) Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = (12f * ux).dp) else Modifier),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                visible.forEachIndexed { pos, i ->
+                    val cells = QINBLY_COLLAGE_LAYOUTS[i]
                     val on = i == layout
-                    if (i > 0) Spacer(Modifier.width((8f * ux).dp))
+                    if (pos > 0) Spacer(Modifier.width((8f * ux).dp))
                     Box(
                         Modifier.size(width = (40f * ux).dp, height = (34f * ux).dp).clip(RoundedCornerShape((6f * ux).dp))
                             .background(if (on) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color(0xFF2A2A30)).clickable { layout = i; if (selected >= cells.size) selected = 0 },

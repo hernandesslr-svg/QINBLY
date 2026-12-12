@@ -14371,7 +14371,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             }
         }
     }
-    val multiPhotoPicker = rememberQinblyMultiPhotoLauncher(10, onCamera = { onSwitchMode("camera") }, locked = { if (addMorePhotos) (if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)) else emptyList() }) { uris ->
+    val multiPhotoPicker = rememberQinblyMultiPhotoLauncher(6, onCamera = { onSwitchMode("camera") }, locked = { if (addMorePhotos) (if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)) else emptyList() }) { uris ->
         if (addMorePhotos) {
             // "+" do editor: a lista escolhida substitui a atual; se a primeira mudou, o editor passa a editar a nova primeira.
             addMorePhotos = false
@@ -14379,7 +14379,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 // A lista que voltou já é a final (a pessoa pode tirar, trocar e reordenar, inclusive a primeira).
                 val oldFirst = sourceUri ?: selectedUri
                 gallerySelection.clear()
-                gallerySelection.addAll(uris.distinct().take(10))
+                gallerySelection.addAll(uris.distinct().take(6))
                 val newFirst = gallerySelection.firstOrNull()
                 if (newFirst != null && newFirst != oldFirst) { sourceUri = newFirst; selectedUri = newFirst }
             }
@@ -14388,7 +14388,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         if (uris.isNotEmpty() && handOff(uris.first())) return@rememberQinblyMultiPhotoLauncher
         if (uris.isNotEmpty()) {
             gallerySelection.clear()
-            gallerySelection.addAll(uris.take(10))
+            gallerySelection.addAll(uris.take(6))
             sourceUri = uris.first()
             selectedUri = uris.first()
             selectedType = "foto"
@@ -14412,14 +14412,14 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             onCameraCancelled()
         }
     }
-    // Galeria da câmera: dá para marcar várias fotos de uma vez (até 10). Uma só (foto ou vídeo) segue como antes.
-    val mediaMultiPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
+    // Galeria da câmera: dá para marcar várias fotos de uma vez (até 6). Uma só (foto ou vídeo) segue como antes.
+    val mediaMultiPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(6)) { uris ->
         fun isVid(u: Uri) = context.contentResolver.getType(u)?.startsWith("video/") == true
         val photos = uris.filter { !isVid(it) }
         if (uris.size > 1 && photos.size > 1) {
             if (handOff(photos.first(), false)) return@rememberLauncherForActivityResult
             gallerySelection.clear()
-            gallerySelection.addAll(photos.take(10))
+            gallerySelection.addAll(photos.take(6))
             sourceUri = photos.first()
             selectedUri = photos.first()
             selectedType = "foto"
@@ -14450,7 +14450,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         selectedType = if (QinblyComposeSeed.pickedVideo) "vídeo" else "foto"
         if (QinblyComposeSeed.pickedMore.isNotEmpty()) {
             gallerySelection.clear()
-            gallerySelection.addAll((listOf(u) + QinblyComposeSeed.pickedMore).take(10))
+            gallerySelection.addAll((listOf(u) + QinblyComposeSeed.pickedMore).take(6))
             QinblyComposeSeed.pickedMore = emptyList()
         }
         galleryOpen = false; publishSettings = false; showComposer = true; showCollabGallery = false
@@ -15723,10 +15723,10 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                         gallerySelection.add(asset.uri)
                                     } else if (selectedIndex >= 0) {
                                         gallerySelection.remove(asset.uri)
-                                    } else if (gallerySelection.size < 10) {
+                                    } else if (gallerySelection.size < 6) {
                                         gallerySelection.add(asset.uri)
                                     } else {
-                                        onNotice("O limite é de 10 fotos por publicação.")
+                                        onNotice("O limite é de 6 fotos por publicação.")
                                     }
                                 }
                         ) {
@@ -16666,7 +16666,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                     ) { Icon(Icons.Default.Close, contentDescription = "Remover foto", tint = Color.White, modifier = Modifier.size(12.dp)) }
                                 }
                             }
-                            if (thumbs.size < 10) Box(
+                            if (thumbs.size < 6) Box(
                                 Modifier.size(tw, th).clip(RoundedCornerShape(tr)).clickable(onClickLabel = "Adicionar mais fotos") {
                                     addMorePhotos = true
                                     try { multiPhotoPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }

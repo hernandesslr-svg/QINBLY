@@ -163,10 +163,10 @@ internal fun QinblyCreateHub(
         val single = !multi || tab == 1 || (tab == 0 && g.video)
         if (single) { selected.clear(); selected.add(g); return }
         if (tab == 0 && selected.any { it.video }) selected.clear()
-        val limit = if (tab == 0) 10 else 20
+        val limit = if (tab == 0) 6 else 20
         if (at >= 0) { if (selected.size > 1) selected.removeAt(at) }
         else if (selected.size < limit) selected.add(g)
-        else onNotice(if (tab == 0) "O limite é de 10 fotos por publicação." else "O limite é de 20 fotos por vez.")
+        else onNotice(if (tab == 0) "O limite é de 6 fotos por publicação." else "O limite é de 20 fotos por vez.")
     }
     fun addToFavorite(title: String) {
         qinblyUploadFavorite(context, prefs, title, selected.map { it.uri }, onNotice) { favReload++ }
