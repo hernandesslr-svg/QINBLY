@@ -10229,7 +10229,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                             )
                             IconButton(
                                 onClick = { if (text.isBlank()) startCVoice() else sendPost(c) },
-                                modifier = Modifier.size(50.dp).background(qinblyAccentBrush(), CircleShape), enabled = !sending
+                                modifier = Modifier.size(50.dp).background(QinblyBrand.Action, CircleShape), enabled = !sending
                             ) {
                                 if (text.isBlank()) Icon(Icons.Outlined.Mic, contentDescription = "Gravar áudio", tint = Color.White, modifier = Modifier.size(26.dp))
                                 else Icon(Icons.Default.Send, contentDescription = "Enviar mensagem", tint = Color.White, modifier = Modifier.size(25.dp))
@@ -11532,7 +11532,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             }
                         }
                     },
-                    modifier = Modifier.size(50.dp).background(qinblyAccentBrush(), CircleShape),
+                    modifier = Modifier.size(50.dp).background(QinblyBrand.Action, CircleShape),
                     enabled = !sending
                 ) {
                     if (draft.isBlank()) Icon(Icons.Outlined.Mic, contentDescription = "Gravar áudio", tint = Color.White, modifier = Modifier.size(26.dp))
