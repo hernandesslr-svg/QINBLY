@@ -223,8 +223,10 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
     var layout by remember {
         mutableStateOf(
             if (seeds.size >= 2) visible.minByOrNull { i ->
+                // Quadro do editor ~ 366 x 598: abre no modelo que fica MAIOR dentro dele (menos fundo preto sobrando).
                 val pl = qinblyCollagePlan(QINBLY_COLLAGE_ROWS[i], List(6) { 0.75f })
-                kotlin.math.abs(kotlin.math.ln(pl.w / pl.h / 0.7f))
+                val k = minOf(366f / pl.w, 598f / pl.h)
+                -(k * k * pl.w * pl.h)
             } ?: visible.first() else 3
         )
     }
