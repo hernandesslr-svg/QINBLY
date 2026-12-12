@@ -3599,6 +3599,10 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
     }
     // Vídeos de todos os lugares da busca (para abrir no visor e para listar os sons).
     val viewerPool = remember(videoAll, userPosts, suggestedPosts) { (videoAll + userPosts.values.flatten().filter { it.mediaType.equals("video", true) } + suggestedPosts.filter { it.mediaType.equals("video", true) }).distinctBy { it.id } }
+    // Visualizador: tocar numa foto (ou vídeo) abre a publicação inteira, e dá para deslizar pelas outras.
+    val viewPool = remember(viewerPool, suggestedPosts, photoMatches, postResults, userPosts) {
+        (suggestedPosts + photoMatches + postResults + viewerPool + userPosts.values.flatten()).filter { it.mediaUrl.isNotBlank() }.distinctBy { it.id }
+    }
     val soundList = remember(viewerPool) { qinblySounds(viewerPool) }
     var soundPostId by remember { mutableStateOf<String?>(null) }
     // Lugares: cidades que combinam com o texto, com uma foto de publicação de lá.
@@ -3750,7 +3754,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                     items(rows.size, key = { "sg-row-$it" }) { r ->
                                         Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                             rows[r].forEach { p ->
-                                                Box(Modifier.weight(1f).aspectRatio(3f / 4f).background(Color(0xFF1B1B22)).clickable { if (p.mediaType.equals("video", true)) videoViewerId = p.id else postOpen = p }) {
+                                                Box(Modifier.weight(1f).aspectRatio(3f / 4f).background(Color(0xFF1B1B22)).clickable { videoViewerId = p.id }) {
                                                     QinblyPostThumb(p, Modifier.fillMaxSize())
                                                     if (p.mediaType.equals("video", true)) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp))
                                                 }
@@ -3855,7 +3859,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                             onSound = { soundPostId = if (soundPostId == p.id) null else p.id },
                                             modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
                                             corner = 6.dp
-                                        ) { saveHistory(query); if (isVideos) videoViewerId = p.id else postOpen = p }
+                                        ) { saveHistory(query); videoViewerId = p.id }
                                     }
                                 }
                             }
@@ -3893,7 +3897,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                 items(blockUsers, key = { "blk-" + it.id }) { user ->
                                     QinblyPersonBlock(user, userPosts[user.username.lowercase()].orEmpty(), userStats[user.username.lowercase()], prefs, active = activeBlock == "blk-" + user.id,
                                         soundPostId = soundPostId, onSound = { soundPostId = if (soundPostId == it) null else it },
-                                        onProfile = openUser, onOpenPost = { p -> saveHistory(query); if (p.mediaType.equals("video", true)) videoViewerId = p.id else postOpen = p }, onError = onError)
+                                        onProfile = openUser, onOpenPost = { p -> saveHistory(query); videoViewerId = p.id }, onError = onError)
                                 }
                                 if (commMatches.isNotEmpty()) {
                                     item(key = "cm-title") { Text("Comunidades", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 16.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 2.dp)) }
@@ -3905,7 +3909,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                         Text("Publicações sobre " + query.trim().removePrefix("@"), color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1,
                                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
                                     }
-                                    item(key = "about-grid") { QinblySearchPostMasonry(postResults.take(12)) { p -> saveHistory(query); if (p.mediaType.equals("video", true)) videoViewerId = p.id else postOpen = p } }
+                                    item(key = "about-grid") { QinblySearchPostMasonry(postResults.take(12)) { p -> saveHistory(query); videoViewerId = p.id } }
                                 }
                             }
                         }
@@ -3914,7 +3918,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
             }
         }
         videoViewerId?.let { startId ->
-            val viewable = qinblyViewerList(viewerPool, startId)
+            val viewable = qinblyViewerList(viewPool, startId)
             if (viewable.any { it.id == startId }) {
                 QinblyPostViewer(
                     posts = viewable, startPostId = startId, prefs = prefs, currentUsername = prefs.getString("username", "") ?: "", onNotice = onError,
