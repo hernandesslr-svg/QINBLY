@@ -10262,7 +10262,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                         onDismiss = { sheetPost = null }, onCanceled = {},
                         onHide = { id -> hiddenPosts = hiddenPosts + id; prefs.edit().putStringSet("community_hidden_$communityId", hiddenPosts).apply() },
                         onReport = {}, onReply = {}, onTogglePin = {}, onSavedSticker = {}, onNotice = onNotice,
-                        community = true, senderName = sp.displayName.ifBlank { sp.username },
+                        community = true, senderName = sp.displayName.ifBlank { sp.username }, onBubble = { showBubblePicker = true },
                         onDelete = if (sp.mine || c.isOwner) ({
                             val token = prefs.getString("token", null)
                             if (token != null) {
