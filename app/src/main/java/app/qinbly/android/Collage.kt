@@ -255,13 +255,13 @@ internal fun QinblyCollagePicker(current: Uri, onDone: (Uri) -> Unit, onDismiss:
             Row(Modifier.fillMaxWidth().padding(top = (14f * ux).dp), horizontalArrangement = Arrangement.Center) {
                 QINBLY_COLLAGE_LAYOUTS.forEachIndexed { i, cells ->
                     val on = i == layout
-                    if (i > 0) Spacer(Modifier.width((10f * ux).dp))
+                    if (i > 0) Spacer(Modifier.width((8f * ux).dp))
                     Box(
-                        Modifier.size(width = (56f * ux).dp, height = (48f * ux).dp).clip(RoundedCornerShape((8f * ux).dp))
+                        Modifier.size(width = (40f * ux).dp, height = (34f * ux).dp).clip(RoundedCornerShape((6f * ux).dp))
                             .background(if (on) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color(0xFF2A2A30)).clickable { layout = i; if (selected >= cells.size) selected = 0 },
                         contentAlignment = Alignment.Center
                     ) {
-                        ComposeCanvas(Modifier.size((26f * ux).dp)) {
+                        ComposeCanvas(Modifier.size((18f * ux).dp)) {
                             val ink = if (on) androidx.compose.ui.graphics.Color(0xFF171719) else androidx.compose.ui.graphics.Color.White
                             cells.forEach { c ->
                                 drawRoundRect(
@@ -274,17 +274,20 @@ internal fun QinblyCollagePicker(current: Uri, onDone: (Uri) -> Unit, onDismiss:
                     }
                 }
             }
-            Text("Arraste e dê zoom em cada foto. Toque em trocar pra escolher outra.", color = androidx.compose.ui.graphics.Color(0xFFB0B0B8), fontSize = (13f * ux).sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.fillMaxWidth().padding(top = (12f * ux).dp, start = (12f * ux).dp, end = (12f * ux).dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Box(
-                Modifier.fillMaxWidth().padding(start = (12f * ux).dp, end = (12f * ux).dp, top = (14f * ux).dp, bottom = (22f * ux).dp).height((48f * ux).dp).clip(RoundedCornerShape((24f * ux).dp)).background(QinblyBrand.Action)
-                    .clickable(enabled = !busy) {
-                        busy = true
-                        val n = QINBLY_COLLAGE_LAYOUTS[layout].size
-                        qinblyBuildCollageLayout(context, layout, photos.take(n), shots.take(n).toList()) { made -> busy = false; if (made != null) onDone(made) else onDismiss() }
-                    },
-                contentAlignment = Alignment.Center
-            ) { Text(if (busy) "Montando…" else "Pronto", color = androidx.compose.ui.graphics.Color.White, fontSize = (16f * ux).sp, fontWeight = FontWeight.Medium) }
+            Text("Arraste e dê zoom em cada foto. Toque em trocar pra escolher outra.", color = androidx.compose.ui.graphics.Color(0xFFB0B0B8), fontSize = (11f * ux).sp, fontWeight = FontWeight.Normal, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+                modifier = Modifier.fillMaxWidth().padding(top = (10f * ux).dp, start = (12f * ux).dp, end = (12f * ux).dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            // Pronto: pequeno, no cantinho de baixo à direita, igual ao Avançar do editor.
+            Row(Modifier.fillMaxWidth().padding(start = (12f * ux).dp, end = (12f * ux).dp, top = (10f * ux).dp, bottom = (22f * ux).dp), horizontalArrangement = Arrangement.End) {
+                Box(
+                    Modifier.height((44f * ux).dp).clip(RoundedCornerShape((22f * ux).dp)).background(QinblyBrand.Action)
+                        .clickable(enabled = !busy) {
+                            busy = true
+                            val n = QINBLY_COLLAGE_LAYOUTS[layout].size
+                            qinblyBuildCollageLayout(context, layout, photos.take(n), shots.take(n).toList()) { made -> busy = false; if (made != null) onDone(made) else onDismiss() }
+                        }.padding(horizontal = (24f * ux).dp),
+                    contentAlignment = Alignment.Center
+                ) { Text(if (busy) "Montando…" else "Pronto", color = androidx.compose.ui.graphics.Color.White, fontSize = (15f * ux).sp, fontWeight = FontWeight.Medium) }
+            }
         }
     }
 }
