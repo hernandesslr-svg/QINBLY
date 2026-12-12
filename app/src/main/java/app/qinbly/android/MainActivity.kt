@@ -157,6 +157,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.CheckCircle
@@ -5371,6 +5372,153 @@ private fun QinblyViewerImages(images: List<String>, post: QinblyApi.PostSummary
     }
 }
 
+/**
+ * Visualizador de FOTO (esboço aprovado): não rola para outras publicações. Em cima "Foto 1 de N" e as opções; depois quem postou
+ * com Seguir; a foto inteira (zoom com os dois dedos, setas para as outras fotos da mesma publicação); legenda, hashtags e
+ * "há quanto tempo"; e os botões de reação padrão do app.
+ */
+@Composable
+private fun QinblyPhotoViewerDialog(
+    post: QinblyApi.PostSummary,
+    prefs: android.content.SharedPreferences,
+    currentUsername: String,
+    onNotice: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onComment: (QinblyApi.PostSummary) -> Unit,
+    onShare: (QinblyApi.PostSummary) -> Unit,
+    onOpenProfile: (String) -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val images = remember(post.id) { post.mediaUrls.ifEmpty { listOf(post.mediaUrl) }.filter { it.isNotBlank() } }
+    var menuOpen by remember { mutableStateOf(false) }
+    var reportPost by remember { mutableStateOf<QinblyApi.PostSummary?>(null) }
+    val pageScope = androidx.compose.runtime.rememberCoroutineScope()
+    QinblyDialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { images.size.coerceAtLeast(1) })
+        var likeBurst by remember { mutableIntStateOf(0) }
+        val bg = QiblyTheme.background
+        val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        SideEffect {
+            dialogWindow?.let { window ->
+                window.navigationBarColor = bg.toArgb()
+                window.statusBarColor = bg.toArgb()
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
+            }
+        }
+        Column(Modifier.fillMaxSize().background(bg).statusBarsPadding().navigationBarsPadding()) {
+            // Topo: voltar, "Foto 1 de N" e opções.
+            Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
+                Text(
+                    if (images.size > 1) "Foto ${pager.currentPage + 1} de ${images.size}" else "Foto",
+                    color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 16.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)
+                )
+                Box {
+                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Mais opções", tint = QiblyTheme.text) }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(text = { Text("Salvar no celular") }, leadingIcon = { QinblyMenuIcon("Salvar no celular") }, onClick = {
+                            menuOpen = false
+                            saveProfilePhotoToDevice(context, images.getOrNull(pager.currentPage).orEmpty().ifBlank { post.mediaUrl }, onNotice)
+                        })
+                        DropdownMenuItem(text = { Text("Compartilhar") }, leadingIcon = { QinblyMenuIcon("Compartilhar") }, onClick = { menuOpen = false; onShare(post) })
+                        if (!post.username.equals(currentUsername.removePrefix("@"), ignoreCase = true)) {
+                            DropdownMenuItem(text = { Text("Denunciar publicação") }, leadingIcon = { QinblyMenuIcon("Denunciar publicação") }, onClick = { menuOpen = false; reportPost = post })
+                        }
+                    }
+                }
+            }
+            // Quem postou: foto, nome (com selo) e Seguir.
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QiblyAccountAvatar(post.username, post.avatarUrl, 46.dp, storyRing = true) { onOpenProfile(post.username) }
+                Row(Modifier.weight(1f).clickable { onOpenProfile(post.username) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(post.displayName.ifBlank { post.username }, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (post.verified) QinblyVerifiedBadge(16.dp)
+                }
+                if (post.username.isNotBlank() && !post.username.equals(currentUsername.removePrefix("@"), ignoreCase = true)) {
+                    QinblyFollowButton(
+                        following = QinblyEngagement.isFollowing(prefs, post.username, post.isFollowing),
+                        busy = QinblyEngagement.isFollowBusy(post.username),
+                        onClick = { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) },
+                        tone = QinblyTone.Overlay,
+                        compact = true
+                    )
+                }
+            }
+            // A foto inteira: zoom com os dois dedos; toque duplo curte; setas passam para as outras fotos da publicação.
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
+                    Box(
+                        Modifier.fillMaxSize().clipToBounds().pointerInput(post.id) {
+                            detectTapGestures(onDoubleTap = {
+                                if (!QinblyEngagement.isLiked(post)) QinblyEngagement.toggleLike(prefs, post, onNotice)
+                                likeBurst++
+                            })
+                        },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        QinblyLoadingSpinner(Modifier.fillMaxSize())
+                        AsyncImage(
+                            model = images.getOrNull(index).orEmpty(),
+                            contentDescription = "Foto ${index + 1}",
+                            modifier = Modifier.fillMaxSize().qinblyPinchZoom(snapBack = false),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                        )
+                    }
+                }
+                QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
+                if (images.size > 1) {
+                    if (pager.currentPage > 0) Box(
+                        Modifier.align(Alignment.CenterStart).padding(start = 10.dp).size(36.dp).clip(CircleShape).background(Color(0xB30E0E12))
+                            .border(1.dp, Color(0xFF3A3A46), CircleShape).clickable(onClickLabel = "Foto anterior") { pageScope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Default.ChevronLeft, contentDescription = "Foto anterior", tint = Color.White, modifier = Modifier.size(22.dp)) }
+                    if (pager.currentPage < images.size - 1) Box(
+                        Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(36.dp).clip(CircleShape).background(Color(0xB30E0E12))
+                            .border(1.dp, Color(0xFF3A3A46), CircleShape).clickable(onClickLabel = "Próxima foto") { pageScope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Default.ChevronRight, contentDescription = "Próxima foto", tint = Color.White, modifier = Modifier.size(22.dp)) }
+                }
+            }
+            // Legenda, hashtags e há quanto tempo (entre a foto e os botões de reação).
+            val (legend, tags) = remember(post.id) { qinblySplitCaption(post.caption) }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+                val name = post.displayName.ifBlank { post.username }
+                Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(name) }
+                        if (legend.isNotBlank()) append("  " + legend)
+                    },
+                    color = QiblyTheme.text, fontSize = 14.sp, maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                if (tags.isNotEmpty()) Text(tags.joinToString(" "), color = QinblyBrand.TextAccent, fontSize = 14.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Spacer(Modifier.height(4.dp))
+                LivePostTime(post.createdAt, Muted, fontSizeSp = 12f)
+            }
+            // Botões de reação: os mesmos do resto do app.
+            QinblyPostActionBar(post, prefs, QinblyTone.Screen, onNotice, onComment = { onComment(post) }, onShare = { onShare(post) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp))
+        }
+        reportPost?.let { target ->
+            ReportReasonDialog(title = "Denunciar: qual o motivo?", onDismiss = { reportPost = null }) { reason ->
+                reportPost = null
+                val token = prefs.getString("token", null)
+                if (token.isNullOrBlank()) onNotice("Entre na sua conta para denunciar.")
+                else Thread {
+                    try {
+                        QinblyApi.reportContent(token, "post", target.id, reason)
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice("Denúncia enviada. Obrigado por ajudar a manter a comunidade segura.") }
+                    } catch (e: Exception) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice(e.message ?: "Não foi possível enviar a denúncia agora.") }
+                    }
+                }.start()
+            }
+        }
+    }
+}
+
 /** Se a pessoa abriu um vídeo, o visualizador mostra só vídeos ao deslizar; abrindo uma foto, mantém a lista como está. */
 private fun qinblyViewerList(list: List<QinblyApi.PostSummary>, startId: String?): List<QinblyApi.PostSummary> =
     if (list.firstOrNull { it.id == startId }?.mediaType == "video") list.filter { it.mediaType == "video" } else list
@@ -5389,6 +5537,12 @@ private fun QinblyPostViewer(
     onOpenAudio: ((QinblyApi.PostSummary) -> Unit)? = null
 ) {
     if (posts.isEmpty()) return
+    // Foto: tela própria, sem rolar para outras publicações. Só o vídeo rola para o próximo.
+    val startPost = posts.firstOrNull { it.id == startPostId }
+    if (startPost != null && !startPost.mediaType.equals("video", ignoreCase = true)) {
+        QinblyPhotoViewerDialog(startPost, prefs, currentUsername, onNotice, onDismiss, onComment, onShare, onOpenProfile)
+        return
+    }
     QinblyDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
@@ -6289,6 +6443,7 @@ private fun QinblyPostCard(
                             }
                         },
                         modifier = Modifier.fillMaxSize()
+                            .qinblyPinchZoom(snapBack = true)
                             .pointerInput(post.id, photoIndex, demoGallery.size) {
                                 detectHorizontalDragGestures(
                                     onHorizontalDrag = { change, amount ->
