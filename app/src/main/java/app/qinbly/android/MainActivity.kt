@@ -10958,6 +10958,21 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     QinblyFilterPill(label, selectedFilter == label, count) { selectedFilter = label }
                 }
             }
+            // Bolinhas de quem está online agora: rola para o lado; tocar abre a conversa da pessoa.
+            val onlineNow = inbox.filter { it.online && !isPendingReq(it) }
+            if (onlineNow.isNotEmpty()) androidx.compose.foundation.lazy.LazyRow(
+                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 4.dp)
+            ) {
+                items(onlineNow, key = { "on-" + it.username }) { c ->
+                    Column(Modifier.width(64.dp).clip(RoundedCornerShape(12.dp)).clickable { onOpenConversation(c.username) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box {
+                            QiblyAccountAvatar(c.username, c.avatarUrl, 58.dp, displayName = c.displayName) { onOpenConversation(c.username) }
+                            Box(Modifier.align(Alignment.BottomEnd).size(16.dp).clip(CircleShape).background(RemoteAppearance.screenBackgroundColor).padding(2.dp).clip(CircleShape).background(Color(0xFF34C759)))
+                        }
+                        Text(c.displayName.ifBlank { c.username }, color = RemoteAppearance.screenTextColor, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
             when {
                 loadingInbox -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }
                 selectedFilter == "Solicitações" && visibleInbox.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
