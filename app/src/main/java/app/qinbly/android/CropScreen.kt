@@ -88,7 +88,7 @@ internal fun QinblyCropScreen(
             val areaH = with(density) { maxHeight.roundToPx() }
             QinblyFormatFrame(
                 uri = uri, ratio = ratioName, imageRatio = imageRatio, zoom = zoom, panX = panX, panY = panY, blurBg = false,
-                colorFilter = null, adjusting = true,
+                colorFilter = null, adjusting = false,
                 onChange = { z, x, y -> zoom = z; panX = x; panY = y },
                 modifier = Modifier.fillMaxSize().qinblyFormatGestures(
                     picker = false, ratio = ratioName, imageRatio = imageRatio, areaW = areaW, areaH = areaH,
