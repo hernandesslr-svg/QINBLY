@@ -3514,7 +3514,29 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
         if (q.length < 2) emptyList() else comms.filter { it.name.lowercase().contains(q) || it.description.lowercase().contains(q) }
     }
     // Fotos e vídeos sugeridos na abertura da busca: publicações do feed já carregado.
-    val suggestedPosts = remember(QinblyCache.feed) { QinblyCache.feed.filter { it.mediaUrl.isNotBlank() }.take(12) }
+    // Descobrir: publicações novas do servidor + as do feed, embaralhadas a cada abertura da busca, com fotos e vídeos misturados.
+    var discoverPosts by remember { mutableStateOf<List<QinblyApi.PostSummary>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        if (searchContext == "messages") return@LaunchedEffect
+        discoverPosts = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try { QinblyApi.getPosts(prefs.getString("token", null)) } catch (_: Exception) { emptyList() }
+        }
+    }
+    val discoverSeed = remember { kotlin.random.Random.nextLong() }
+    val discoverMixed = remember(discoverPosts, videoPosts, QinblyCache.feed) {
+        val pool = (discoverPosts + QinblyCache.feed + videoPosts).distinctBy { it.id }.filter { it.mediaUrl.isNotBlank() }
+        val rnd = kotlin.random.Random(discoverSeed)
+        val vids = pool.filter { it.mediaType.equals("video", true) }.shuffled(rnd)
+        val imgs = pool.filter { !it.mediaType.equals("video", true) }.shuffled(rnd)
+        val out = ArrayList<QinblyApi.PostSummary>()
+        var vi = 0; var ii = 0; var k = 0
+        while (vi < vids.size || ii < imgs.size) {
+            if ((k % 3 == 1 && vi < vids.size) || ii >= imgs.size) out.add(vids[vi++]) else out.add(imgs[ii++])
+            k++
+        }
+        out
+    }
+    val suggestedPosts = remember(discoverMixed) { discoverMixed.take(30) }
     val openTag: (String) -> Unit = { tag -> saveHistory("#$tag"); onDismiss(); QinblyTagNav.tag = tag }
     val openUser: (String) -> Unit = { username -> saveHistory("@$username"); onOpenProfile(username) }
 
@@ -3600,8 +3622,8 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
     // Vídeos de todos os lugares da busca (para abrir no visor e para listar os sons).
     val viewerPool = remember(videoAll, userPosts, suggestedPosts) { (videoAll + userPosts.values.flatten().filter { it.mediaType.equals("video", true) } + suggestedPosts.filter { it.mediaType.equals("video", true) }).distinctBy { it.id } }
     // Visualizador: tocar numa foto (ou vídeo) abre a publicação inteira, e dá para deslizar pelas outras.
-    val viewPool = remember(viewerPool, suggestedPosts, photoMatches, postResults, userPosts) {
-        (suggestedPosts + photoMatches + postResults + viewerPool + userPosts.values.flatten()).filter { it.mediaUrl.isNotBlank() }.distinctBy { it.id }
+    val viewPool = remember(viewerPool, discoverMixed, photoMatches, postResults, userPosts) {
+        (discoverMixed + photoMatches + postResults + viewerPool + userPosts.values.flatten()).filter { it.mediaUrl.isNotBlank() }.distinctBy { it.id }
     }
     val soundList = remember(viewerPool) { qinblySounds(viewerPool) }
     var soundPostId by remember { mutableStateOf<String?>(null) }
@@ -3741,10 +3763,10 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                 items(comms.size, key = { "sg-c-" + comms[it].id }) { i -> QinblySearchCommunityRow(comms[i], compact = false, onJoin = { joinCommunity(comms[i]) }) }
                             }
                             if (showPosts) {
-                                val feedPosts = QinblyCache.feed.filter { it.mediaUrl.isNotBlank() }.distinctBy { it.id }
+                                val feedPosts = discoverMixed
                                 val posts = when (activeTab) {
                                     "Vídeos" -> feedPosts.filter { it.mediaType.equals("video", true) }
-                                    "Fotos" -> feedPosts
+                                    "Fotos" -> feedPosts.take(60)
                                     else -> suggestedPosts
                                 }
                                 val title = when (activeTab) { "Vídeos" -> "Vídeos para você"; "Fotos" -> "Publicações para você"; else -> "Fotos e vídeos para você" }
