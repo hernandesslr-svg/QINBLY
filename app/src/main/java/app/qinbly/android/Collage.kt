@@ -215,11 +215,20 @@ private fun QinblyCollageCell(
  * "trocar foto" escolhe outra, e Pronto monta a colagem.
  */
 @Composable
-internal fun QinblyCollagePicker(current: Uri, onDone: (Uri) -> Unit, onDismiss: () -> Unit) {
+internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(current), onDone: (Uri) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val ux = LocalConfiguration.current.screenWidthDp / 390f
     var layout by remember { mutableStateOf(3) }
-    val photos = remember { mutableStateListOf<Uri>().apply { repeat(9) { add(current) } } }
+    // Os quadros começam com as fotos que a pessoa já escolheu; os que sobram ganham outras fotos da galeria (sem repetir).
+    val seeds = remember { chosen.distinct().take(9).ifEmpty { listOf(current) } }
+    val photos = remember { mutableStateListOf<Uri>().apply { repeat(9) { add(seeds[it % seeds.size]) } } }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (seeds.size >= 9 || !hasGalleryPermission(context)) return@LaunchedEffect
+        val others = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try { loadRecentMedia(context).filter { !it.video && it.uri !in seeds }.map { it.uri }.shuffled().take(9 - seeds.size) } catch (_: Throwable) { emptyList() }
+        }
+        others.forEachIndexed { k, u -> val at = seeds.size + k; if (at < 9 && photos[at] == seeds[at % seeds.size]) photos[at] = u }
+    }
     val shots = remember { mutableStateListOf<QinblyCollageShot>().apply { repeat(9) { add(QinblyCollageShot()) } } }
     val ratios = remember { mutableStateListOf<Float>().apply { repeat(9) { add(0.75f) } } }
     var selected by remember { mutableStateOf(0) }

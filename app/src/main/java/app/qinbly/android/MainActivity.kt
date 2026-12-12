@@ -14562,6 +14562,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         val collageBase = selectedUri
         if (collageBase != null) QinblyCollagePicker(
             current = collageBase,
+            chosen = listOf(collageBase) + gallerySelection.drop(1),
             onDone = { made -> collageOpen = false; sourceUri = made; selectedUri = made; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f },
             onDismiss = { collageOpen = false }
         )
