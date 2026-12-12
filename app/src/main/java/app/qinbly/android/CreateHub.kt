@@ -417,7 +417,8 @@ private fun QinblyPanZoomPreview(uri: Uri, video: Boolean) {
         MediaThumb(uri, video, Modifier.fillMaxSize(), size = 1000)
         return
     }
-    var scale by remember(uri) { mutableStateOf(1f) }
+    // 0 = ainda não mexeu: abre com a foto INTEIRA à mostra (nada cortado); o zoom é para aproximar.
+    var scale by remember(uri) { mutableStateOf(0f) }
     var offX by remember(uri) { mutableStateOf(0f) }
     var offY by remember(uri) { mutableStateOf(0f) }
     var box by remember { mutableStateOf(IntSize.Zero) }
@@ -433,6 +434,7 @@ private fun QinblyPanZoomPreview(uri: Uri, video: Boolean) {
         val kx = box.width.toFloat() / b.width; val ky = box.height.toFloat() / b.height
         return (minOf(kx, ky) / maxOf(kx, ky)).coerceIn(0.2f, 1f)
     }
+    fun curScale() = if (scale <= 0f) minScale() else scale
     fun limitX(sc: Float) = maxOf(0f, (coverSize().first * sc - box.width) / 2f)
     fun limitY(sc: Float) = maxOf(0f, (coverSize().second * sc - box.height) / 2f)
     Image(
@@ -447,7 +449,7 @@ private fun QinblyPanZoomPreview(uri: Uri, video: Boolean) {
                         val event = awaitPointerEvent()
                         val zoom = event.calculateZoom()
                         val pan = event.calculatePan()
-                        val newScale = (scale * zoom).coerceIn(minScale(), 6f)
+                        val newScale = (curScale() * zoom).coerceIn(minScale(), 6f)
                         val mx = limitX(newScale)
                         val my = limitY(newScale)
                         val movable = event.changes.size > 1 || mx > 0f || my > 0f
@@ -458,6 +460,6 @@ private fun QinblyPanZoomPreview(uri: Uri, video: Boolean) {
                     } while (event.changes.any { it.pressed })
                 }
             }
-            .graphicsLayer { scaleX = scale; scaleY = scale; translationX = offX; translationY = offY }
+            .graphicsLayer { val sc = curScale(); scaleX = sc; scaleY = sc; translationX = offX; translationY = offY }
     )
 }
