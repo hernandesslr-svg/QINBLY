@@ -443,23 +443,24 @@ private fun QinblyPanZoomPreview(uri: Uri, video: Boolean, fill: Boolean = true,
     var offX by remember(uri, fill) { mutableStateOf(0f) }
     var offY by remember(uri, fill) { mutableStateOf(0f) }
     var box by remember { mutableStateOf(IntSize.Zero) }
-    // Tamanho da imagem já preenchendo a moldura (Crop), antes do zoom.
+    // Tamanho da imagem antes do zoom: preenchendo o quadro (modo quadrado) ou inteira dentro dele (modo formato da foto).
     fun coverSize(): Pair<Float, Float> {
         if (box.width == 0 || box.height == 0) return 0f to 0f
-        val k = maxOf(box.width.toFloat() / b.width, box.height.toFloat() / b.height)
+        val kx = box.width.toFloat() / b.width; val ky = box.height.toFloat() / b.height
+        val k = if (fill) maxOf(kx, ky) else minOf(kx, ky)
         return b.width * k to b.height * k
     }
     // Zoom mínimo: a foto inteira à mostra (sem cortar), com faixas pretas se a proporção for outra.
     fun minScale(): Float {
-        if (box.width == 0 || box.height == 0) return 1f
+        if (!fill || box.width == 0 || box.height == 0) return 1f
         val kx = box.width.toFloat() / b.width; val ky = box.height.toFloat() / b.height
         return (minOf(kx, ky) / maxOf(kx, ky)).coerceIn(0.2f, 1f)
     }
-    fun curScale() = if (scale <= 0f) (if (fill) 1f else minScale()) else scale
+    fun curScale() = if (scale <= 0f) 1f else scale
     fun limitX(sc: Float) = maxOf(0f, (coverSize().first * sc - box.width) / 2f)
     fun limitY(sc: Float) = maxOf(0f, (coverSize().second * sc - box.height) / 2f)
     Image(
-        b.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop,
+        b.asImageBitmap(), contentDescription = null, contentScale = if (fill) ContentScale.Crop else ContentScale.Fit,
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { box = it }
