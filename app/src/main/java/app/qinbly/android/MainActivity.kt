@@ -14356,6 +14356,21 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         if (uri != null) { sourceUri = uri; selectedUri = uri; showComposer = true; selectedType = "vídeo" }
     }
     // Seletor do Android: não depende de permissão de acesso a toda a biblioteca.
+    // Tocar numa miniatura troca SÓ aquela foto (as outras ficam).
+    var replaceIndex by remember { mutableStateOf(-1) }
+    val replacePicker = rememberQinblyPhotoLauncher(onCamera = { onSwitchMode("camera") }) { picked ->
+        val i = replaceIndex; replaceIndex = -1
+        if (picked != null && i >= 0) {
+            val list = (if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)).toMutableList()
+            if (i in list.indices) {
+                val old = list[i]; val j = list.indexOf(picked)
+                list[i] = picked
+                if (j >= 0 && j != i) list[j] = old
+                gallerySelection.clear(); gallerySelection.addAll(list)
+                if (list[0] != (sourceUri ?: selectedUri)) { sourceUri = list[0]; selectedUri = list[0] }
+            }
+        }
+    }
     val multiPhotoPicker = rememberQinblyMultiPhotoLauncher(10, onCamera = { onSwitchMode("camera") }, locked = { if (addMorePhotos) (if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)) else emptyList() }) { uris ->
         if (addMorePhotos) {
             // "+" do editor: a lista escolhida substitui a atual; se a primeira mudou, o editor passa a editar a nova primeira.
@@ -16662,9 +16677,9 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                             thumbs.forEachIndexed { i, u ->
                                 val thumbPad = if (bottomTools && thumbs.size <= 1) 0.dp else 4.dp
                                 Box(Modifier.size(tw + thumbPad, th + thumbPad), contentAlignment = Alignment.BottomStart) {
-                                    Box(Modifier.size(tw, th).clip(RoundedCornerShape(tr)).clickable(onClickLabel = "Abrir na galeria", enabled = onBackToCreate != null && !editorBusy) {
-                                        // Tocar na miniatura abre a galeria já na foto tocada.
-                                        QinblyHubReturn.focus = u; openedFromHub = true; leaveEditor()
+                                    Box(Modifier.size(tw, th).clip(RoundedCornerShape(tr)).clickable(onClickLabel = "Trocar esta foto", enabled = !editorBusy) {
+                                        // Tocar na miniatura abre a galeria para trocar só esta foto.
+                                        replaceIndex = i; replacePicker.launch()
                                     }.border(if (i == 0) (if (bottomTools) 1.dp else 2.5.dp) else 0.dp, Color.White, RoundedCornerShape(tr))) {
                                         AsyncImage(model = if (i == 0) (bakedUri ?: u) else u, contentDescription = "Foto ${i + 1}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                     }
