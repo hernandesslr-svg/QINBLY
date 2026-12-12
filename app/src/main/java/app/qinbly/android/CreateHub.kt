@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -140,6 +141,19 @@ internal fun QinblyCreateHub(
             else -> true
         }
     }
+    val gridState = rememberLazyGridState()
+    // Voltando do editor tocando numa miniatura: abre a galeria já na foto tocada (escolhida e à vista).
+    LaunchedEffect(items) {
+        val want = QinblyHubReturn.focus ?: return@LaunchedEffect
+        if (items.isEmpty()) return@LaunchedEffect
+        QinblyHubReturn.focus = null
+        val at = items.indexOfFirst { it.uri == want }
+        if (at >= 0 && !items[at].video) {
+            selected.clear(); selected.add(items[at])
+            val row = at / 4
+            try { gridState.scrollToItem(3 + maxOf(0, row - 2) * 4) } catch (_: Exception) { }
+        }
+    }
     // A primeira foto já vem escolhida, para a prévia nunca ficar vazia.
     LaunchedEffect(tab, shown.firstOrNull()?.uri) {
         if (selected.isEmpty() && shown.isNotEmpty()) selected.add(shown.first())
@@ -183,7 +197,7 @@ internal fun QinblyCreateHub(
                     Text("Criar", color = textColor, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
                 }
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(4), modifier = Modifier.weight(1f).fillMaxWidth(),
+                    state = gridState, columns = GridCells.Fixed(4), modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(start = 3.dp, end = 3.dp, top = 8.dp, bottom = qinblyNavBarPadding() + 84.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {

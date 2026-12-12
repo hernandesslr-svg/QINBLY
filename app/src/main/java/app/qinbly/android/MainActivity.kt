@@ -756,7 +756,7 @@ private object QinblyComposeSeed { var origin: String = ""; var text: String = "
 /** Pedido para o Perfil abrir já numa aba (ex.: "Salvos", vindo da tela de atalhos); é lido uma vez. */
 internal object QinblyProfileJump { var tab: String? = null }
 /** A foto/story foi escolhida na tela "Criar": voltar do editor leva de volta pra ela (e não fecha tudo). Lido uma vez pelo editor. */
-internal object QinblyHubReturn { var next: Boolean = false }
+internal object QinblyHubReturn { var next: Boolean = false; var focus: Uri? = null }
 /** Verdadeiro quando as ferramentas do editor estão na barra de baixo (botões redondos) em vez da coluna lateral. */
 private val LocalQinblyBottomTools = androidx.compose.runtime.compositionLocalOf { false }
 /** Voltar do editor de um story comum (escolhido em "Novo story") reabre o "Novo story", não a galeria do "Participar". */
@@ -13897,9 +13897,9 @@ private object QinblyCameraIcons {
 private fun QinblyRailItem(icon: androidx.compose.ui.graphics.vector.ImageVector?, label: String, showLabel: Boolean, on: Boolean = false, glyph: Boolean = false, dots: Boolean = false, onClick: () -> Unit) {
     val tint = if (on) QinblyBrand.Accent else Color.White
     if (LocalQinblyBottomTools.current) {
-        // Barra de baixo: botões redondos de 40 dp (ícone de linha, "Mais" com 3 tracinhos).
+        // Barra de baixo: botões quadrados (cantos de 8) de 40 dp (ícone de linha, "Mais" com 3 tracinhos).
         val bu = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 390f
-        Box(Modifier.size((40f * bu).dp).clip(CircleShape).background(Color(0xFF1E1E21)).clickable(onClickLabel = label) { onClick() }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size((40f * bu).dp).clip(RoundedCornerShape((8f * bu).dp)).background(Color(0xFF1E1E21)).clickable(onClickLabel = label) { onClick() }, contentAlignment = Alignment.Center) {
             if (glyph) Text("T", color = tint, fontSize = (21f * bu).sp, fontWeight = FontWeight.Medium, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
             else if (dots) Icon(Icons.Default.Menu, contentDescription = label, tint = tint, modifier = Modifier.size((21f * bu).dp))
             else if (icon != null) Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size((21f * bu).dp))
@@ -16079,7 +16079,9 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     editorTool = if (editorTool == "Desenho") "Filtros" else "Desenho"
                 }
                 QinblyRailItem(QinblyCreateIcons.sticker, "Stickers", railLabels, on = editorTool == "Stickers") { editorTool = if (editorTool == "Stickers") "Filtros" else "Stickers" }
-                if (withExtras && railLabels) railExtras()
+                // Esboço: Colagem no meio da barra de baixo; Formato e Espelhar saem (já existem no Recortar).
+                if (bottomTools && selectedType == "foto") QinblyRailItem(QinblyCameraIcons.collage, "Colagem", railLabels) { collageOpen = true }
+                if (withExtras && railLabels && !bottomTools) railExtras()
                 if (selectedType == "foto") QinblyRailItem(QinblyCameraIcons.crop, "Recortar", railLabels) {
                     cropRatio = editorRatio; cropZoom = editorZoom; cropPanX = editorPanX; cropPanY = editorPanY
                     cropOpen = true
@@ -16089,7 +16091,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     storyFiltersOpen = !(editorTool == "Filtros" && storyFiltersOpen); editorTool = "Filtros"
                 }
                 QinblyRailItem(QinblyCameraIcons.download, "Salvar", railLabels) { saveEditedPhoto() }
-                QinblyRailItem(null, "Mais", railLabels, dots = true) { editorSideExpanded = !editorSideExpanded }
+                if (!bottomTools) QinblyRailItem(null, "Mais", railLabels, dots = true) { editorSideExpanded = !editorSideExpanded }
              }
 }
             Box(if (bottomTools) Modifier.fillMaxSize().padding(start = (12f * ux).dp, end = (12f * ux).dp, top = (62f * ux).dp, bottom = (184f * ux).dp).clip(RoundedCornerShape((14f * ux).dp)) else Modifier.fillMaxSize()) {
@@ -16237,7 +16239,15 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         else if (editorTextSelected) editorTextScale = (editorTextScale * gz).coerceIn(0.4f, 4f)
                     },
                     onChange = { z, x, y -> editorZoom = z; editorPanX = x; editorPanY = y }
-                ) else Modifier)))
+                ) else Modifier))) {
+                // Moldura de recorte por cima da foto inteira (esboço aprovado): puxa pelas laterais e cantos; o zoom de pinça é da foto.
+                if (bottomTools && selectedType == "foto" && editorTool != "Ajustar" && editorTool != "Desenho" && editorFrame.w > 0f)
+                    QinblyEditorCropOverlay(
+                        frame = editorFrame, ux = ux, imageRatio = editorImageRatio, frameRatio = qinblyRatioValue(editorRatio, editorImageRatio),
+                        zoom = editorZoom, panX = editorPanX, panY = editorPanY,
+                        onChange = { z, x, y -> editorZoom = z; editorPanX = x; editorPanY = y }
+                    )
+            }
             if (fxStatus.isNotBlank()) {
                 Row(
                     Modifier.align(Alignment.TopCenter).padding(top = 80.dp, start = 24.dp, end = 24.dp).zIndex(30f)
@@ -16615,12 +16625,9 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     }
                 }
                 if (bottomTools) {
-                    // Ferramentas na horizontal, rente ao Avançar (esboço aprovado). "Mais" abre uma segunda fileira.
+                    // Ferramentas na horizontal, rente ao Avançar (esboço aprovado), todas numa fileira só.
                     androidx.compose.runtime.CompositionLocalProvider(LocalQinblyBottomTools provides true) {
                         Column(verticalArrangement = Arrangement.spacedBy((10f * ux).dp)) {
-                            if (editorSideExpanded) Row(Modifier.fillMaxWidth().padding(horizontal = (12f * ux).dp), horizontalArrangement = Arrangement.spacedBy((14f * ux).dp), verticalAlignment = Alignment.CenterVertically) {
-                                railExtras()
-                            }
                             Row(Modifier.fillMaxWidth().padding(horizontal = (12f * ux).dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 railContent(false)
                             }
@@ -16643,14 +16650,18 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     // Medidas da miniatura, do "+" e do Avançar: do esboço quando as ferramentas estão embaixo.
                     val tw = if (bottomTools) (34f * ux).dp else 48.dp
                     val th = if (bottomTools) (46f * ux).dp else 48.dp
-                    val tr = if (bottomTools) (10f * ux).dp else 10.dp
+                    val tr = if (bottomTools) (6f * ux).dp else 10.dp
                     // Fileira das fotos escolhidas (a primeira, em edição, com borda branca) e o "+" para juntar mais (esboço aprovado).
                     if (selectedType == "foto") {
                         val thumbs = if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)
-                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (bottomTools) (10f * ux).dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (bottomTools) (4f * ux).dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             thumbs.forEachIndexed { i, u ->
-                                Box(Modifier.size(tw + 4.dp, th + 4.dp), contentAlignment = Alignment.BottomStart) {
-                                    Box(Modifier.size(tw, th).clip(RoundedCornerShape(tr)).border(if (i == 0) (if (bottomTools) (2f * ux).dp else 2.5.dp) else 0.dp, Color.White, RoundedCornerShape(tr))) {
+                                val thumbPad = if (bottomTools && thumbs.size <= 1) 0.dp else 4.dp
+                                Box(Modifier.size(tw + thumbPad, th + thumbPad), contentAlignment = Alignment.BottomStart) {
+                                    Box(Modifier.size(tw, th).clip(RoundedCornerShape(tr)).clickable(onClickLabel = "Abrir na galeria", enabled = onBackToCreate != null && !editorBusy) {
+                                        // Tocar na miniatura abre a galeria já na foto tocada.
+                                        QinblyHubReturn.focus = u; openedFromHub = true; leaveEditor()
+                                    }.border(if (i == 0) (if (bottomTools) 1.dp else 2.5.dp) else 0.dp, Color.White, RoundedCornerShape(tr))) {
                                         AsyncImage(model = if (i == 0) (bakedUri ?: u) else u, contentDescription = "Foto ${i + 1}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                     }
                                     // X para tirar esta foto da lista (a última que sobra não sai).
@@ -16672,7 +16683,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                     catch (e: Exception) { addMorePhotos = false; onNotice("Não foi possível abrir a galeria.") }
                                 }.then(
                                     // Esboço: borda cheia (sem pontilhado). Fora dele, o pontilhado de antes.
-                                    if (bottomTools) Modifier.border((2f * ux).dp, Color(0xFF8A8A90), RoundedCornerShape(tr))
+                                    if (bottomTools) Modifier.border(1.dp, Color(0xFF8A8A90), RoundedCornerShape(tr))
                                     else Modifier.drawBehind {
                                         drawRoundRect(
                                             Color.White.copy(alpha = 0.7f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
