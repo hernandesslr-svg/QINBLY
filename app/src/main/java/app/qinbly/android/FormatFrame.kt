@@ -47,7 +47,7 @@ import coil.compose.AsyncImage
  * ela vê o quadro com guias, arrasta e dá zoom para escolher o enquadramento, e decide se a foto sai
  * cortada (Preencher) ou inteira (Inteira = barras pretas, Desfocar = fundo desfocado).
  */
-internal val QINBLY_FORMATS = listOf("Original", "1:1", "4:5", "3:4", "4:3", "9:16", "16:9")
+internal val QINBLY_FORMATS = listOf("Tela", "Original", "1:1", "4:5", "3:4", "4:3", "9:16", "16:9")
 
 internal data class QinblyFrameRect(val left: Float, val top: Float, val w: Float, val h: Float)
 

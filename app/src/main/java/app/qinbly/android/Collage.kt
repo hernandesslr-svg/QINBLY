@@ -77,17 +77,28 @@ internal class QinblyCollagePlan(val w: Float, val h: Float, val cells: List<Rec
 /** Fresta entre as fotos, em unidades do plano (a largura da colagem vale 1000). Fina de propósito. */
 private const val COLLAGE_GAP = 4f
 
-/** Monta o plano: cada linha tem a mesma altura e as larguras seguem o formato (largura/altura) de cada foto, então todas preenchem o quadro por inteiro. */
+/**
+ * Monta o plano: a colagem tem o formato do quadro do editor (enche a tela, sem preto). Cada linha tem a largura toda dividida
+ * conforme o formato das fotos (assim cada quadro fica o mais parecido possível com a foto) e as alturas das linhas
+ * são esticadas para completar o quadro; a foto preenche o quadro dela e dá para arrastar/dar zoom.
+ */
 internal fun qinblyCollagePlan(rows: List<Int>, ratios: List<Float>): QinblyCollagePlan {
     val unit = 1000f; val g = COLLAGE_GAP
-    val cells = ArrayList<RectF>()
-    var idx = 0; var y = 0f
+    val rowRs = ArrayList<List<Float>>(); val rowHs = ArrayList<Float>()
+    var idx = 0
     rows.forEach { n ->
         val rs = (0 until n).map { (ratios.getOrNull(idx + it) ?: 0.75f).coerceIn(0.2f, 5f) }
-        val rowH = (unit - g * n) / rs.sum()
+        rowRs.add(rs); rowHs.add((unit - g * n) / rs.sum()); idx += n
+    }
+    val totalH = unit / qinblyFillRatio.coerceIn(0.3f, 3f)
+    val f = ((totalH - g * rows.size) / rowHs.sum()).coerceAtLeast(0.05f)
+    val cells = ArrayList<RectF>()
+    var y = 0f
+    rows.indices.forEach { ri ->
+        val rowH = rowHs[ri] * f
         var x = g / 2f
-        rs.forEach { r -> val cw = r * rowH; cells.add(RectF(x, y + g / 2f, x + cw, y + g / 2f + rowH)); x += cw + g }
-        y += rowH + g; idx += n
+        rowRs[ri].forEach { r -> val cw = r * rowHs[ri]; cells.add(RectF(x, y + g / 2f, x + cw, y + g / 2f + rowH)); x += cw + g }
+        y += rowH + g
     }
     return QinblyCollagePlan(unit, y, cells)
 }
@@ -240,10 +251,9 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
     var layout by remember {
         mutableStateOf(
             if (seeds.size >= 2) visible.minByOrNull { i ->
-                // Quadro do editor ~ 366 x 598: abre no modelo que fica MAIOR dentro dele (menos fundo preto sobrando).
+                // Abre no modelo em que os quadros ficam mais parecidos com as fotos (menos corte nas bordas).
                 val pl = qinblyCollagePlan(QINBLY_COLLAGE_ROWS[i], List(6) { 0.75f })
-                val k = minOf(366f / pl.w, 598f / pl.h)
-                -(k * k * pl.w * pl.h)
+                pl.cells.sumOf { c -> val r = c.width() / c.height(); (1.0 - minOf(r / 0.75f, 0.75f / r)) }
             } ?: visible.first() else 3
         )
     }

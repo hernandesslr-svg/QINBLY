@@ -1620,7 +1620,11 @@ private fun qinblyEditMatrix(filter: String, intensity: Float, brightness: Float
     return m
 }
 
+/** Formato (largura/altura) do quadro do editor, medido na tela: "Tela" = a foto enche o quadro todo, sem preto em volta. */
+internal var qinblyFillRatio: Float = 0.6f
+
 internal fun qinblyRatioValue(ratio: String, imageRatio: Float): Float = when (ratio) {
+    "Tela" -> qinblyFillRatio
     "1:1" -> 1f
     "4:5" -> 4f / 5f
     "3:4" -> 3f / 4f
@@ -14220,7 +14224,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     val editorStrokeMeta = remember { mutableStateListOf<Pair<Int, Float>>() }
     // Pilha do "Refazer": traços desfeitos (traço + cor/espessura), que a pessoa pode trazer de volta.
     val editorRedo = remember { mutableStateListOf<Pair<List<Offset>, Pair<Int, Float>>>() }
-    var editorRatio by remember { mutableStateOf("Original") }
+    var editorRatio by remember { mutableStateOf("Tela") }
     var editorZoom by remember { mutableFloatStateOf(1f) }
     var editorPanX by remember { mutableFloatStateOf(0f) }
     var editorPanY by remember { mutableFloatStateOf(0f) }
@@ -14609,7 +14613,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     }
     LaunchedEffect(sourceUri) {
         bakedUri = null
-        editorRatio = "Original"; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
+        // Foto: o quadro do editor é preenchido por inteiro ("Tela"). Vídeo continua como era.
+        editorRatio = if (selectedType == "foto") "Tela" else "Original"; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
         editorBrightness = 0f; editorContrast = 0f
     }
     LaunchedEffect(selectedUri, selectedType) {
@@ -16128,7 +16133,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     )
                     // Colagem: cada quadro em branco mostra um "+" no lugar para escolher a foto que entra nele.
                     val csOv = collageState
-                    if (collageSources && csOv != null && editorRatio == "Original" && editorZoom <= 1.01f && editorTool != "Ajustar") {
+                    if (collageSources && csOv != null && (editorRatio == "Tela" || editorRatio == "Original") && editorZoom <= 1.01f && editorTool != "Ajustar") {
                         val plOv = qinblyCollagePlan(csOv.rows, csOv.ratios)
                         val densOv = androidx.compose.ui.platform.LocalDensity.current
                         csOv.photos.forEachIndexed { si, pu ->
@@ -16255,7 +16260,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
 }
             // Camada transparente de cima: mede a tela, troca filtro passando o dedo e recebe o gesto de mover/dar zoom na foto.
             // (O gesto da foto fica AQUI, nesta camada de cima, porque uma camada com gesto bloqueia o que está embaixo dela.)
-            Box(Modifier.fillMaxSize().onSizeChanged { editorPreviewW = it.width; editorPreviewH = it.height }
+            Box(Modifier.fillMaxSize().onSizeChanged { if (it.width > 0 && it.height > 0) qinblyFillRatio = it.width.toFloat() / it.height; editorPreviewW = it.width; editorPreviewH = it.height }
                 // Desenhando: esta camada de gestos sai da frente, senão ela engole o toque e o lápis não risca.
                 .then(if (editorTool == "Desenho") Modifier else Modifier
                 .pointerInput(Unit) { detectTapGestures { editorSelSticker = null; editorTextSelected = false } }
