@@ -16071,6 +16071,13 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 // Esboço: Colagem no meio da barra de baixo; Formato e Espelhar saem (já existem no Recortar).
                 if (bottomTools && selectedType == "foto") QinblyRailItem(QinblyCameraIcons.collage, "Colagem", railLabels) { collageOpen = true }
                 if (withExtras && railLabels && !bottomTools) railExtras()
+                // Proporção direto na barra (no lugar do Recortar): cada toque troca o formato da foto na hora.
+                if (bottomTools && selectedType == "foto") QinblyRailItem(QinblyCameraIcons.format, editorRatio, railLabels) {
+                    val nextRatio = QINBLY_FORMATS[(QINBLY_FORMATS.indexOf(editorRatio) + 1) % QINBLY_FORMATS.size]
+                    editorRatio = nextRatio; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
+                    val u = selectedUri
+                    if (u != null) formatScope.launch { editorPanY = qinblyFacePanY(context, u, editorImageRatio, qinblyRatioValue(nextRatio, editorImageRatio)) }
+                }
                 QinblyRailItem(QinblyCameraIcons.filters, "Filtros", railLabels, on = editorTool == "Filtros" && storyFiltersOpen) {
                     // Igual à câmera: a faixa de filtros só aparece quando a pessoa toca em Filtros.
                     storyFiltersOpen = !(editorTool == "Filtros" && storyFiltersOpen); editorTool = "Filtros"
