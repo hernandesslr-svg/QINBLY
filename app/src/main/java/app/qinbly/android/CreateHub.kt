@@ -1,6 +1,20 @@
 package app.qinbly.android
 
 import android.net.Uri
+import android.os.Build
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -177,7 +191,7 @@ internal fun QinblyCreateHub(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         val previewItem = selected.lastOrNull() ?: shown.firstOrNull()
                         Box(Modifier.fillMaxWidth().padding(horizontal = 9.dp).aspectRatio(1.04f).clip(RoundedCornerShape(16.dp)).background(QiblyTheme.soft)) {
-                            if (previewItem != null) MediaThumb(previewItem.uri, previewItem.video, Modifier.fillMaxSize(), size = 1000)
+                            if (previewItem != null) QinblyPanZoomPreview(previewItem.uri, previewItem.video)
                             if (previewItem?.video == true) Box(Modifier.align(Alignment.Center).size(58.dp).clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
                             }
@@ -368,4 +382,62 @@ internal fun QinblyCreateHub(
             dismissButton = { Text("Cancelar", color = textColor, modifier = Modifier.clickable { nameDialog = false }.padding(10.dp)) }
         )
     }
+}
+
+
+/** Prévia grande: mesmo tamanho da moldura, mas livre pra arrastar e dar zoom (pinça). */
+@Composable
+private fun QinblyPanZoomPreview(uri: Uri, video: Boolean) {
+    val context = LocalContext.current
+    val bmp by produceState<android.graphics.Bitmap?>(null, uri) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                if (Build.VERSION.SDK_INT >= 29) context.contentResolver.loadThumbnail(uri, android.util.Size(1600, 1600), null)
+                else if (!video) context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                else null
+            } catch (_: Exception) { null }
+        }
+    }
+    val b = bmp
+    if (b == null) {
+        MediaThumb(uri, video, Modifier.fillMaxSize(), size = 1000)
+        return
+    }
+    var scale by remember(uri) { mutableStateOf(1f) }
+    var offX by remember(uri) { mutableStateOf(0f) }
+    var offY by remember(uri) { mutableStateOf(0f) }
+    var box by remember { mutableStateOf(IntSize.Zero) }
+    // Tamanho da imagem já preenchendo a moldura (Crop), antes do zoom.
+    fun coverSize(): Pair<Float, Float> {
+        if (box.width == 0 || box.height == 0) return 0f to 0f
+        val k = maxOf(box.width.toFloat() / b.width, box.height.toFloat() / b.height)
+        return b.width * k to b.height * k
+    }
+    fun limitX(sc: Float) = maxOf(0f, (coverSize().first * sc - box.width) / 2f)
+    fun limitY(sc: Float) = maxOf(0f, (coverSize().second * sc - box.height) / 2f)
+    Image(
+        b.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .fillMaxSize()
+            .onSizeChanged { box = it }
+            .pointerInput(uri) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val zoom = event.calculateZoom()
+                        val pan = event.calculatePan()
+                        val newScale = (scale * zoom).coerceIn(1f, 6f)
+                        val mx = limitX(newScale)
+                        val my = limitY(newScale)
+                        val movable = event.changes.size > 1 || mx > 0f || my > 0f
+                        scale = newScale
+                        offX = (offX + pan.x).coerceIn(-mx, mx)
+                        offY = (offY + pan.y).coerceIn(-my, my)
+                        if (movable) event.changes.forEach { if (it.positionChanged()) it.consume() }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
+            .graphicsLayer { scaleX = scale; scaleY = scale; translationX = offX; translationY = offY }
+    )
 }
