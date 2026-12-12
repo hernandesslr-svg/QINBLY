@@ -2,6 +2,7 @@ package app.qinbly.android
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -61,39 +62,82 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
 /**
- * Monta a colagem da câmera: 2 fotos (uma em cima da outra) ou 4 fotos (grade 2x2), em 1080x1920.
- * Cada foto aparece inteira no quadro, com uma fresta branca entre elas.
- * O arquivo novo volta em [onDone] na thread principal (null se der erro).
+ * Modelos de colagem, de 2 a 6 fotos, descritos por LINHAS: cada número é quantas fotos ficam lado a lado naquela linha.
+ * Os quadros se ajustam ao formato das fotos (linhas justificadas), então nenhuma foto é cortada e não sobra fundo.
+ * O índice 3 ([2,2]) é o modelo padrão.
  */
-internal fun qinblyBuildCollage(context: Context, photos: List<Uri>, onDone: (Uri?) -> Unit) {
+internal val QINBLY_COLLAGE_ROWS: List<List<Int>> = listOf(
+    listOf(2), listOf(1, 1), listOf(1, 2), listOf(2, 2), listOf(3), listOf(1, 1, 1),
+    listOf(2, 1), listOf(1, 3), listOf(3, 1), listOf(2, 3), listOf(3, 2), listOf(3, 3), listOf(2, 2, 2)
+)
+
+/** Colagem montada: tamanho total ([w] x [h], em unidades) e o retângulo de cada foto. */
+internal class QinblyCollagePlan(val w: Float, val h: Float, val cells: List<RectF>)
+
+/** Fresta entre as fotos, em unidades do plano (a largura da colagem vale 1000). Fina de propósito. */
+private const val COLLAGE_GAP = 4f
+
+/** Monta o plano: cada linha tem a mesma altura e as larguras seguem o formato (largura/altura) de cada foto, então todas preenchem o quadro por inteiro. */
+internal fun qinblyCollagePlan(rows: List<Int>, ratios: List<Float>): QinblyCollagePlan {
+    val unit = 1000f; val g = COLLAGE_GAP
+    val cells = ArrayList<RectF>()
+    var idx = 0; var y = 0f
+    rows.forEach { n ->
+        val rs = (0 until n).map { (ratios.getOrNull(idx + it) ?: 0.75f).coerceIn(0.2f, 5f) }
+        val rowH = (unit - g * n) / rs.sum()
+        var x = g / 2f
+        rs.forEach { r -> val cw = r * rowH; cells.add(RectF(x, y + g / 2f, x + cw, y + g / 2f + rowH)); x += cw + g }
+        y += rowH + g; idx += n
+    }
+    return QinblyCollagePlan(unit, y, cells)
+}
+
+/** Quanto a foto pode andar para cada lado dentro do quadro (fração do tamanho do quadro) com o [zoom] aplicado; a foto preenche o quadro. */
+internal fun qinblyCollageMaxPan(imageRatio: Float, cellW: Float, cellH: Float, zoom: Float): Pair<Float, Float> {
+    if (cellW <= 0f || cellH <= 0f || imageRatio <= 0f) return 0f to 0f
+    val coverW = if (imageRatio > cellW / cellH) cellH * imageRatio else cellW
+    val coverH = if (imageRatio > cellW / cellH) cellH else cellW / imageRatio
+    return max(0f, (coverW * zoom - cellW) / 2f) / cellW to max(0f, (coverH * zoom - cellH) / 2f) / cellH
+}
+
+/** Zoom e posição de uma foto dentro do quadro da colagem (posição como fração do quadro). */
+internal data class QinblyCollageShot(val zoom: Float = 1f, val panX: Float = 0f, val panY: Float = 0f)
+
+/** Formato (largura/altura) da foto já na posição certa (considera a rotação do EXIF), sem carregar a foto inteira. */
+private fun qinblyImageRatio(context: Context, uri: Uri): Float = try {
+    val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, b) }
+    var r = if (b.outHeight > 0) b.outWidth.toFloat() / b.outHeight else 0.75f
+    val o = try { context.contentResolver.openInputStream(uri)?.use { android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1) } ?: 1 } catch (_: Exception) { 1 }
+    if (o in 5..8) r = 1f / r
+    r
+} catch (_: Exception) { 0.75f }
+
+/** Desenha a colagem [rows] com [photos] nos formatos [ratios] e entrega o arquivo em [onDone] (thread principal; null se der erro). */
+internal fun qinblyBuildCollageLayout(context: Context, rows: List<Int>, photos: List<Uri>, ratios: List<Float>, shots: List<QinblyCollageShot>, onDone: (Uri?) -> Unit) {
     val main = Handler(Looper.getMainLooper())
     Thread {
         var result: Uri? = null
         try {
-            val w = 1080
-            val h = 1920
-            val gap = 8f
-            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val plan = qinblyCollagePlan(rows, ratios)
+            val s = min(1.08f, 2400f / plan.h)
+            val out = Bitmap.createBitmap((plan.w * s).toInt().coerceAtLeast(2), (plan.h * s).toInt().coerceAtLeast(2), Bitmap.Config.ARGB_8888)
             val canvas = Canvas(out)
             canvas.drawColor(Color.WHITE)
-            val cols = if (photos.size >= 4) 2 else 1
-            val rows = if (photos.size >= 4) 2 else photos.size.coerceAtLeast(1)
-            val cellW = (w - gap * (cols - 1)) / cols
-            val cellH = (h - gap * (rows - 1)) / rows
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            photos.take(cols * rows).forEachIndexed { index, uri ->
-                val bmp = fxLoadUpright(context, uri)
-                val col = index % cols
-                val row = index / cols
-                val left = col * (cellW + gap)
-                val top = row * (cellH + gap)
-                // Foto inteira no quadro (nada cortado), com fundo preto onde sobrar.
-                val scale = min(cellW / bmp.width, cellH / bmp.height)
+            plan.cells.forEachIndexed { i, c ->
+                val bmp = fxLoadUpright(context, photos[i.coerceAtMost(photos.lastIndex)])
+                val shot = shots.getOrNull(i) ?: QinblyCollageShot()
+                val dst = RectF(c.left * s, c.top * s, c.right * s, c.bottom * s)
+                val z = shot.zoom.coerceIn(1f, 6f)
+                // A foto preenche o quadro (que já tem o formato dela); o zoom aproxima e a posição vem do arrastar.
+                val scale = max(dst.width() / bmp.width, dst.height() / bmp.height) * z
+                val lim = qinblyCollageMaxPan(bmp.width.toFloat() / bmp.height, dst.width(), dst.height(), z)
+                val cx = dst.centerX() + shot.panX.coerceIn(-lim.first, lim.first) * dst.width()
+                val cy = dst.centerY() + shot.panY.coerceIn(-lim.second, lim.second) * dst.height()
                 val dw = bmp.width * scale; val dh = bmp.height * scale
-                val cx = left + cellW / 2f; val cy = top + cellH / 2f
                 canvas.save()
-                canvas.clipRect(RectF(left, top, left + cellW, top + cellH))
-                canvas.drawRect(RectF(left, top, left + cellW, top + cellH), Paint().apply { color = Color.BLACK })
+                canvas.clipRect(dst)
                 canvas.drawBitmap(bmp, null, RectF(cx - dw / 2f, cy - dh / 2f, cx + dw / 2f, cy + dh / 2f), paint)
                 canvas.restore()
                 bmp.recycle()
@@ -107,85 +151,13 @@ internal fun qinblyBuildCollage(context: Context, photos: List<Uri>, onDone: (Ur
     }.start()
 }
 
-
-private fun collageGrid(cols: Int, rows: Int): List<RectF> =
-    (0 until cols * rows).map { RectF((it % cols).toFloat() / cols, (it / cols).toFloat() / rows, (it % cols + 1f) / cols, (it / cols + 1f) / rows) }
-
-/** Linha de [n] quadros lado a lado ocupando a faixa vertical [top, bottom]. */
-private fun collageRow(n: Int, top: Float, bottom: Float): List<RectF> = (0 until n).map { RectF(it.toFloat() / n, top, (it + 1f) / n, bottom) }
-
-/**
- * Modelos de colagem (quadros em frações da tela), de 2 a 6 fotos. O editor mostra só os modelos que têm
- * a mesma quantidade de quadros que de fotos escolhidas. O índice 3 (2x2) é o modelo padrão.
- */
-internal val QINBLY_COLLAGE_LAYOUTS: List<List<RectF>> = listOf(
-    collageGrid(2, 1),                                                                  // 0: 2 lado a lado
-    collageGrid(1, 2),                                                                  // 1: 2 empilhadas
-    listOf(RectF(0f, 0f, .5f, 1f), RectF(.5f, 0f, 1f, .5f), RectF(.5f, .5f, 1f, 1f)),   // 2: 1 grande + 2
-    collageGrid(2, 2),                                                                  // 3: 4 (2x2)
-    collageGrid(3, 1),                                                                  // 4: 3 em colunas
-    collageGrid(1, 3),                                                                  // 5: 3 em linhas
-    listOf(RectF(0f, 0f, 1f, .5f)) + collageRow(3, .5f, 1f),                            // 6: 1 grande em cima + 3
-    collageRow(2, 0f, .5f) + collageRow(3, .5f, 1f),                                    // 7: 2 em cima + 3 embaixo
-    collageRow(3, 0f, .5f) + collageRow(2, .5f, 1f),                                    // 8: 3 em cima + 2 embaixo
-    collageGrid(2, 3),                                                                  // 9: 6 (2 colunas)
-    collageGrid(3, 2)                                                                   // 10: 6 (3 colunas)
-)
-
-/** Fresta branca entre os quadros da colagem, em pixels da imagem final (1080 de largura). Fina de propósito. */
-internal const val QINBLY_COLLAGE_GAP = 4f
-
-/** Quanto a foto pode andar para cada lado dentro do quadro (fração do tamanho do quadro), com a foto inteira no quadro e [zoom] aplicado. */
-internal fun qinblyCollageMaxPan(imageRatio: Float, cellW: Float, cellH: Float, zoom: Float): Pair<Float, Float> {
-    if (cellW <= 0f || cellH <= 0f || imageRatio <= 0f) return 0f to 0f
-    // Base = foto INTEIRA dentro do quadro (nada cortado); o zoom aproxima a partir daí.
-    val fitW = if (imageRatio > cellW / cellH) cellW else cellH * imageRatio
-    val fitH = if (imageRatio > cellW / cellH) cellW / imageRatio else cellH
-    return max(0f, (fitW * zoom - cellW) / 2f) / cellW to max(0f, (fitH * zoom - cellH) / 2f) / cellH
-}
-
-/** Zoom e posição de uma foto dentro do quadro da colagem (posição como fração do quadro). */
-internal data class QinblyCollageShot(val zoom: Float = 1f, val panX: Float = 0f, val panY: Float = 0f)
-
-/** Monta a colagem do editor no modelo [layout] com uma foto por quadro (com o zoom e a posição de cada uma), em 1080x1920. */
-internal fun qinblyBuildCollageLayout(context: Context, layout: Int, photos: List<Uri>, shots: List<QinblyCollageShot>, onDone: (Uri?) -> Unit) {
-    val main = Handler(Looper.getMainLooper())
+/** Colagem da câmera: 2 fotos (uma em cima da outra) ou 4 fotos (grade 2x2), nos formatos das próprias fotos, sem cortar. */
+internal fun qinblyBuildCollage(context: Context, photos: List<Uri>, onDone: (Uri?) -> Unit) {
+    val rows = if (photos.size >= 4) listOf(2, 2) else if (photos.size == 3) listOf(1, 2) else listOf(1, 1)
+    val used = photos.take(rows.sum())
     Thread {
-        var result: Uri? = null
-        try {
-            val w = 1080
-            val h = 1920
-            val gap = QINBLY_COLLAGE_GAP
-            val cells = QINBLY_COLLAGE_LAYOUTS[layout.coerceIn(0, QINBLY_COLLAGE_LAYOUTS.lastIndex)]
-            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(out)
-            canvas.drawColor(Color.WHITE)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            val bg = Paint().apply { color = Color.BLACK }
-            cells.forEachIndexed { i, c ->
-                val bmp = fxLoadUpright(context, photos[i.coerceAtMost(photos.lastIndex)])
-                val shot = shots.getOrNull(i) ?: QinblyCollageShot()
-                val dst = RectF(c.left * w + gap / 2, c.top * h + gap / 2, c.right * w - gap / 2, c.bottom * h - gap / 2)
-                val z = shot.zoom.coerceIn(1f, 6f)
-                // Foto inteira dentro do quadro (sem cortar); o zoom aproxima e a posição vem do arrastar.
-                val scale = min(dst.width() / bmp.width, dst.height() / bmp.height) * z
-                val lim = qinblyCollageMaxPan(bmp.width.toFloat() / bmp.height, dst.width(), dst.height(), z)
-                val cx = dst.centerX() + shot.panX.coerceIn(-lim.first, lim.first) * dst.width()
-                val cy = dst.centerY() + shot.panY.coerceIn(-lim.second, lim.second) * dst.height()
-                val dw = bmp.width * scale; val dh = bmp.height * scale
-                canvas.save()
-                canvas.clipRect(dst)
-                canvas.drawRect(dst, bg)
-                canvas.drawBitmap(bmp, null, RectF(cx - dw / 2f, cy - dh / 2f, cx + dw / 2f, cy + dh / 2f), paint)
-                canvas.restore()
-                bmp.recycle()
-            }
-            val file = File(context.cacheDir, "qinbly-collage-${System.currentTimeMillis()}.jpg")
-            FileOutputStream(file).use { out.compress(Bitmap.CompressFormat.JPEG, 93, it) }
-            out.recycle()
-            result = Uri.fromFile(file)
-        } catch (_: Throwable) { }
-        main.post { onDone(result) }
+        val ratios = used.map { qinblyImageRatio(context, it) }
+        qinblyBuildCollageLayout(context, rows, used, ratios, emptyList(), onDone)
     }.start()
 }
 
@@ -200,7 +172,7 @@ private fun QinblyCollageCell(
     val shotChange by rememberUpdatedState(onShot)
     val tapNow by rememberUpdatedState(onTap)
     Box(
-        modifier.clipToBounds().background(androidx.compose.ui.graphics.Color.Black)
+        modifier.clipToBounds()
             .pointerInput(Unit) { detectTapGestures { tapNow() } }
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, gz, _ ->
@@ -214,7 +186,7 @@ private fun QinblyCollageCell(
             }
     ) {
         AsyncImage(
-            model = uri, contentDescription = null, contentScale = ContentScale.Fit,
+            model = uri, contentDescription = null, contentScale = ContentScale.Crop,
             onSuccess = { st -> val sz = st.painter.intrinsicSize; if (sz.width > 0f && sz.height > 0f) onRatio(sz.width / sz.height) },
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 val lim = qinblyCollageMaxPan(ratio, size.width, size.height, shot.zoom)
@@ -235,8 +207,9 @@ private fun QinblyCollageCell(
 }
 
 /**
- * Colagem no editor (esboço aprovado): escolhe o modelo, cada foto é livre dentro do quadro (arrastar e dar zoom),
- * "trocar foto" escolhe outra, e Pronto monta a colagem.
+ * Colagem no editor (esboço aprovado): só aparecem os modelos com a quantidade de fotos escolhidas (2 a 6); os quadros
+ * ganham o formato de cada foto (nada cortado, sem fundo sobrando); cada foto é livre (arrastar e dar zoom);
+ * "trocar foto" escolhe outra e Pronto monta a colagem.
  */
 @Composable
 internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(current), onDone: (Uri) -> Unit, onDismiss: () -> Unit) {
@@ -244,8 +217,8 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
     val ux = LocalConfiguration.current.screenWidthDp / 390f
     // Os quadros começam com as fotos que a pessoa já escolheu (no máximo 6).
     val seeds = remember { chosen.distinct().take(6).ifEmpty { listOf(current) } }
-    // Com 2 ou mais fotos escolhidas, só aparecem os modelos com essa quantidade de quadros. Com 1, todos, e os quadros que sobram ganham outras fotos da galeria.
-    val visible = remember { if (seeds.size >= 2) QINBLY_COLLAGE_LAYOUTS.indices.filter { QINBLY_COLLAGE_LAYOUTS[it].size == seeds.size } else QINBLY_COLLAGE_LAYOUTS.indices.toList() }
+    // Com 2 ou mais fotos escolhidas, só aparecem os modelos com essa quantidade de fotos. Com 1, todos, e as que faltam vêm da galeria.
+    val visible = remember { if (seeds.size >= 2) QINBLY_COLLAGE_ROWS.indices.filter { QINBLY_COLLAGE_ROWS[it].sum() == seeds.size } else QINBLY_COLLAGE_ROWS.indices.toList() }
     var layout by remember { mutableStateOf(if (seeds.size >= 2) visible.first() else 3) }
     val photos = remember { mutableStateListOf<Uri>().apply { repeat(9) { add(seeds[it % seeds.size]) } } }
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -264,24 +237,26 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
         if (uri != null && target in photos.indices) { photos[target] = uri; shots[target] = QinblyCollageShot(); selected = target }
         target = -1
     }
+    val rows = QINBLY_COLLAGE_ROWS[layout]
+    val count = rows.sum()
+    val plan = qinblyCollagePlan(rows, ratios.take(count))
     QinblyDialog(onDismissRequest = { if (!busy) onDismiss() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0B0B0D)).statusBarsPadding().padding(bottom = qinblyNavBarPadding(56.dp))) {
             Row(Modifier.fillMaxWidth().padding((12f * ux).dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable { if (!busy) onDismiss() }, contentAlignment = Alignment.Center) { QinblyCloseIcon(androidx.compose.ui.graphics.Color.White, 22.dp) }
             }
-            // Quadros: proporção de tela cheia 9:16, fresta branca fininha entre as fotos.
+            // A colagem toma o formato das fotos: cada quadro tem o formato da foto que está nele.
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = (12f * ux).dp), contentAlignment = Alignment.Center) {
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    val boxW = minOf(maxWidth, maxHeight * 9f / 16f)
-                    val boxH = boxW * 16f / 9f
-                    val gapDp = boxW * (QINBLY_COLLAGE_GAP / 1080f)
-                    Box(Modifier.size(boxW, boxH).background(androidx.compose.ui.graphics.Color.White)) {
-                        QINBLY_COLLAGE_LAYOUTS[layout].forEachIndexed { i, c ->
+                    val boxW = minOf(maxWidth, maxHeight * (plan.w / plan.h))
+                    val k = boxW / plan.w
+                    Box(Modifier.size(boxW, boxW * (plan.h / plan.w)).background(androidx.compose.ui.graphics.Color.White)) {
+                        plan.cells.forEachIndexed { i, c ->
                             QinblyCollageCell(
                                 uri = photos[i], ratio = ratios[i], shot = shots[i], selected = i == selected, ux = ux,
                                 onTap = { selected = i }, onShot = { shots[i] = it }, onRatio = { r -> if (kotlin.math.abs(ratios[i] - r) > 0.001f) ratios[i] = r },
                                 onReplace = { target = i; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                                modifier = Modifier.offset(boxW * c.left + gapDp / 2, boxH * c.top + gapDp / 2).size(boxW * (c.right - c.left) - gapDp, boxH * (c.bottom - c.top) - gapDp)
+                                modifier = Modifier.offset(k * c.left, k * c.top).size(k * c.width(), k * c.height())
                             )
                         }
                     }
@@ -292,22 +267,24 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
                 horizontalArrangement = Arrangement.Center
             ) {
                 visible.forEachIndexed { pos, i ->
-                    val cells = QINBLY_COLLAGE_LAYOUTS[i]
+                    val tileRows = QINBLY_COLLAGE_ROWS[i]
                     val on = i == layout
                     if (pos > 0) Spacer(Modifier.width((8f * ux).dp))
                     Box(
                         Modifier.size(width = (40f * ux).dp, height = (34f * ux).dp).clip(RoundedCornerShape((6f * ux).dp))
-                            .background(if (on) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color(0xFF2A2A30)).clickable { layout = i; if (selected >= cells.size) selected = 0 },
+                            .background(if (on) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color(0xFF2A2A30)).clickable { layout = i; if (selected >= tileRows.sum()) selected = 0 },
                         contentAlignment = Alignment.Center
                     ) {
                         ComposeCanvas(Modifier.size((18f * ux).dp)) {
                             val ink = if (on) androidx.compose.ui.graphics.Color(0xFF171719) else androidx.compose.ui.graphics.Color.White
-                            cells.forEach { c ->
-                                drawRoundRect(
-                                    ink, androidx.compose.ui.geometry.Offset(size.width * c.left + 1.5f, size.height * c.top + 1.5f),
-                                    androidx.compose.ui.geometry.Size(size.width * (c.right - c.left) - 3f, size.height * (c.bottom - c.top) - 3f),
-                                    androidx.compose.ui.geometry.CornerRadius(2f, 2f)
-                                )
+                            tileRows.forEachIndexed { ri, n ->
+                                for (ci in 0 until n) {
+                                    drawRoundRect(
+                                        ink, androidx.compose.ui.geometry.Offset(size.width * ci / n + 1.5f, size.height * ri / tileRows.size + 1.5f),
+                                        androidx.compose.ui.geometry.Size(size.width / n - 3f, size.height / tileRows.size - 3f),
+                                        androidx.compose.ui.geometry.CornerRadius(2f, 2f)
+                                    )
+                                }
                             }
                         }
                     }
@@ -321,8 +298,7 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
                     Modifier.height((44f * ux).dp).clip(RoundedCornerShape((22f * ux).dp)).background(QinblyBrand.Action)
                         .clickable(enabled = !busy) {
                             busy = true
-                            val n = QINBLY_COLLAGE_LAYOUTS[layout].size
-                            qinblyBuildCollageLayout(context, layout, photos.take(n), shots.take(n).toList()) { made -> busy = false; if (made != null) onDone(made) else onDismiss() }
+                            qinblyBuildCollageLayout(context, rows, photos.take(count), ratios.take(count).toList(), shots.take(count).toList()) { made -> busy = false; if (made != null) onDone(made) else onDismiss() }
                         }.padding(horizontal = (24f * ux).dp),
                     contentAlignment = Alignment.Center
                 ) { Text(if (busy) "Montando…" else "Pronto", color = androidx.compose.ui.graphics.Color.White, fontSize = (15f * ux).sp, fontWeight = FontWeight.Medium) }

@@ -142,6 +142,7 @@ internal fun QinblyCreateHub(
         }
     }
     val gridState = rememberLazyGridState()
+    var previewRatio by remember { mutableStateOf(1.04f) }
     // Voltando do editor tocando numa miniatura: abre a galeria já na foto tocada (escolhida e à vista).
     LaunchedEffect(items) {
         val want = QinblyHubReturn.focus ?: return@LaunchedEffect
@@ -204,8 +205,9 @@ internal fun QinblyCreateHub(
                     // Prévia grande
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         val previewItem = selected.lastOrNull() ?: shown.firstOrNull()
-                        Box(Modifier.fillMaxWidth().padding(horizontal = 9.dp).aspectRatio(1.04f).clip(RoundedCornerShape(16.dp)).background(QiblyTheme.soft)) {
-                            if (previewItem != null) QinblyPanZoomPreview(previewItem.uri, previewItem.video)
+                        // A prévia toma o formato da foto (sem cortar e sem sobrar fundo); só passa dos limites em fotos muito compridas.
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 9.dp).aspectRatio(previewRatio.coerceIn(0.75f, 1.91f)).clip(RoundedCornerShape(16.dp)).background(QiblyTheme.soft)) {
+                            if (previewItem != null) QinblyPanZoomPreview(previewItem.uri, previewItem.video) { previewRatio = it }
                             if (previewItem?.video == true) Box(Modifier.align(Alignment.Center).size(58.dp).clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
                             }
@@ -401,7 +403,7 @@ internal fun QinblyCreateHub(
 
 /** Prévia grande: mesmo tamanho da moldura, mas livre pra arrastar e dar zoom (pinça). */
 @Composable
-private fun QinblyPanZoomPreview(uri: Uri, video: Boolean) {
+private fun QinblyPanZoomPreview(uri: Uri, video: Boolean, onRatio: (Float) -> Unit = {}) {
     val context = LocalContext.current
     val bmp by produceState<android.graphics.Bitmap?>(null, uri) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -413,6 +415,7 @@ private fun QinblyPanZoomPreview(uri: Uri, video: Boolean) {
         }
     }
     val b = bmp
+    androidx.compose.runtime.LaunchedEffect(b) { if (b != null && b.height > 0) onRatio(b.width.toFloat() / b.height) }
     if (b == null) {
         MediaThumb(uri, video, Modifier.fillMaxSize(), size = 1000)
         return
