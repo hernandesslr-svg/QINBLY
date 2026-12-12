@@ -14358,12 +14358,15 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     // Seletor do Android: não depende de permissão de acesso a toda a biblioteca.
     val multiPhotoPicker = rememberQinblyMultiPhotoLauncher(10, onCamera = { onSwitchMode("camera") }, locked = { if (addMorePhotos) (if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)) else emptyList() }) { uris ->
         if (addMorePhotos) {
-            // "+" do editor: junta as novas fotos às que já estão (a primeira, que está sendo editada, continua primeira).
+            // "+" do editor: a lista escolhida substitui a atual; se a primeira mudou, o editor passa a editar a nova primeira.
             addMorePhotos = false
             if (uris.isNotEmpty()) {
-                val base = if (gallerySelection.isEmpty()) listOfNotNull(sourceUri ?: selectedUri) else gallerySelection.toList()
+                // A lista que voltou já é a final (a pessoa pode tirar, trocar e reordenar, inclusive a primeira).
+                val oldFirst = sourceUri ?: selectedUri
                 gallerySelection.clear()
-                gallerySelection.addAll((base + uris.filter { it !in base }).take(10))
+                gallerySelection.addAll(uris.distinct().take(10))
+                val newFirst = gallerySelection.firstOrNull()
+                if (newFirst != null && newFirst != oldFirst) { sourceUri = newFirst; selectedUri = newFirst }
             }
             return@rememberQinblyMultiPhotoLauncher
         }

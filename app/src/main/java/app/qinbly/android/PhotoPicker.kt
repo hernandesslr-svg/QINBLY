@@ -144,7 +144,7 @@ private fun QinblyPhotoPickerDialog(
                 ) {
                     Box(Modifier.padding(top = 8.dp).width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x66FFFFFF)))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val hasNew = selected.size > locked.size
+                        val hasNew = selected.isNotEmpty() && selected.toList() != locked
                         Text(if (multi && selected.isNotEmpty()) "${selected.size} selecionada(s)" else "Escolher foto", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp,
                             modifier = Modifier.weight(1f))
                         if (multi) Text("Pronto", color = if (!hasNew) Color(0x66FFFFFF) else Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp,
@@ -168,7 +168,6 @@ private fun QinblyPhotoPickerDialog(
                         val idx = selected.indexOf(g.uri)
                         Box(Modifier.aspectRatio(1f).clickable {
                             if (!multi) onDone(listOf(g.uri))
-                            else if (g.uri in locked) { }
                             else if (idx >= 0) selected.remove(g.uri) else if (selected.size < max) selected.add(g.uri)
                         }) {
                             MediaThumb(g.uri, false, Modifier.fillMaxSize())

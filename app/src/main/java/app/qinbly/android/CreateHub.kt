@@ -427,6 +427,12 @@ private fun QinblyPanZoomPreview(uri: Uri, video: Boolean) {
         val k = maxOf(box.width.toFloat() / b.width, box.height.toFloat() / b.height)
         return b.width * k to b.height * k
     }
+    // Zoom mínimo: a foto inteira à mostra (sem cortar), com faixas pretas se a proporção for outra.
+    fun minScale(): Float {
+        if (box.width == 0 || box.height == 0) return 1f
+        val kx = box.width.toFloat() / b.width; val ky = box.height.toFloat() / b.height
+        return (minOf(kx, ky) / maxOf(kx, ky)).coerceIn(0.2f, 1f)
+    }
     fun limitX(sc: Float) = maxOf(0f, (coverSize().first * sc - box.width) / 2f)
     fun limitY(sc: Float) = maxOf(0f, (coverSize().second * sc - box.height) / 2f)
     Image(
@@ -441,7 +447,7 @@ private fun QinblyPanZoomPreview(uri: Uri, video: Boolean) {
                         val event = awaitPointerEvent()
                         val zoom = event.calculateZoom()
                         val pan = event.calculatePan()
-                        val newScale = (scale * zoom).coerceIn(1f, 6f)
+                        val newScale = (scale * zoom).coerceIn(minScale(), 6f)
                         val mx = limitX(newScale)
                         val my = limitY(newScale)
                         val movable = event.changes.size > 1 || mx > 0f || my > 0f
