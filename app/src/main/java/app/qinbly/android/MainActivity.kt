@@ -15828,29 +15828,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     if (cropOpen && selectedType == "foto" && selectedUri != null) {
  QinblySplit {
         val cropUri = selectedUri!!
-        fun cropTransform(rotate: Boolean, counter: Boolean, mirror: Boolean, vertical: Boolean = false) {
-            if (editorBusy) return
-            editorBusy = true
-            Thread {
-                try {
-                    val copy = qinblyTransformCopy(context, cropUri, rotate, mirror, counter, vertical)
-                    android.os.Handler(android.os.Looper.getMainLooper()).post {
-                        selectedUri = copy
-                        if (rotate) editorImageRatio = 1f / editorImageRatio
-                        cropZoom = 1f; cropPanX = 0f; cropPanY = 0f
-                        editorBusy = false
-                    }
-                } catch (e: Exception) {
-                    android.os.Handler(android.os.Looper.getMainLooper()).post { editorBusy = false; onNotice("Não foi possível alterar a foto.") }
-                }
-            }.start()
-        }
         QinblyCropScreen(
             uri = cropUri, imageRatio = editorImageRatio, initialRatio = cropRatio, initialZoom = cropZoom, initialPanX = cropPanX, initialPanY = cropPanY, busy = editorBusy,
-            onRotateLeft = { cropTransform(true, true, false) },
-            onRotateRight = { cropTransform(true, false, false) },
-            onMirror = { cropTransform(false, false, true) },
-            onFlipVertical = { cropTransform(false, false, false, true) },
             onCancel = { cropOpen = false },
             onSave = { r, z, px, py -> editorRatio = r; editorZoom = z; editorPanX = px; editorPanY = py; cropRatio = r; cropZoom = z; cropPanX = px; cropPanY = py; cropOpen = false }
         )
@@ -16258,15 +16237,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         else if (editorTextSelected) editorTextScale = (editorTextScale * gz).coerceIn(0.4f, 4f)
                     },
                     onChange = { z, x, y -> editorZoom = z; editorPanX = x; editorPanY = y }
-                ) else Modifier))) {
-                // Moldura de recorte por cima da foto inteira (esboço aprovado): puxa pelas laterais e cantos; o zoom de pinça é da foto.
-                if (bottomTools && selectedType == "foto" && editorTool != "Ajustar" && editorTool != "Desenho" && editorFrame.w > 0f)
-                    QinblyEditorCropOverlay(
-                        frame = editorFrame, ux = ux, imageRatio = editorImageRatio, frameRatio = qinblyRatioValue(editorRatio, editorImageRatio),
-                        zoom = editorZoom, panX = editorPanX, panY = editorPanY,
-                        onChange = { z, x, y -> editorZoom = z; editorPanX = x; editorPanY = y }
-                    )
-            }
+                ) else Modifier)))
             if (fxStatus.isNotBlank()) {
                 Row(
                     Modifier.align(Alignment.TopCenter).padding(top = 80.dp, start = 24.dp, end = 24.dp).zIndex(30f)
