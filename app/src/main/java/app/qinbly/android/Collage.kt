@@ -219,7 +219,15 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
     val seeds = remember { chosen.distinct().take(6).ifEmpty { listOf(current) } }
     // Com 2 ou mais fotos escolhidas, só aparecem os modelos com essa quantidade de fotos. Com 1, todos, e as que faltam vêm da galeria.
     val visible = remember { if (seeds.size >= 2) QINBLY_COLLAGE_ROWS.indices.filter { QINBLY_COLLAGE_ROWS[it].sum() == seeds.size } else QINBLY_COLLAGE_ROWS.indices.toList() }
-    var layout by remember { mutableStateOf(if (seeds.size >= 2) visible.first() else 3) }
+    // Abre no modelo mais "em pé" (o que mais ocupa a tela do editor): fotos de retrato lado a lado dão uma faixa larga e pequena.
+    var layout by remember {
+        mutableStateOf(
+            if (seeds.size >= 2) visible.minByOrNull { i ->
+                val pl = qinblyCollagePlan(QINBLY_COLLAGE_ROWS[i], List(6) { 0.75f })
+                kotlin.math.abs(kotlin.math.ln(pl.w / pl.h / 0.7f))
+            } ?: visible.first() else 3
+        )
+    }
     val photos = remember { mutableStateListOf<Uri>().apply { repeat(9) { add(seeds[it % seeds.size]) } } }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         if (seeds.size >= 2 || !hasGalleryPermission(context)) return@LaunchedEffect
