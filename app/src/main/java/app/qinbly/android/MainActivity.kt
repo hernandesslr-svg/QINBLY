@@ -14253,6 +14253,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     val gallerySelection = remember { mutableStateListOf<Uri>() }
     var addMorePhotos by remember { mutableStateOf(false) }
     var openedFromHub by remember { mutableStateOf(false) }
+    // Depois da colagem: a colagem é a foto grande e as miniaturas mostram as fotos usadas nela (a publicação leva só a colagem).
+    var collageSources by remember { mutableStateOf(false) }
     var photoVideoOpen by remember { mutableStateOf(false) }
     var photoVideoBusy by remember { mutableStateOf(false) }
     var photoVideoPending by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -14446,6 +14448,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         val u = QinblyComposeSeed.pickedUri ?: return
         QinblyComposeSeed.pickedUri = null
         openedFromHub = QinblyHubReturn.next; QinblyHubReturn.next = false
+        collageSources = false
         sourceUri = u; selectedUri = u
         selectedType = if (QinblyComposeSeed.pickedVideo) "vídeo" else "foto"
         if (QinblyComposeSeed.pickedMore.isNotEmpty()) {
@@ -14515,7 +14518,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
         QinblyComposeSeed.origin = ""
         if (openedFromHub && onBackToCreate != null) {
             // Veio da tela "Criar": voltar leva de volta pra ela (com a galeria de sempre), sem fechar tudo.
-            openedFromHub = false
+            openedFromHub = false; collageSources = false
             publishSettings = false
             showComposer = false
             editorTool = "Filtros"
@@ -14576,9 +14579,13 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     if (collageOpen) {
         val collageBase = selectedUri
         if (collageBase != null) QinblyCollagePicker(
-            current = collageBase,
-            chosen = listOf(collageBase) + gallerySelection.drop(1),
-            onDone = { made -> collageOpen = false; sourceUri = made; selectedUri = made; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f },
+            current = if (collageSources) gallerySelection.firstOrNull() ?: collageBase else collageBase,
+            chosen = if (collageSources) gallerySelection.toList() else listOf(collageBase) + gallerySelection.drop(1),
+            onDone = { made, used ->
+                collageOpen = false; sourceUri = made; selectedUri = made; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
+                // A colagem fica em cima e as fotos usadas nela ficam marcadas embaixo.
+                gallerySelection.clear(); gallerySelection.addAll(used); collageSources = true
+            },
             onDismiss = { collageOpen = false }
         )
     }
@@ -15896,7 +15903,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                                     }
                                                 }
                                                 else QinblyApi.createStoryFromFile(token, fileId, mime.startsWith("video/"), qinblyAttachMusic((if (QinblyComposeSeed.origin.isNotBlank()) QinblyComposeSeed.origin + "\n" else "") + (if (QinblyComposeSeed.collabNew) qinblyCollabCaption(caption) else caption), musicToSend))
-                                            } else if (selectedType == "foto" && gallerySelection.size > 1) {
+                                            } else if (selectedType == "foto" && gallerySelection.size > 1 && !collageSources) {
                                                 val uploadedIds = mutableListOf(fileId)
                                                 for ((index, extraUri) in gallerySelection.drop(1).withIndex()) {
                                                     val extraMime = context.contentResolver.getType(extraUri)?.takeIf { it.startsWith("image/") } ?: "image/jpeg"
@@ -15972,7 +15979,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                             } else if (!selectedMediaReady) {
                                 publishError = "Não foi possível ler a mídia da galeria. Selecione o arquivo novamente."
                                 onNotice(publishError)
-                            } else if (selectedType == "foto" && gallerySelection.size <= 1 && selectedUri != null) {
+                            } else if (selectedType == "foto" && (gallerySelection.size <= 1 || collageSources) && selectedUri != null) {
                                 publishError = ""
                                 if (!editorBusy) {
                                     editorBusy = true
@@ -16651,7 +16658,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                     Box(Modifier.size(tw, th).clip(RoundedCornerShape(tr)).clickable(onClickLabel = "Trocar esta foto", enabled = !editorBusy) {
                                         // Tocar na miniatura abre a galeria para trocar só esta foto.
                                         replaceIndex = i; replacePicker.launch()
-                                    }.border(if (i == 0) (if (bottomTools) 1.dp else 2.5.dp) else 0.dp, Color.White, RoundedCornerShape(tr))) {
+                                    }.border(if (i == 0 && !collageSources) (if (bottomTools) 1.dp else 2.5.dp) else 0.dp, Color.White, RoundedCornerShape(tr))) {
                                         AsyncImage(model = if (i == 0) (bakedUri ?: u) else u, contentDescription = "Foto ${i + 1}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                     }
                                     // X para tirar esta foto da lista (a última que sobra não sai).

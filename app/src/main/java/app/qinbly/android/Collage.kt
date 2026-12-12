@@ -212,7 +212,7 @@ private fun QinblyCollageCell(
  * "trocar foto" escolhe outra e Pronto monta a colagem.
  */
 @Composable
-internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(current), onDone: (Uri) -> Unit, onDismiss: () -> Unit) {
+internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(current), onDone: (Uri, List<Uri>) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val ux = LocalConfiguration.current.screenWidthDp / 390f
     // Os quadros começam com as fotos que a pessoa já escolheu (no máximo 6).
@@ -298,7 +298,7 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
                     Modifier.height((44f * ux).dp).clip(RoundedCornerShape((22f * ux).dp)).background(QinblyBrand.Action)
                         .clickable(enabled = !busy) {
                             busy = true
-                            qinblyBuildCollageLayout(context, rows, photos.take(count), ratios.take(count).toList(), shots.take(count).toList()) { made -> busy = false; if (made != null) onDone(made) else onDismiss() }
+                            qinblyBuildCollageLayout(context, rows, photos.take(count), ratios.take(count).toList(), shots.take(count).toList()) { made -> busy = false; if (made != null) onDone(made, photos.take(count).distinct()) else onDismiss() }
                         }.padding(horizontal = (24f * ux).dp),
                     contentAlignment = Alignment.Center
                 ) { Text(if (busy) "Montando…" else "Pronto", color = androidx.compose.ui.graphics.Color.White, fontSize = (15f * ux).sp, fontWeight = FontWeight.Medium) }
