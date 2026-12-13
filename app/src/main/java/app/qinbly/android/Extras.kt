@@ -108,8 +108,9 @@ internal val LocalQinblyNavHandled = androidx.compose.runtime.compositionLocalOf
 
 /** Altura da barra de botões do celular, medida de três formas (insets do Compose, métricas da janela do app e medida do sistema). */
 @Composable
-internal fun qinblyNavBarPadding(floor: androidx.compose.ui.unit.Dp = 98.dp): androidx.compose.ui.unit.Dp {
-    if (LocalQinblyNavHandled.current) return 0.dp
+internal fun qinblyNavBarPadding(floor: androidx.compose.ui.unit.Dp = 98.dp, ignoreHandled: Boolean = false): androidx.compose.ui.unit.Dp {
+    // ignoreHandled: uma janela nova (Dialog) não herda o recuo da janela que a abriu.
+    if (!ignoreHandled && LocalQinblyNavHandled.current) return 0.dp
     val density = androidx.compose.ui.platform.LocalDensity.current
     val context = LocalContext.current
     val fromCompose = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
@@ -215,7 +216,7 @@ internal fun QinblyDialog(
     smallText: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val pad = if (lift && !properties.decorFitsSystemWindows) qinblyNavBarPadding() else 0.dp
+    val pad = if (lift && !properties.decorFitsSystemWindows) qinblyNavBarPadding(ignoreHandled = true) else 0.dp
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         QinblyClearFocusWhenKeyboardCloses()
         if (lift) androidx.compose.runtime.CompositionLocalProvider(LocalQinblyNavHandled provides true) {

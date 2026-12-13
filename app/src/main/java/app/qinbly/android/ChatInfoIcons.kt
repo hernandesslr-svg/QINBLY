@@ -29,7 +29,7 @@ internal fun QinblyInfoIcon(kind: String, tint: Color, size: Dp = 24.dp, strokeW
                     drawCircle(tint, radius = 8.4f, center = Offset(12f, 12f), style = Stroke(width = strokeWidth, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 3.4f))))
                     drawPath(parsed("M4.5 4.5l15 15"), tint, style = stroke)
                 }
-                "share" -> drawPath(parsed("M14 4.5l6 5.5-6 5.5v-3.2c-4.6-.4-7.5 1-9.5 4.2.4-5.2 3.6-8.6 9.5-9z"), tint, style = stroke)
+                "grid" -> drawPath(parsed("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"), tint, style = stroke)
             }
         }
     }
