@@ -5899,7 +5899,12 @@ private fun QinblyCommentsDialog(
                         val photoPager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { commentPhotos.size })
                         Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(panelHeight * 0.36f).clip(RoundedCornerShape(16.dp)).background(QiblyTheme.soft)) {
                             androidx.compose.foundation.pager.HorizontalPager(state = photoPager, modifier = Modifier.fillMaxSize()) { i ->
-                                AsyncImage(model = commentPhotos[i], contentDescription = "Foto da publicação", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                Box(Modifier.fillMaxSize()) {
+                                    // A foto inteira (sem cortar a cabeça); o que sobra dos lados é a própria foto desfocada.
+                                    AsyncImage(model = commentPhotos[i], contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(30.dp))
+                                    Box(Modifier.fillMaxSize().background(Color(0x66000000)))
+                                    AsyncImage(model = commentPhotos[i], contentDescription = "Foto da publicação", contentScale = androidx.compose.ui.layout.ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                                }
                             }
                         }
                     }
