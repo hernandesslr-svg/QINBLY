@@ -1147,7 +1147,9 @@ private fun QinblyCollapsibleText(
     fontSize: androidx.compose.ui.unit.TextUnit = 16.sp,
     collapsedLines: Int = Int.MAX_VALUE,
     moreColor: Color? = null,
-    lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified
+    lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
+    letterSpacing: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified
 ) {
     var expanded by remember(text) { mutableStateOf(false) }
     var overflowed by remember(text) { mutableStateOf(false) }
@@ -1201,7 +1203,7 @@ private fun QinblyCollapsibleText(
         modifier = modifier,
         maxLines = if (expanded) Int.MAX_VALUE else collapsedLines,
         overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
-        style = androidx.compose.ui.text.TextStyle(color = color, fontSize = fontSize, lineHeight = if (lineHeight != androidx.compose.ui.unit.TextUnit.Unspecified) lineHeight else fontSize * 1.35f),
+        style = androidx.compose.ui.text.TextStyle(color = color, fontSize = fontSize, lineHeight = if (lineHeight != androidx.compose.ui.unit.TextUnit.Unspecified) lineHeight else fontSize * 1.35f, fontFamily = fontFamily, letterSpacing = letterSpacing),
         onTextLayout = { layout ->
             if (!expanded && layout.hasVisualOverflow) {
                 overflowed = true
@@ -1225,6 +1227,12 @@ private fun QinblyCollapsibleText(
     )
 }
 
+
+/** Fonte dos textos das publicações (Poppins, licença OFL em licenses/Poppins-OFL.txt). */
+private val QinblyPoppins = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(R.font.poppins_regular, FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(R.font.poppins_medium, FontWeight.Medium)
+)
 
 /** Fundos coloridos da publicação de texto: 1..6 (0 = sem fundo). Mesma paleta no editor e no feed. */
 private val QinblyTextBgPairs = listOf(
@@ -6634,7 +6642,8 @@ private fun QinblyPostCard(
                     QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
                 } else {
                     // Publicação só de texto: aparece inteira, sem "mais".
-                    QinblyCollapsibleText(qinblySplitCaption(post.caption).first.ifBlank { post.caption }, RemoteAppearance.feedTextColor, fontSize = 16.sp,
+                    QinblyCollapsibleText(qinblySplitCaption(post.caption).first.ifBlank { post.caption }, RemoteAppearance.feedTextColor, fontSize = 15.sp,
+                        lineHeight = 23.sp, fontFamily = QinblyPoppins, letterSpacing = 0.1.sp,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp))
                 }
             }
