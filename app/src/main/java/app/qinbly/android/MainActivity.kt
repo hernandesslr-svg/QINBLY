@@ -2220,6 +2220,8 @@ private fun QinblyApp() {
     }
     var showCreateOptions by remember { mutableStateOf(false) }
     var createReturnTab by remember { mutableIntStateOf(0) }
+    // A câmera/texto/enquete foi aberta pela tela "Criar"? Então o voltar retorna para ela, e não fecha tudo.
+    var createFromHub by remember { mutableStateOf(false) }
     var createEntryMode by remember { mutableStateOf("camera") }
     var profileStat by remember { mutableStateOf("") }
     var profileStatUsers by remember { mutableStateOf<List<QinblyApi.UserSummary>>(emptyList()) }
@@ -2369,6 +2371,12 @@ private fun QinblyApp() {
     SideEffect {
         QinblyResume.stateProvider = { QinblyNavState(tab, showNotifications, showSettings, showEditProfile, publicProfileUsername, messageRecipient) }
     }
+    // Sair da câmera/criação: volta para a tela de onde a pessoa veio (a tela "Criar", se foi por ela).
+    val leaveCreate: () -> Unit = {
+        val back = if (createReturnTab == 2) 0 else createReturnTab
+        tab = back
+        if (createFromHub) { createFromHub = false; showCreateOptions = true }
+    }
     // Um só "voltar" para o app todo: o botão do celular e as setas das telas usam este mesmo caminho.
     // Tela inicial: o 1º voltar só avisa; o 2º, em até 2 segundos, fecha o aplicativo.
     var lastExitBackAt by remember { mutableStateOf(0L) }
@@ -2401,6 +2409,7 @@ private fun QinblyApp() {
                 QinblyResume.arrive(QinblyNavState(tab, showNotifications, showSettings, showEditProfile, "", messageRecipient))?.invoke()
             }
             tab == 1 && messageRecipient.isNotBlank() -> messageRecipient = ""
+            tab == 2 -> leaveCreate()
             tab != 0 -> {
                 // Abas de baixo: 1 toque leva ao início (Explorar); 2 toques rápidos fecham o app.
                 QinblyQuickExit.at = android.os.SystemClock.elapsedRealtime()
@@ -2482,7 +2491,7 @@ private fun QinblyApp() {
             if (QinblyStoryRequest.pending) {
                 QinblyStoryRequest.pending = false
                 QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false
-                showCreateOptions = false; createEntryMode = "camera"; tab = 2
+                showCreateOptions = false; createFromHub = false; createReturnTab = if (tab == 2) 0 else tab; createEntryMode = "camera"; tab = 2
             }
         }
         val videoChrome = QinblyVideoChrome.on && tab == 0 && !showSettings && !showEditProfile && !showEditProfilePhoto && !showNotifications && !showAuth && publicProfileUsername.isBlank()
@@ -2720,9 +2729,9 @@ private fun QinblyApp() {
                     )
                     }
                 } else androidx.compose.runtime.key(accountSessionVersion) { QinblyPullRefresh(enabled = tab != 0 && tab != 2) { when (tab) {
-                    0 -> FeedPage(scrollToTopRequest = navTopRequest, onlineUsers = onlineUsers, currentUsername = loggedInUser, photoRefreshKey = profilePhotoRefreshKey, nameFontStyle = nameFontStyle, onNotice = { notice = it }, onOpenProfile = { publicProfileUsername = it }, onAddStory = { QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 }, onSearch = { showSearchDialog = true }, onNotifications = { showNotifications = true }, onCreateWith = { mode, seed -> QinblyComposeSeed.text = seed; createEntryMode = mode; tab = 2 }, onOpenConversation = { u -> messageRecipient = u; tab = 1 }, onGoTab = { tab = it }, onSettings = { showSettings = true })
-                    1 -> MessagesPage(scrollToTopRequest = navTopRequest, recipientUsername = messageRecipient, onSearch = { searchFromNav = false; showSearchDialog = true }, onOpenConversation = { messageRecipient = it }, onConversationRead = { n -> unreadMessages = (unreadMessages - n).coerceAtLeast(0) }, onOpenProfile = { publicProfileUsername = it }, onNotice = { notice = it }, onAddStory = { QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 })
-                    2 -> PostPage(onNotice = { notice = it }, onCameraCancelled = { tab = 0 }, initialMode = createEntryMode, onSwitchMode = { createEntryMode = it }, onBackToCreate = { tab = createReturnTab; showCreateOptions = true })
+                    0 -> FeedPage(scrollToTopRequest = navTopRequest, onlineUsers = onlineUsers, currentUsername = loggedInUser, photoRefreshKey = profilePhotoRefreshKey, nameFontStyle = nameFontStyle, onNotice = { notice = it }, onOpenProfile = { publicProfileUsername = it }, onAddStory = { QinblyComposeSeed.story = true; createFromHub = false; createReturnTab = if (tab == 2) 0 else tab; createEntryMode = "camera"; tab = 2 }, onSearch = { showSearchDialog = true }, onNotifications = { showNotifications = true }, onCreateWith = { mode, seed -> QinblyComposeSeed.text = seed; createEntryMode = mode; tab = 2 }, onOpenConversation = { u -> messageRecipient = u; tab = 1 }, onGoTab = { tab = it }, onSettings = { showSettings = true })
+                    1 -> MessagesPage(scrollToTopRequest = navTopRequest, recipientUsername = messageRecipient, onSearch = { searchFromNav = false; showSearchDialog = true }, onOpenConversation = { messageRecipient = it }, onConversationRead = { n -> unreadMessages = (unreadMessages - n).coerceAtLeast(0) }, onOpenProfile = { publicProfileUsername = it }, onNotice = { notice = it }, onAddStory = { QinblyComposeSeed.story = true; createFromHub = false; createReturnTab = if (tab == 2) 0 else tab; createEntryMode = "camera"; tab = 2 })
+                    2 -> PostPage(onNotice = { notice = it }, onCameraCancelled = leaveCreate, initialMode = createEntryMode, onSwitchMode = { createEntryMode = it }, onBackToCreate = { tab = createReturnTab; showCreateOptions = true })
                     else -> if (showAuth) {
                         AuthPage(
                             onSuccess = { username ->
@@ -2853,9 +2862,9 @@ private fun QinblyApp() {
                 onClose = { showCreateOptions = false },
                 onPostMedia = { uris, video -> showCreateOptions = false; if (tab != 2) createReturnTab = tab; QinblyHubReturn.next = true; qinblySetPickedPost(uris, video); createEntryMode = "gallery"; tab = 2 },
                 onStoryMedia = { uri, video -> showCreateOptions = false; if (tab != 2) createReturnTab = tab; QinblyHubReturn.next = true; qinblySetPickedMedia(uri, video); QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 },
-                onCamera = { showCreateOptions = false; createEntryMode = "camera"; tab = 2 },
-                onText = { showCreateOptions = false; createEntryMode = "text"; tab = 2 },
-                onPoll = { showCreateOptions = false; createEntryMode = "poll"; tab = 2 },
+                onCamera = { showCreateOptions = false; if (tab != 2) createReturnTab = tab; createFromHub = true; createEntryMode = "camera"; tab = 2 },
+                onText = { showCreateOptions = false; if (tab != 2) createReturnTab = tab; createFromHub = true; createEntryMode = "text"; tab = 2 },
+                onPoll = { showCreateOptions = false; if (tab != 2) createReturnTab = tab; createFromHub = true; createEntryMode = "poll"; tab = 2 },
                 onNotice = { notice = it }
             )
         }
