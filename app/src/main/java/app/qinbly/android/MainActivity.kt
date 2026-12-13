@@ -1134,7 +1134,7 @@ private fun QinblyFeedCaption(caption: String, modifier: Modifier = Modifier) {
     if (legend.isBlank()) return
     Column(modifier) {
         // Legenda aparece inteira, sem "mais".
-        QinblyCollapsibleText(legend, RemoteAppearance.feedTextColor, fontSize = 15.5.sp, lineHeight = 21.sp)
+        QinblyCollapsibleText(legend, RemoteAppearance.feedTextColor, fontSize = 15.sp, lineHeight = 20.sp, fontFamily = QinblySans)
     }
 }
 
@@ -1228,10 +1228,10 @@ private fun QinblyCollapsibleText(
 }
 
 
-/** Fonte dos textos das publicações (Inter, licença OFL em licenses/Inter-OFL.txt). */
-private val QinblyInter = androidx.compose.ui.text.font.FontFamily(
-    androidx.compose.ui.text.font.Font(R.font.inter_regular, FontWeight.Normal),
-    androidx.compose.ui.text.font.Font(R.font.inter_medium, FontWeight.Medium)
+/** Fonte própria do app, Qinbly Sans (derivada da Hanken Grotesk, licença OFL em licenses/QinblySans-OFL.txt). Usada nos textos e legendas das publicações. */
+private val QinblySans = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(R.font.qinbly_sans_regular, FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(R.font.qinbly_sans_medium, FontWeight.Medium)
 )
 
 /** Fundos coloridos da publicação de texto: 1..6 (0 = sem fundo). Mesma paleta no editor e no feed. */
@@ -5754,7 +5754,7 @@ private fun QinblyVideoPager(
                 val legend = remember(post.id) { qinblySplitCaption(post.caption).first }
                 if (legend.isNotBlank()) {
                     Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                        QinblyCollapsibleText(legend, Color.White, fontSize = 14.sp, collapsedLines = 2, moreColor = Color.White.copy(alpha = 0.6f))
+                        QinblyCollapsibleText(legend, Color.White, fontSize = 14.sp, collapsedLines = 2, moreColor = Color.White.copy(alpha = 0.6f), fontFamily = QinblySans)
                     }
                 }
                 if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier.padding(top = 2.dp))
@@ -6710,7 +6710,7 @@ private fun QinblyPostCard(
                 } else {
                     // Publicação só de texto: aparece inteira, sem "mais".
                     QinblyCollapsibleText(qinblySplitCaption(post.caption).first.ifBlank { post.caption }, RemoteAppearance.feedTextColor, fontSize = 15.sp,
-                        lineHeight = 20.sp, fontFamily = QinblyInter,
+                        lineHeight = 20.sp, fontFamily = QinblySans,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp))
                 }
             }
@@ -16502,7 +16502,7 @@ private fun QinblyVideoInfoBlock(post: QinblyApi.PostSummary, prefs: android.con
         val legend = remember(post.id) { qinblySplitCaption(post.caption).first }
         if (legend.isNotBlank()) {
             Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                QinblyCollapsibleText(legend, Color.White, fontSize = 15.sp, collapsedLines = 1, moreColor = Color.White.copy(alpha = 0.7f))
+                QinblyCollapsibleText(legend, Color.White, fontSize = 15.sp, collapsedLines = 1, moreColor = Color.White.copy(alpha = 0.7f), fontFamily = QinblySans)
             }
         }
         if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPostMusicChip(post, Modifier.padding(top = 2.dp))
