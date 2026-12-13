@@ -3758,6 +3758,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                             rows[r].forEach { p ->
                                                 Box(Modifier.weight(1f).aspectRatio(3f / 4f).background(Color(0xFF1B1B22)).clickable { videoViewerId = p.id }) {
                                                     QinblyPostThumb(p, Modifier.fillMaxSize())
+                                                    if (p.mediaType.equals("video", true) && p.mediaUrl.isNotBlank()) QinblyGridAutoVideo(p.mediaUrl, videoViewerId == null, Modifier.fillMaxSize())
                                                     if (p.mediaType.equals("video", true)) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp))
                                                 }
                                             }
@@ -3964,6 +3965,56 @@ private fun QinblySearchPersonCompact(user: QinblyApi.UserSummary, prefs: androi
             QinblyEngagement.toggleFollow(prefs, user.username, user.id, user.displayName, onError, notifySuccess = false)
         }
     }
+}
+
+/** Quantos vídeos da grade podem tocar ao mesmo tempo (o celular não aguenta muitos decodificadores); os outros ficam só com a capa. */
+private object QinblyGridVideoSlots { var used = 0; const val MAX = 4 }
+
+/** Vídeo de uma grade: toca sozinho, mudo e em repetição, por cima da capa. Sai da tela, para e libera o player. */
+@Composable
+private fun QinblyGridAutoVideo(url: String, active: Boolean, modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var hasSlot by remember(url) { mutableStateOf(false) }
+    DisposableEffect(url) {
+        var got = false
+        if (QinblyGridVideoSlots.used < QinblyGridVideoSlots.MAX) { QinblyGridVideoSlots.used++; got = true; hasSlot = true }
+        onDispose { if (got) QinblyGridVideoSlots.used = (QinblyGridVideoSlots.used - 1).coerceAtLeast(0) }
+    }
+    if (!hasSlot) return
+    var firstFrame by remember(url) { mutableStateOf(false) }
+    val player = remember(url) {
+        QinblyVideoCache.newPlayer(context).apply {
+            setMediaItem(MediaItem.fromUri(url))
+            volume = 0f
+            repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+            addListener(object : androidx.media3.common.Player.Listener {
+                override fun onRenderedFirstFrame() { firstFrame = true }
+            })
+            playWhenReady = true
+            prepare()
+        }
+    }
+    DisposableEffect(player) { onDispose { player.release() } }
+    LaunchedEffect(active, player) { if (active) player.play() else player.pause() }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, player) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) player.pause()
+            else if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && active) player.play()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    AndroidView(
+        modifier = modifier.alpha(if (firstFrame) 1f else 0f),
+        factory = { viewContext ->
+            (android.view.LayoutInflater.from(viewContext).inflate(R.layout.qinbly_inline_player, null) as PlayerView).apply {
+                this.player = player
+                useController = false
+                resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            }
+        }
+    )
 }
 
 /** Quadro de foto ou vídeo da busca: o vídeo em foco toca sozinho (mudo) e o ícone de som liga o áudio. */
