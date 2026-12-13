@@ -10089,7 +10089,7 @@ private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Uni
                         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = QiblyTheme.secondary, modifier = Modifier.size(18.dp))
                     }
                     // Conversa
-                    Box(Modifier.weight(1f).fillMaxWidth().then(when { cBg == null -> Modifier.background(QiblyTheme.background); cBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(cBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(cBg.color)) }).pointerInput(Unit) { detectTapGestures(onLongPress = { off -> bgMenuPos = androidx.compose.ui.unit.IntOffset(off.x.toInt(), off.y.toInt()) }) }) {
+                    Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().then(when { cBg == null -> Modifier.background(QiblyTheme.background); cBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(cBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(cBg.color)) }).pointerInput(Unit) { detectTapGestures(onLongPress = { off -> bgMenuPos = androidx.compose.ui.unit.IntOffset(off.x.toInt(), off.y.toInt()) }) }) {
                         bgMenuPos?.let { pos -> Box(Modifier.offset { pos }) { DropdownMenu(expanded = true, onDismissRequest = { bgMenuPos = null }) { ChatOptionItems { bgMenuPos = null } } } }
                         if (chat.isEmpty()) {
                             Text(if (c.joined || c.isOwner) "Ainda não há mensagens. Comece a conversa!" else "Entre na comunidade para ver e enviar mensagens.", color = QiblyTheme.secondary, modifier = Modifier.align(Alignment.Center).padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
