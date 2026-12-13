@@ -417,7 +417,7 @@ object QinblyApi {
         } catch (_: Exception) { }
     }
 
-    // ---- Comunidade: bloquear, denunciar, excluir conta ----
+    // ---- Bloquear, denunciar, excluir conta ----
     data class BlockedUser(val id: String, val username: String, val displayName: String)
 
     /** Alterna o bloqueio. Retorna true se o usuário ficou bloqueado, false se foi desbloqueado. */
@@ -679,128 +679,6 @@ object QinblyApi {
         return r.optString("message", "Se existir uma conta com esses dados, enviamos o link para criar uma nova senha.")
     }
 
-    data class CommunityMember(val userId: String, val username: String, val displayName: String, val avatarUrl: String, val role: String)
-    data class CommunitySummary(
-        val id: String, val name: String, val description: String, val emoji: String,
-        val ownerUsername: String, val members: Int, val joined: Boolean, val isOwner: Boolean,
-        val avatarUrl: String = "", val isAdmin: Boolean = false, val pending: Boolean = false, val invited: Boolean = false, val isPrivate: Boolean = false,
-        val joinMode: String = "open", val writeMode: String = "all", val rules: String = "",
-        val memberList: List<CommunityMember> = emptyList(), val lastMessage: String = "", val lastSender: String = ""
-    )
-    data class CommunityPost(
-        val id: String, val body: String, val createdAt: String,
-        val username: String, val displayName: String, val avatarUrl: String, val mine: Boolean,
-        val imageUrl: String = "", val audioUrl: String = "", val audioSeconds: Int = 0,
-        val fileUrl: String = "", val fileName: String = "", val poll: ChatPoll? = null,
-        val stickerUrl: String = ""
-    )
-
-    private fun parseCommunity(o: JSONObject) = CommunitySummary(
-        id = o.optString("id"), name = o.optString("name"), description = o.optString("description"),
-        emoji = o.optString("emoji", "👥").ifBlank { "👥" }, ownerUsername = o.optString("ownerUsername"),
-        members = o.optInt("members"), joined = o.optBoolean("joined"), isOwner = o.optBoolean("isOwner"),
-        avatarUrl = o.optString("avatarUrl"), isAdmin = o.optBoolean("isAdmin"), pending = o.optBoolean("pending"), invited = o.optBoolean("invited"), isPrivate = o.optBoolean("isPrivate"),
-        joinMode = o.optString("joinMode", "open").ifBlank { "open" }, writeMode = o.optString("writeMode", "all").ifBlank { "all" }, rules = o.optString("rules"),
-        lastMessage = o.optString("lastMessage"), lastSender = o.optString("lastSender")
-    )
-
-    /** filter: "mine", "trending" ou "discover". */
-    fun getCommunities(filter: String, token: String?): List<CommunitySummary> {
-        val arr = request("GET", "/api/communities?filter=" + filter, null, token).optJSONArray("communities") ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(::parseCommunity) }
-    }
-
-    fun getCommunity(id: String, token: String?): Pair<CommunitySummary, List<CommunityPost>> {
-        val r = request("GET", "/api/communities/" + id, null, token)
-        val ml = r.optJSONArray("memberList")
-        val list = if (ml == null) emptyList() else (0 until ml.length()).mapNotNull { i ->
-            val o = ml.optJSONObject(i) ?: return@mapNotNull null
-            CommunityMember(o.optString("userId"), o.optString("username"), o.optString("displayName"), o.optString("avatarUrl"), o.optString("role", "member"))
-        }
-        val community = parseCommunity(r.optJSONObject("community") ?: throw IllegalStateException("Comunidade não encontrada.")).copy(memberList = list)
-        val arr = r.optJSONArray("posts")
-        val posts = if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { i ->
-            val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            val a = o.optJSONObject("author")
-            CommunityPost(o.optString("id"), o.optString("body"), o.optString("createdAt"),
-                a?.optString("username").orEmpty(), a?.optString("displayName").orEmpty(), a?.optString("avatarUrl").orEmpty(), o.optBoolean("mine"),
-                o.optString("imageUrl"), o.optString("audioUrl"), o.optInt("audioSeconds"),
-                o.optString("fileUrl"), o.optString("fileName"), parseChatPoll(o.optJSONObject("poll")), o.optString("stickerUrl"))
-        }
-        return community to posts
-    }
-
-    /** Cria a comunidade. [invite] são usernames: quem aceita ser adicionado entra direto; quem bloqueou recebe um convite. Devolve (comunidade, adicionados, convites enviados). */
-    fun createCommunity(token: String, name: String, description: String, emoji: String, isPrivate: Boolean = false, invite: List<String> = emptyList()): Triple<CommunitySummary, Int, Int> {
-        val body = JSONObject().put("name", name).put("description", description).put("emoji", emoji).put("isPrivate", isPrivate)
-        if (invite.isNotEmpty()) body.put("invite", org.json.JSONArray(invite))
-        val r = request("POST", "/api/communities", body, token)
-        val c = parseCommunity(r.optJSONObject("community") ?: throw IllegalStateException("Não foi possível criar a comunidade."))
-        return Triple(c, r.optInt("added"), r.optInt("requested"))
-    }
-
-    /** Aceita ou recusa um convite de comunidade recebido. */
-    fun respondCommunityInvite(token: String, id: String, accept: Boolean) {
-        request("POST", "/api/communities/" + id + "/invite", JSONObject().put("accept", accept), token)
-    }
-
-    /** Pessoas que eu sigo (para escolher quem convidar). */
-    fun getFollowingUsers(token: String): List<UserSummary> {
-        val me = userIdFromToken(token) ?: return emptyList()
-        val arr = org.json.JSONArray(rest(token, "GET", "follows?follower_id=eq.$me&select=profiles!follows_following_id_fkey(id,username,display_name,bio,avatar_path,is_verified)&order=created_at.desc&limit=300"))
-        return (0 until arr.length()).mapNotNull { i ->
-            val p = arr.getJSONObject(i).optJSONObject("profiles") ?: return@mapNotNull null
-            UserSummary(p.optString("id"), p.optString("username"), p.optString("display_name"), p.optString("bio"), pubUrl(p.optString("avatar_path")), p.optBoolean("is_verified"), true)
-        }.filter { it.username.isNotBlank() }
-    }
-
-    /** Entra/sai. Retorna (participando, total de membros). */
-    fun toggleCommunityJoin(token: String, id: String): Triple<Boolean, Int, Boolean> {
-        val r = request("POST", "/api/communities/" + id + "/join", JSONObject(), token)
-        return Triple(r.optBoolean("joined"), r.optInt("members"), r.optBoolean("pending"))
-    }
-
-    /** Dono edita a comunidade: só os campos presentes em [fields] mudam. Devolve a comunidade atualizada. */
-    fun updateCommunity(token: String, id: String, fields: JSONObject): CommunitySummary {
-        val r = request("PATCH", "/api/communities/" + id, fields, token)
-        return parseCommunity(r.optJSONObject("community") ?: throw IllegalStateException("Não foi possível salvar a comunidade."))
-    }
-
-    /** Envia a foto da comunidade e devolve o código do arquivo para usar em [updateCommunity] (avatarFileId). */
-    fun uploadCommunityPhoto(context: Context, tokenIn: String, uri: Uri): String {
-        val token = freshToken(tokenIn)
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IllegalStateException("Não foi possível ler a imagem selecionada.")
-        require(bytes.isNotEmpty() && bytes.size <= 25 * 1024 * 1024) { "A imagem deve ter até 25 MB." }
-        val contentType = when (context.contentResolver.getType(uri)) { "image/png" -> "image/png"; "image/webp" -> "image/webp"; else -> "image/jpeg" }
-        val fileName = "community-" + System.currentTimeMillis() + "." + (if (contentType == "image/png") "png" else if (contentType == "image/webp") "webp" else "jpg")
-        val upload = request("POST", "/api/files/upload-url", JSONObject().put("fileName", fileName).put("contentType", contentType).put("sizeBytes", bytes.size).put("category", "avatar"), token)
-        val fileId = upload.optJSONObject("file")?.optString("id").orEmpty()
-        val uploadUrl = upload.optString("uploadUrl")
-        if (fileId.isBlank() || uploadUrl.isBlank()) throw IllegalStateException("Resposta de upload inválida.")
-        val connection = (URL(uploadUrl).openConnection() as HttpURLConnection).apply {
-            requestMethod = "PUT"; connectTimeout = 20000; readTimeout = 60000; doOutput = true
-            setRequestProperty("Content-Type", contentType)
-            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer $token")
-            setFixedLengthStreamingMode(bytes.size)
-        }
-        try {
-            connection.outputStream.use { it.write(bytes) }
-            if (connection.responseCode !in 200..299) throw IllegalStateException("Não foi possível enviar a foto (HTTP ${connection.responseCode}).")
-        } finally { connection.disconnect() }
-        request("POST", "/api/files/$fileId/complete", JSONObject(), token)
-        return fileId
-    }
-
-    /** approve, reject, remove, admin ou member (dono/admins). */
-    fun communityMemberAction(token: String, id: String, userId: String, action: String) {
-        request("POST", "/api/communities/" + id + "/members/" + userId, JSONObject().put("action", action), token)
-    }
-
-    fun addCommunityPost(token: String, id: String, body: String) {
-        request("POST", "/api/communities/" + id + "/posts", JSONObject().put("body", body), token)
-    }
-
     /** Sobe um documento (PDF, Word, Excel, PowerPoint, texto, CSV, ZIP) e devolve a marca "qinbly:file:<arquivo>:<nome>". */
     private fun uploadChatFile(context: Context, token: String, uri: Uri): String {
         val resolver = context.contentResolver
@@ -827,10 +705,6 @@ object QinblyApi {
     fun sendFileMessage(context: Context, token: String, username: String, uri: Uri): JSONObject =
         sendMessage(token, username, uploadChatFile(context, token, uri))
 
-    fun sendCommunityFile(context: Context, token: String, communityId: String, uri: Uri) {
-        addCommunityPost(token, communityId, uploadChatFile(context, token, uri))
-    }
-
     /** Cria a enquete no servidor e devolve a marca "qinbly:poll:<id>" para mandar como mensagem. */
     private fun createChatPollToken(token: String, question: String, options: List<String>): String {
         val r = request("POST", "/api/chat-polls", JSONObject().put("question", question.trim()).put("options", org.json.JSONArray(options.map { it.trim() })), token)
@@ -841,10 +715,6 @@ object QinblyApi {
 
     fun sendPollMessage(token: String, username: String, question: String, options: List<String>): JSONObject =
         sendMessage(token, username, createChatPollToken(token, question, options))
-
-    fun sendCommunityPoll(token: String, communityId: String, question: String, options: List<String>) {
-        addCommunityPost(token, communityId, createChatPollToken(token, question, options))
-    }
 
     fun voteChatPoll(token: String, pollId: String, optionIndex: Int): ChatPoll {
         val r = request("POST", "/api/chat-polls/" + pollId + "/vote", JSONObject().put("optionIndex", optionIndex), token)
@@ -875,10 +745,6 @@ object QinblyApi {
 
     fun sendStickerMessage(token: String, username: String, sticker: CustomSticker): JSONObject =
         sendMessage(token, username, "qinbly:sticker:" + sticker.path)
-
-    fun sendCommunitySticker(token: String, communityId: String, sticker: CustomSticker) {
-        addCommunityPost(token, communityId, "qinbly:sticker:" + sticker.path)
-    }
 
     // ───────── Stories (24 h) e notas ─────────
     /** [page]: "story" (normal), "contrib" (resposta de um story coletivo) ou "invite" (última página, com o botão Participar). */
@@ -1191,31 +1057,6 @@ object QinblyApi {
 
     fun deleteNote(token: String) { request("DELETE", "/api/notes", null, token) }
 
-    /** Foto na conversa da comunidade (mesma categoria `message_media` das mensagens diretas). */
-    fun sendCommunityImage(context: Context, token: String, communityId: String, uri: Uri) {
-        val resolver = context.contentResolver
-        val type = (resolver.getType(uri) ?: "image/jpeg").lowercase()
-        require(type in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) { "Esse tipo de foto não é aceito. Use JPG, PNG ou WebP." }
-        val size = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
-        require(size > 0) { "Não foi possível ler a foto." }
-        val ext = when (type) { "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; else -> "jpg" }
-        val fileId = uploadPostMedia(context, token, uri, "foto.$ext", type, size, "message_media")
-        addCommunityPost(token, communityId, "qinbly:img:" + fileId)
-    }
-
-    fun sendCommunityVoice(context: Context, token: String, communityId: String, file: java.io.File, seconds: Int) {
-        val fileId = uploadPostMedia(context, token, Uri.fromFile(file), "voz.m4a", "audio/mp4", file.length(), "message_audio")
-        addCommunityPost(token, communityId, "qinbly:audio:" + fileId + ":" + seconds.coerceAtLeast(1))
-    }
-
-    fun deleteCommunityPost(token: String, id: String, postId: String) {
-        request("DELETE", "/api/communities/" + id + "/posts/" + postId, null, token)
-    }
-
-    fun deleteCommunity(token: String, id: String) {
-        request("DELETE", "/api/communities/" + id, null, token)
-    }
-
     /** Publicações que a pessoa salvou (mais recentes primeiro). */
     fun getSavedPosts(token: String): List<PostSummary> =
         parsePosts(request("GET", "/api/me/saved", null, token).optJSONArray("posts"))
@@ -1467,7 +1308,7 @@ object QinblyApi {
     /** Privacidade da conta: is_private, who_can_message, who_can_comment. */
     fun getPrivacy(token: String): JSONObject? {
         val me = userIdFromToken(token) ?: return null
-        val arr = org.json.JSONArray(rest(token, "GET", "profiles?id=eq.$me&select=is_private,who_can_message,who_can_comment,who_can_add_community"))
+        val arr = org.json.JSONArray(rest(token, "GET", "profiles?id=eq.$me&select=is_private,who_can_message,who_can_comment"))
         return arr.optJSONObject(0)
     }
 
@@ -1481,7 +1322,7 @@ object QinblyApi {
     }
 
     fun setPrivacy(token: String, field: String, value: Any) {
-        require(field in setOf("is_private", "who_can_message", "who_can_comment", "who_can_add_community"))
+        require(field in setOf("is_private", "who_can_message", "who_can_comment"))
         val me = userIdFromToken(token) ?: throw IllegalStateException("Entre na sua conta primeiro.")
         rest(token, "PATCH", "profiles?id=eq.$me", JSONObject().put(field, value).toString(), "return=minimal")
     }

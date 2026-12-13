@@ -801,7 +801,7 @@ internal object QinblyCreateIcons {
 
 // ---------- Figurinhas (stickers) ----------
 // Uma figurinha viaja como mensagem de texto "::sticker:ID::" e é desenhada como imagem grande em
-// mensagens, comunidades e comentários. Figurinhas criadas pelas pessoas dependem do servidor.
+// mensagens e comentários. Figurinhas criadas pelas pessoas dependem do servidor.
 internal object QinblyStickers {
     private data class P(val d: String, val fill: Long? = null, val stroke: Long? = null, val w: Float = 2f)
     private fun build(name: String, vararg paths: P): androidx.compose.ui.graphics.vector.ImageVector {
@@ -2000,7 +2000,7 @@ internal object RemoteAppearance {
         set(value) { actionIconColorBase = value }
     var actionIconSize by androidx.compose.runtime.mutableIntStateOf(24)
     var actionsVisible by androidx.compose.runtime.mutableStateOf(true)
-    var navigationLabels by androidx.compose.runtime.mutableStateOf(listOf("Início", "Comunidades", "Criar", "Mensagens", "Perfil"))
+    var navigationLabels by androidx.compose.runtime.mutableStateOf(listOf("Início", "Buscar", "Criar", "Mensagens", "Perfil"))
     var feedLabels by androidx.compose.runtime.mutableStateOf(listOf("Descobrir", "Seguindo", "Comunidade"))
     var navigationLabelSize by androidx.compose.runtime.mutableIntStateOf(12)
     private var headerBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color.White)
@@ -2529,11 +2529,11 @@ private fun QinblyApp() {
                         }
                     }, colors = navColors)
                     NavigationBarItem(
-                        selected = (tab == 1 || tab == 3) && !showNotifications && !showSearchDialog,
+                        selected = tab == 1 && !showNotifications && !showSearchDialog,
                         onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
                         icon = {
-                            QinblyNavPill((tab == 1 || tab == 3) && !showNotifications && !showSearchDialog, videoChrome) {
-                                Icon(if ((tab == 1 || tab == 3) && !showNotifications && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
+                            QinblyNavPill(tab == 1 && !showNotifications && !showSearchDialog, videoChrome) {
+                                Icon(if (tab == 1 && !showNotifications && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
                                 if (unreadMessages > 0) {
                                     Box(
                                         Modifier.align(Alignment.TopEnd)
@@ -2555,7 +2555,7 @@ private fun QinblyApp() {
                                 }
                             }
                         },
-                        label = qinblyNavLabel("Mensagens", (tab == 1 || tab == 3) && !showNotifications && !showSearchDialog),
+                        label = qinblyNavLabel("Mensagens", tab == 1 && !showNotifications && !showSearchDialog),
                         alwaysShowLabel = true,
                         colors = navColors
                     )
@@ -2578,7 +2578,6 @@ private fun QinblyApp() {
                         Box(Modifier.fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 12.dp), contentAlignment = Alignment.CenterStart) {
                             Text("Mensagens", fontSize = 30.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.6).sp)
                         }
-                        QinblyMessagesSwitch(selected = 1, onSelect = { QinblyResume.clear(); navTopRequest++; tab = it })
                         Row(
                             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp).height(46.dp).clip(RoundedCornerShape(23.dp))
                                 .background(QiblyTheme.text.copy(alpha = 0.08f)).clickable { searchFromNav = false; showSearchDialog = true }.padding(horizontal = 16.dp),
@@ -2586,35 +2585,6 @@ private fun QinblyApp() {
                         ) {
                             Icon(Icons.Default.Search, contentDescription = null, tint = QiblyTheme.text.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
                             Text("Buscar contato ou conversa", color = QiblyTheme.text.copy(alpha = 0.6f), fontSize = 16.sp, maxLines = 1)
-                        }
-                    }
-                    3 -> Column {
-                        Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Mensagens", fontSize = 30.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.6).sp, modifier = Modifier.weight(1f))
-                            Row(
-                                Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(qinblyAccentBrush()).clickable { QinblyCommunitiesUi.createRequest++ }.padding(start = 10.dp, end = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                                Text("Nova", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            }
-                        }
-                        QinblyMessagesSwitch(selected = 3, onSelect = { QinblyResume.clear(); navTopRequest++; tab = it })
-                        Row(
-                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp).height(46.dp).clip(RoundedCornerShape(23.dp))
-                                .background(QiblyTheme.text.copy(alpha = 0.08f)).padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(Icons.Default.Search, contentDescription = null, tint = QiblyTheme.text.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
-                            Box(Modifier.weight(1f)) {
-                                if (QinblyCommunitiesUi.query.isEmpty()) Text("Buscar comunidade", color = QiblyTheme.text.copy(alpha = 0.6f), fontSize = 16.sp, maxLines = 1)
-                                androidx.compose.foundation.text.BasicTextField(
-                                    value = QinblyCommunitiesUi.query, onValueChange = { QinblyCommunitiesUi.query = it.take(40) }, singleLine = true,
-                                    textStyle = androidx.compose.ui.text.TextStyle(color = QiblyTheme.text, fontSize = 16.sp),
-                                    cursorBrush = androidx.compose.ui.graphics.SolidColor(QinblyBrand.Accent), modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                            if (QinblyCommunitiesUi.query.isNotEmpty()) Icon(Icons.Default.Close, contentDescription = "Limpar busca", tint = QiblyTheme.text.copy(alpha = 0.6f), modifier = Modifier.size(18.dp).clickable { QinblyCommunitiesUi.query = "" })
                         }
                     }
                      else -> Unit
@@ -2733,7 +2703,6 @@ private fun QinblyApp() {
                     0 -> FeedPage(scrollToTopRequest = navTopRequest, onlineUsers = onlineUsers, currentUsername = loggedInUser, photoRefreshKey = profilePhotoRefreshKey, nameFontStyle = nameFontStyle, onNotice = { notice = it }, onOpenProfile = { publicProfileUsername = it }, onAddStory = { QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 }, onSearch = { showSearchDialog = true }, onNotifications = { showNotifications = true }, onCreateWith = { mode, seed -> QinblyComposeSeed.text = seed; createEntryMode = mode; tab = 2 }, onOpenConversation = { u -> messageRecipient = u; tab = 1 }, onGoTab = { tab = it }, onSettings = { showSettings = true })
                     1 -> MessagesPage(scrollToTopRequest = navTopRequest, recipientUsername = messageRecipient, onSearch = { searchFromNav = false; showSearchDialog = true }, onOpenConversation = { messageRecipient = it }, onConversationRead = { n -> unreadMessages = (unreadMessages - n).coerceAtLeast(0) }, onOpenProfile = { publicProfileUsername = it }, onNotice = { notice = it }, onAddStory = { QinblyComposeSeed.story = true; createEntryMode = "camera"; tab = 2 })
                     2 -> PostPage(onNotice = { notice = it }, onCameraCancelled = { tab = 0 }, initialMode = createEntryMode, onSwitchMode = { createEntryMode = it }, onBackToCreate = { tab = createReturnTab; showCreateOptions = true })
-                    3 -> CommunitiesPage(onNotice = { notice = it })
                     else -> if (showAuth) {
                         AuthPage(
                             onSuccess = { username ->
@@ -3501,39 +3470,6 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                 .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Fale o que quer pesquisar"))
         } catch (_: Exception) { onError("A pesquisa por voz não está disponível neste aparelho.") }
     }
-    // Comunidades: sugeridas na abertura da busca e usadas nos resultados (filtradas pelo texto).
-    var comms by remember { mutableStateOf<List<QinblyApi.CommunitySummary>>(emptyList()) }
-    var suggestedComms by remember { mutableStateOf<List<QinblyApi.CommunitySummary>>(emptyList()) }
-    val commScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
-        if (searchContext == "messages") return@LaunchedEffect
-        val token = prefs.getString("token", null)
-        val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val found = runCatching { QinblyApi.getCommunities("discover", token) }.getOrDefault(emptyList())
-            val mine = runCatching { QinblyApi.getCommunities("mine", token) }.getOrDefault(emptyList())
-            (found + mine).distinctBy { it.id }
-        }
-        comms = loaded
-        suggestedComms = loaded.take(4)
-    }
-    val joinCommunity: (QinblyApi.CommunitySummary) -> Unit = { c ->
-        val token = prefs.getString("token", null)
-        if (token.isNullOrBlank()) onError("Entre na sua conta para participar de comunidades.")
-        else commScope.launch {
-            try {
-                val (joined, members, pending) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.toggleCommunityJoin(token, c.id) }
-                if (pending) onError("Pedido enviado. O dono precisa aprovar.")
-                val upd: (QinblyApi.CommunitySummary) -> QinblyApi.CommunitySummary = { if (it.id == c.id) it.copy(joined = joined, members = members, pending = pending) else it }
-                comms = comms.map(upd)
-                suggestedComms = suggestedComms.map(upd)
-                QinblyCache.communities.clear()
-            } catch (e: Exception) { onError(e.message ?: "Não foi possível entrar.") }
-        }
-    }
-    val commMatches = remember(comms, query) {
-        val q = query.trim().removePrefix("@").removePrefix("#").lowercase()
-        if (q.length < 2) emptyList() else comms.filter { it.name.lowercase().contains(q) || it.description.lowercase().contains(q) }
-    }
     // Fotos e vídeos sugeridos na abertura da busca: publicações do feed já carregado.
     // Descobrir: publicações novas do servidor + as do feed, embaralhadas a cada abertura da busca, com fotos e vídeos misturados.
     var discoverPosts by remember { mutableStateOf<List<QinblyApi.PostSummary>>(emptyList()) }
@@ -3666,7 +3602,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
             }
         } finally { placesLoading = false }
     }
-    val tabNames = listOf("Todos", "Usuários", "Comunidades", "Vídeos", "Fotos", "Hashtags", "Sons", "Lugares")
+    val tabNames = listOf("Todos", "Usuários", "Vídeos", "Fotos", "Hashtags", "Sons", "Lugares")
 
     Box(Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }, color = Night, shape = RoundedCornerShape(0.dp)) {
@@ -3718,7 +3654,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                 }
                 if (!searching) {
                     if (searchContext != "messages") LazyRow(Modifier.padding(top = 14.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(listOf("Tudo" to "Todos", "Pessoas" to "Usuários", "Comunidades" to "Comunidades", "Publicações" to "Fotos", "Vídeos" to "Vídeos", "Hashtags" to "Hashtags")) { (label, target) ->
+                        items(listOf("Tudo" to "Todos", "Pessoas" to "Usuários", "Publicações" to "Fotos", "Vídeos" to "Vídeos", "Hashtags" to "Hashtags")) { (label, target) ->
                             val on = activeTab == target
                             Box(
                                 Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) QinblyBrand.Action.copy(alpha = 0.16f) else QiblyTheme.text.copy(alpha = 0.08f))
@@ -3768,20 +3704,14 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                         if (searchContext != "messages") {
                             val myName = prefs.getString("username", "").orEmpty().removePrefix("@")
                             val allPeople = suggested.filter { !it.username.equals(myName, ignoreCase = true) && !it.username.equals("poplin.lr", ignoreCase = true) }
-                            // Cada filtro mostra só o que o nome diz: Tudo = pessoas + publicações (sem comunidades); Pessoas; Comunidades; Publicações (fotos e vídeos); Vídeos.
+                            // Cada filtro mostra só o que o nome diz: Tudo = pessoas + publicações; Pessoas; Publicações (fotos e vídeos); Vídeos.
                             val showPeople = activeTab == "Todos" || activeTab == "Usuários"
-                            val showComms = activeTab == "Comunidades"
                             val showPosts = activeTab == "Todos" || activeTab == "Fotos" || activeTab == "Vídeos"
                             if (showPeople) {
                                 val people = if (activeTab == "Todos") allPeople.take(4) else allPeople
                                 item(key = "sg-people-title") { Text("Pessoas", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)) }
                                 if (people.isEmpty()) item(key = "sg-people-empty") { Text("Nenhuma pessoa para sugerir agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
                                 items(people.size, key = { "sg-p-" + people[it].username }) { i -> Box(Modifier.padding(horizontal = 16.dp)) { QinblySearchPersonCompact(people[i], prefs, openUser, onError) } }
-                            }
-                            if (showComms) {
-                                item(key = "sg-comm-title") { Text("Comunidades", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)) }
-                                if (comms.isEmpty()) item(key = "sg-comm-empty") { Text("Nenhuma comunidade para sugerir agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
-                                items(comms.size, key = { "sg-c-" + comms[it].id }) { i -> QinblySearchCommunityRow(comms[i], compact = false, onJoin = { joinCommunity(comms[i]) }) }
                             }
                             if (showPosts) {
                                 val feedPosts = discoverMixed
@@ -3866,12 +3796,6 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                             }
                         }
                     }
-                    activeTab == "Comunidades" -> {
-                        if (commMatches.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text("Nenhuma comunidade encontrada para essa pesquisa.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                        else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = bottomPad)) {
-                            items(commMatches, key = { "cm-" + it.id }) { c -> QinblySearchCommunityRow(c, compact = false, onJoin = { joinCommunity(c) }) }
-                        }
-                    }
                     activeTab == "Vídeos" || activeTab == "Fotos" -> {
                         val isVideos = activeTab == "Vídeos"
                         val list = if (isVideos) videoAll else photoMatches
@@ -3923,7 +3847,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                     }
                     else -> {
                         // Todos: cada perfil com o nome parecido (foto, seguir e as publicações numa lista lateral), depois as publicações sobre o nome.
-                        if (searched && results.isEmpty() && postResults.isEmpty() && commMatches.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text("Nada encontrado para essa pesquisa.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        if (searched && results.isEmpty() && postResults.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text("Nada encontrado para essa pesquisa.", color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                         else {
                             val todosState = androidx.compose.foundation.lazy.rememberLazyListState()
                             val blockUsers = results.take(5)
@@ -3941,10 +3865,6 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                     QinblyPersonBlock(user, userPosts[user.username.lowercase()].orEmpty(), userStats[user.username.lowercase()], prefs, active = activeBlock == "blk-" + user.id,
                                         soundPostId = soundPostId, onSound = { soundPostId = if (soundPostId == it) null else it },
                                         onProfile = openUser, onOpenPost = { p -> saveHistory(query); videoViewerId = p.id }, onError = onError)
-                                }
-                                if (commMatches.isNotEmpty()) {
-                                    item(key = "cm-title") { Text("Comunidades", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 16.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 2.dp)) }
-                                    items(commMatches.take(3), key = { "cmt-" + it.id }) { c -> QinblySearchCommunityRow(c, compact = false, onJoin = { joinCommunity(c) }) }
                                 }
                                 if (postResults.isNotEmpty()) {
                                     item(key = "about-title") {
@@ -4014,27 +3934,6 @@ private fun QinblySearchPersonCompact(user: QinblyApi.UserSummary, prefs: androi
         QinblyMiniAction(if (following) "Seguindo" else "Seguir", filled = !following, enabled = !QinblyEngagement.isFollowBusy(user.username)) {
             QinblyEngagement.toggleFollow(prefs, user.username, user.id, user.displayName, onError, notifySuccess = false)
         }
-    }
-}
-
-/** Comunidade na busca: foto quadradinha, nome, número de membros e botão Entrar na frente. [compact] é a versão estreita da abertura da busca. */
-@Composable
-private fun QinblySearchCommunityRow(c: QinblyApi.CommunitySummary, compact: Boolean, onJoin: () -> Unit) {
-    val size = if (compact) 36.dp else 46.dp
-    Row(
-        Modifier.fillMaxWidth().then(if (compact) Modifier.padding(vertical = 8.dp) else Modifier.padding(horizontal = 20.dp, vertical = 8.dp)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 12.dp)
-    ) {
-        Box(Modifier.size(size).clip(RoundedCornerShape(if (compact) 10.dp else 13.dp)).background(Brush.linearGradient(listOf(Pink, Violet))), contentAlignment = Alignment.Center) {
-            if (c.avatarUrl.isNotBlank()) AsyncImage(model = c.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text(c.emoji, fontSize = if (compact) 16.sp else 21.sp)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(c.name, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = if (compact) 13.5.sp else 15.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(qinblyCount(c.members) + (if (c.members == 1) " membro" else " membros"), color = Muted.copy(alpha = 0.7f), fontSize = if (compact) 11.sp else 13.sp, maxLines = 1)
-        }
-        val member = c.joined || c.pending
-        QinblyMiniAction(if (c.pending) (if (compact) "Pedido" else "Pedido enviado") else if (c.joined) "Membro" else "Entrar", filled = !member, enabled = !member, onClick = onJoin)
     }
 }
 
@@ -4678,13 +4577,6 @@ private data class OwnProfileSnapshot(
     val frame: Int, val joined: String, val posts: List<QinblyApi.PostSummary>
 )
 
-/** Ponte entre o cabeçalho (botão +) e a tela de Comunidades. */
-internal object QinblyCommunitiesUi {
-    var hasMine by androidx.compose.runtime.mutableStateOf(false)
-    var createRequest by androidx.compose.runtime.mutableIntStateOf(0)
-    var query by androidx.compose.runtime.mutableStateOf("")
-}
-
 private object QinblyCache {
     var feed: List<QinblyApi.PostSummary> = emptyList()
     /** Hora (ms) da última vez que o feed veio do servidor; evita buscar de novo ao só trocar de aba. */
@@ -4692,7 +4584,6 @@ private object QinblyCache {
     var inbox: List<QinblyApi.InboxSummary> = emptyList()
     var own: OwnProfileSnapshot? = null
     val profiles = HashMap<String, Pair<org.json.JSONObject, List<QinblyApi.PostSummary>>>()
-    val communities = HashMap<String, List<QinblyApi.CommunitySummary>>()
     /** Ao trocar/sair de conta, nada da conta anterior pode aparecer na próxima. */
     fun clear(context: android.content.Context) {
         feed = emptyList(); feedAt = 0L
@@ -4701,7 +4592,6 @@ private object QinblyCache {
         own = null
         QinblyAvatarCache.clear()
         profiles.clear()
-        communities.clear()
         context.getSharedPreferences("qinbly_profile_snapshot", android.content.Context.MODE_PRIVATE).edit().clear().apply()
         context.getSharedPreferences("qbly_local_cache", android.content.Context.MODE_PRIVATE).edit().remove("feed_posts_v2").apply()
     }
@@ -7222,7 +7112,6 @@ private fun QiblyShareDialog(
     var users by remember { mutableStateOf<List<QinblyApi.UserSummary>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var sendingTo by remember { mutableStateOf("") }
-    var showCommunities by remember { mutableStateOf(false) }
     val chosen = remember { mutableStateListOf<String>() }
     val token = prefs.getString("token", null)
     val shareLink = qinblyPostLink(post.id)
@@ -7402,13 +7291,11 @@ private fun QiblyShareDialog(
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Publicação ${QinblyBrand.Name}", shareLink))
                         onNotice("Link copiado.")
                     }) { QinblyIconOf(QinblyIcon.Link, QiblyTheme.text, 26.dp) }
-                    QinblyShareApp("Comunidade", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), { showCommunities = true }) { Icon(Icons.Default.Groups, null, tint = QiblyTheme.text, modifier = Modifier.size(27.dp)) }
                     QinblyShareApp("Mais", androidx.compose.ui.graphics.SolidColor(QiblyTheme.soft), { shareToApp(null) }) { Icon(Icons.Default.MoreHoriz, null, tint = QiblyTheme.text, modifier = Modifier.size(27.dp)) }
                 }
             }
         }
     }
-    if (showCommunities) QiblyShareCommunityDialog(message, prefs, onDismiss = { showCommunities = false }, onNotice = onNotice, onDone = { showCommunities = false; onDismiss() })
 }
 
 /** Botão redondo da linha "Compartilhar em" (esboço aprovado): círculo de 56dp com o nome embaixo. */
@@ -7422,108 +7309,6 @@ private fun QinblyShareApp(label: String, fill: Brush, onClick: () -> Unit, icon
         Text(label, color = QiblyTheme.text, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 15.sp, maxLines = 2)
     }
 }
-
-/** Tela "Comunidades" do compartilhamento: marca uma ou mais comunidades em que a pessoa participa e envia a publicação para elas. */
-@Composable
-private fun QiblyShareCommunityDialog(
-    message: String,
-    prefs: android.content.SharedPreferences,
-    onDismiss: () -> Unit,
-    onNotice: (String) -> Unit,
-    onDone: () -> Unit
-) {
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val token = prefs.getString("token", null)
-    var query by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(true) }
-    var list by remember { mutableStateOf<List<QinblyApi.CommunitySummary>>(emptyList()) }
-    var sending by remember { mutableStateOf(false) }
-    val chosen = remember { mutableStateListOf<String>() }
-    LaunchedEffect(token) {
-        if (!token.isNullOrBlank()) {
-            list = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getCommunities("mine", token) } } catch (_: Exception) { emptyList() }
-        }
-        loading = false
-    }
-    val shown = list.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
-    fun send() {
-        if (token.isNullOrBlank()) { onNotice("Entre na sua conta para compartilhar em comunidades."); return }
-        if (chosen.isEmpty() || sending) return
-        val targets = chosen.toList()
-        sending = true
-        scope.launch {
-            var sent = 0
-            for (id in targets) {
-                try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.addCommunityPost(token, id, message) }; sent++ } catch (_: Exception) { }
-            }
-            sending = false
-            onNotice(if (sent == targets.size) "Publicação enviada para $sent comunidade(s)." else "Enviado para $sent de ${targets.size} comunidade(s).")
-            if (sent > 0) onDone()
-        }
-    }
-    QinblyDialog(
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        Column(
-            Modifier.fillMaxSize().background(QiblyTheme.background).statusBarsPadding()
-                .padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 14.dp + qinblyNavBarPadding())
-        ) {
-            Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                Text("Comunidades", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, color = QiblyTheme.text)
-            }
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = query, onValueChange = { query = it.take(50) },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                shape = RoundedCornerShape(26.dp),
-                placeholder = { Text("Buscar comunidade") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
-            )
-            Spacer(Modifier.height(6.dp))
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
-                else if (shown.isEmpty()) Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.Groups, contentDescription = null, tint = QiblyTheme.secondary, modifier = Modifier.size(34.dp))
-                    Text(if (list.isEmpty()) "Você ainda não está em nenhuma comunidade" else "Nenhuma comunidade encontrada", color = QiblyTheme.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    if (list.isEmpty()) Text("Entre em uma na aba Comunidades para compartilhar nela.", color = QiblyTheme.secondary, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                }
-                else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
-                    items(shown, key = { it.id }) { c ->
-                        val picked = c.id in chosen
-                        Row(
-                            Modifier.fillMaxWidth().clickable { if (picked) chosen.remove(c.id) else chosen.add(c.id) }.padding(vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
-                                Text(c.emoji.ifBlank { c.name.take(1).uppercase() }, style = MaterialTheme.typography.titleMedium)
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text(c.name, color = QiblyTheme.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Text(c.members.toString() + if (c.members == 1) " membro" else " membros", color = QiblyTheme.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-                            }
-                            Box(
-                                Modifier.size(24.dp).clip(CircleShape).then(if (picked) Modifier.background(qinblyAccentBrush()) else Modifier.border(1.5.dp, QiblyTheme.border, CircleShape)),
-                                contentAlignment = Alignment.Center
-                            ) { if (picked) QinblyCheckIcon(Color.White, 16.dp) }
-                        }
-                    }
-                }
-            }
-            QinblyGradientButton(
-                onClick = { send() },
-                enabled = chosen.isNotEmpty() && !sending,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
-            ) {
-                Text(if (sending) "Enviando..." else if (chosen.isEmpty()) "Enviar" else "Enviar (${chosen.size})", fontWeight = FontWeight.Medium)
-            }
-        }
-    }
-}
-
 
 private val qinblyWeeklyChallenges = listOf(
     "meucafe" to "Foto do seu café", "meupet" to "Foto do seu pet", "pordosol" to "Um pôr do sol perto de você",
@@ -8534,11 +8319,11 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
 
 }
 
-// Palavras que marcam uma comunidade ou um vídeo como "de jogos" (ainda não existe uma categoria de jogos nos posts nem nas comunidades).
+// Palavras que marcam um vídeo como "de jogos" (ainda não existe uma categoria de jogos nos posts).
 private val QinblyGameWords = listOf("jogo", "game", "gamer", "gameplay", "gaming", "rpg", "fps", "minecraft", "fortnite", "roblox", "free fire", "valorant", "league of legends", "playstation", "xbox")
 private fun qinblyIsGameText(text: String): Boolean { val t = text.lowercase(); return QinblyGameWords.any { t.contains(it) } }
 
-/** Explorar › Jogos: comunidades de jogos e clipes de jogos em alta. Sem lives por enquanto. */
+/** Explorar › Jogos: clipes de jogos em alta. Sem lives por enquanto. */
 /** Título de seção do Explorar com "Ver tudo" à direita, como no esboço. */
 @Composable
 private fun QinblySectionTitle(title: String, color: Color, topPad: androidx.compose.ui.unit.Dp = 18.dp, label: String? = "Ver tudo", onAll: (() -> Unit)? = null) {
@@ -8714,61 +8499,15 @@ private fun QinblyGamesExplore(
     onNotice: (String) -> Unit, query: String, onOpenPost: (QinblyApi.PostSummary) -> Unit
 ) {
     val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
-    var comms by remember { mutableStateOf<List<QinblyApi.CommunitySummary>>(emptyList()) }
-    var loaded by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        val token = prefs.getString("token", null)
-        Thread {
-            val r = runCatching { QinblyApi.getCommunities("discover", token) }.getOrNull()
-            mainHandler.post { if (r != null) comms = r.filter { qinblyIsGameText(it.name + " " + it.description) }.take(12); loaded = true }
-        }.start()
-    }
     val clips = remember(posts, query) {
         posts.filter { it.mediaType.equals("video", ignoreCase = true) && it.mediaUrl.isNotBlank() && qinblyIsGameText(it.caption) && qinblyMatch(query, it.caption, it.username, it.displayName) }
             .sortedByDescending { QinblyEngagement.likeCount(it) }.take(30)
     }
-    var allComms by remember { mutableStateOf(false) }
     var allClips by remember { mutableStateOf(false) }
     val text = RemoteAppearance.feedTextColor
     val sub = RemoteAppearance.feedSecondaryTextColor
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        val shownComms = if (query.isBlank()) comms else comms.filter { qinblyMatch(query, it.name, it.description) }
-        QinblySectionTitle("Comunidades de jogos", text, topPad = 0.dp, label = if (allComms) "Ver menos" else "Ver tudo", onAll = if (shownComms.size > 3) ({ allComms = !allComms }) else null)
-        if (loaded && shownComms.isEmpty()) {
-            Text(if (query.isBlank()) "Ainda não há comunidades de jogos." else "Nenhuma comunidade de jogos encontrada para \"${query.trim()}\".", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
-        }
-        shownComms.take(if (allComms) 12 else 3).forEachIndexed { i, c ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(QinblyTileColors[(i + 2) % QinblyTileColors.size].toList())), contentAlignment = Alignment.Center) {
-                    Icon(androidx.compose.material.icons.Icons.Outlined.SportsEsports, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(c.name, color = text, fontWeight = FontWeight.Medium, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Text("${qinblyCount(c.members)} membros", color = sub, fontSize = 13.sp)
-                }
-                val member = c.joined || c.pending
-                Box(
-                    Modifier.height(32.dp).clip(RoundedCornerShape(16.dp))
-                        .then(if (member) Modifier.border(1.dp, sub.copy(alpha = 0.4f), RoundedCornerShape(16.dp)) else Modifier.background(qinblyAccentBrush()))
-                        .clickable(enabled = !member) {
-                            val token = prefs.getString("token", null)
-                            if (token.isNullOrBlank()) { onNotice("Entre na sua conta para participar de comunidades."); return@clickable }
-                            Thread {
-                                try {
-                                    val (joined, members, pending) = QinblyApi.toggleCommunityJoin(token, c.id)
-                                    mainHandler.post {
-                                        if (pending) onNotice("Pedido enviado. O dono precisa aprovar.")
-                                        comms = comms.map { if (it.id == c.id) it.copy(joined = joined, members = members, pending = pending) else it }
-                                        QinblyCache.communities.clear()
-                                    }
-                                } catch (e: Exception) { mainHandler.post { onNotice(e.message ?: "Não foi possível entrar.") } }
-                            }.start()
-                        }.padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center
-                ) { Text(if (c.pending) "Pedido enviado" else if (c.joined) "Membro" else "Entrar", color = if (member) sub else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium) }
-            }
-        }
-        QinblySectionTitle("Clipes em alta", text, topPad = 20.dp, label = if (allClips) "Ver menos" else "Ver tudo", onAll = if (clips.size > 6) ({ allClips = !allClips }) else null)
+        QinblySectionTitle("Clipes em alta", text, topPad = 0.dp, label = if (allClips) "Ver menos" else "Ver tudo", onAll = if (clips.size > 6) ({ allClips = !allClips }) else null)
         if (clips.isEmpty()) {
             Text(if (query.isBlank()) "Ainda não há clipes de jogos." else "Nenhum clipe encontrado para \"${query.trim()}\".", color = sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         } else {
@@ -8964,1386 +8703,7 @@ private fun QinblyFilterPill(label: String, selected: Boolean, count: Int = 0, o
     }
 }
 
-/** Troca "Conversas | Comunidades" no alto da aba Mensagens (Comunidades saiu da barra de baixo e fica aqui). [selected] é 1 (Conversas) ou 3 (Comunidades). */
-@Composable
-private fun QinblyMessagesSwitch(selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        listOf(1 to "Conversas", 3 to "Comunidades").forEach { (code, label) ->
-            val on = selected == code
-            Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).clickable { if (!on) onSelect(code) }, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(label, color = if (on) QiblyTheme.text else QiblyTheme.text.copy(alpha = 0.62f), fontSize = 17.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Medium)
-                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (on) QiblyTheme.text else Color.Transparent))
-            }
-        }
-    }
-}
-
-@Composable
-private fun CommunitiesPage(onNotice: (String) -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
-    val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
-    var selected by rememberKept("comm.selected", "Minhas")
-    var list by remember { mutableStateOf(QinblyCache.communities[selected] ?: emptyList<QinblyApi.CommunitySummary>()) }
-    var loading by remember { mutableStateOf(list.isEmpty()) }
-    var showCreate by remember { mutableStateOf(false) }
-    var invites by remember { mutableStateOf<List<QinblyApi.CommunitySummary>>(emptyList()) }
-    var openId by rememberKept<String?>("comm.openId", null)
-    var reload by remember { mutableIntStateOf(0) }
-    val filterKey = when (selected) { "Minhas" -> "mine"; "Em alta" -> "trending"; else -> "discover" }
-    LaunchedEffect(Unit) { QinblyCache.communities["Minhas"]?.let { QinblyCommunitiesUi.hasMine = it.isNotEmpty() } }
-    // Botão + do cabeçalho (aparece depois da primeira comunidade) abre a criação.
-    var seenCreateRequest by remember { mutableIntStateOf(QinblyCommunitiesUi.createRequest) }
-    LaunchedEffect(QinblyCommunitiesUi.createRequest) {
-        if (QinblyCommunitiesUi.createRequest != seenCreateRequest) {
-            seenCreateRequest = QinblyCommunitiesUi.createRequest
-            if (!prefs.getString("token", null).isNullOrBlank()) showCreate = true else onNotice("Entre na sua conta para participar de comunidades.")
-        }
-    }
-
-    LaunchedEffect(selected, reload) {
-        list = QinblyCache.communities[selected] ?: emptyList()
-        loading = list.isEmpty()
-        val token = prefs.getString("token", null)
-        if (!token.isNullOrBlank()) Thread {
-            val inv = runCatching { QinblyApi.getCommunities("invites", token).filter { it.invited && !it.isOwner && !it.joined } }.getOrNull()
-            if (inv != null) mainHandler.post { invites = inv }
-        }.start()
-        Thread {
-            try {
-                val result = QinblyApi.getCommunities(filterKey, token)
-                mainHandler.post { QinblyCache.communities[selected] = result; list = result; loading = false; if (filterKey == "mine") QinblyCommunitiesUi.hasMine = result.isNotEmpty() }
-            } catch (e: Exception) {
-                mainHandler.post { loading = false; onNotice(e.message ?: "Não foi possível carregar as comunidades.") }
-            }
-        }.start()
-    }
-
-    fun requireLogin(): String? {
-        val t = prefs.getString("token", null)
-        if (t.isNullOrBlank()) onNotice("Entre na sua conta para participar de comunidades.")
-        return t?.takeIf { it.isNotBlank() }
-    }
-
-    fun toggleJoin(c: QinblyApi.CommunitySummary) {
-        val token = requireLogin() ?: return
-        val optimistic = !c.joined
-        list = list.map { if (it.id == c.id) it.copy(joined = optimistic, members = (it.members + if (optimistic) 1 else -1).coerceAtLeast(0)) else it }
-        Thread {
-            try {
-                val (joined, members, pending) = QinblyApi.toggleCommunityJoin(token, c.id)
-                mainHandler.post {
-                    if (pending) onNotice("Pedido enviado. O dono precisa aprovar.")
-                    list = list.map { if (it.id == c.id) it.copy(joined = joined, members = members, pending = pending) else it }
-                    QinblyCache.communities.clear()
-                    if (selected == "Minhas" && !joined) list = list.filterNot { it.id == c.id }
-                }
-            } catch (e: Exception) {
-                mainHandler.post { list = list.map { if (it.id == c.id) c else it }; onNotice(e.message ?: "Não foi possível atualizar.") }
-            }
-        }.start()
-    }
-
-    Column(Modifier.fillMaxSize().background(RemoteAppearance.screenBackgroundColor).padding(start = 20.dp, end = 20.dp, top = 6.dp)) {
-        // Filtros em cartõezinhos (pílulas): o escolhido fica na cor do app.
-        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("Minhas", "Em alta", "Descobrir").forEach { item -> QinblyFilterPill(item, selected == item) { selected = item } }
-        }
-        Spacer(Modifier.height(12.dp))
-        if (selected == "Minhas" && invites.isNotEmpty()) {
-            Text("CONVITES · " + invites.size, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
-            invites.forEach { c ->
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(20.dp)).background(RemoteAppearance.screenTextColor.copy(alpha = 0.05f))
-                        .border(1.dp, RemoteAppearance.screenTextColor.copy(alpha = 0.10f), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    QinblyCommunityAvatar(c.name, 46.dp, c.avatarUrl)
-                    Column(Modifier.weight(1f)) {
-                        QinblyAccentText("CONVITE DE COMUNIDADE", fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp, maxLines = 1)
-                        Text(c.name, color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.Medium, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    }
-                    fun answer(ok: Boolean) {
-                        val token = requireLogin() ?: return
-                        invites = invites.filterNot { it.id == c.id }
-                        Thread {
-                            try { QinblyApi.respondCommunityInvite(token, c.id, ok); mainHandler.post { QinblyCache.communities.clear(); reload++ } }
-                            catch (e: Exception) { mainHandler.post { invites = invites + c; onNotice(e.message ?: "Não foi possível responder ao convite.") } }
-                        }.start()
-                    }
-                    Box(Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(RemoteAppearance.screenTextColor.copy(alpha = 0.08f)).clickable { answer(false) }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                        Text("Recusar", color = RemoteAppearance.screenTextColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    }
-                    Box(Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(qinblyAccentBrush()).clickable { answer(true) }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                        Text("Aceitar", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    }
-                }
-            }
-        }
-        if (loading && list.isEmpty()) {
-            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = QinblyBrand.Accent) }
-        } else if (list.isEmpty()) {
-            Text(
-                if (selected == "Minhas") "Você ainda não participa de comunidades." else "Ainda não há comunidades por aqui.",
-                color = RemoteAppearance.screenSecondaryTextColor
-            )
-            Spacer(Modifier.height(8.dp))
-            QinblyAccentText(if (selected == "Minhas") "Crie a sua ou descubra outras para participar." else "Seja a primeira pessoa a criar uma.",
-                modifier = Modifier.clickable { if (selected == "Minhas") selected = "Descobrir" else if (requireLogin() != null) showCreate = true })
-        } else {
-            LazyColumn(Modifier.fillMaxSize()) {
-                if (selected == "Minhas") item(key = "mine-label") { Text("SUAS COMUNIDADES", color = RemoteAppearance.screenSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)) }
-                items(list.filter { QinblyCommunitiesUi.query.isBlank() || it.name.contains(QinblyCommunitiesUi.query.trim(), ignoreCase = true) }, key = { it.id }) { c ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(18.dp)).background(RemoteAppearance.screenTextColor.copy(alpha = 0.05f))
-                            .border(1.dp, RemoteAppearance.screenTextColor.copy(alpha = 0.10f), RoundedCornerShape(18.dp)).clickable { openId = c.id }.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        QinblyCommunityAvatar(c.name, 56.dp, c.avatarUrl)
-                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(c.name, color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                if (selected == "Minhas") QinblyAccentText(if (c.isOwner) "Dono" else if (c.isAdmin) "Admin" else "Membro", fontSize = 11.5.sp, fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(QinblyBrand.Accent.copy(alpha = 0.22f)).border(1.dp, QinblyBrand.Accent, RoundedCornerShape(11.dp)).padding(horizontal = 9.dp, vertical = 2.dp))
-                            }
-                            if (c.lastMessage.isNotBlank()) Text(if (c.lastMessage.startsWith(QinblyChatBackgrounds.PREFIX)) "Plano de fundo alterado" else (if (c.lastSender.isNotBlank()) c.lastSender + ": " else "") + c.lastMessage, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text(if (c.members == 1) "1 membro" else "${c.members} membros", color = RemoteAppearance.screenSecondaryTextColor, fontSize = 14.sp)
-                        }
-                        if (selected == "Minhas") {
-                        } else if (c.isOwner) {
-                            QinblyAccentText("Sua", style = MaterialTheme.typography.labelMedium)
-                        } else if (c.joined) {
-                            OutlinedButton(onClick = { toggleJoin(c) }) { Text("Participando", color = RemoteAppearance.screenSecondaryTextColor) }
-                        } else if (c.pending) {
-                            OutlinedButton(onClick = { toggleJoin(c) }) { Text("Pedido enviado", color = RemoteAppearance.screenSecondaryTextColor) }
-                        } else {
-                            QinblyGradientButton(onClick = { toggleJoin(c) }, colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)) { Text(if (c.joinMode == "approval") "Pedir" else "Entrar") }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (showCreate) {
-        QinblyCreateCommunityDialog(
-            onDismiss = { showCreate = false },
-            onCreate = { name, description, emoji, isPrivate, invite, done ->
-                val token = prefs.getString("token", null)
-                if (token.isNullOrBlank()) { done("Entre na sua conta para criar uma comunidade."); return@QinblyCreateCommunityDialog }
-                Thread {
-                    try {
-                        val (created, added, requested) = QinblyApi.createCommunity(token, name, description, emoji, isPrivate, invite)
-                        mainHandler.post {
-                            done(null); showCreate = false
-                            QinblyCache.communities.clear()
-                            selected = "Minhas"; reload++
-                            openId = created.id
-                            onNotice(when {
-                                added > 0 && requested > 0 -> "Comunidade criada. $added adicionados e $requested convites enviados."
-                                added > 0 -> "Comunidade criada. $added adicionados."
-                                requested > 0 -> "Comunidade criada. $requested convites enviados."
-                                else -> "Comunidade criada."
-                            })
-                        }
-                    } catch (e: Exception) {
-                        mainHandler.post { done(e.message ?: "Não foi possível criar a comunidade. Confira se o servidor e o banco foram atualizados.") }
-                    }
-                }.start()
-            }
-        )
-    }
-    openId?.let { id ->
-        QinblyCommunityDialog(
-            communityId = id,
-            onNotice = onNotice,
-            onChanged = { QinblyCache.communities.clear(); reload++ },
-            onDismiss = { openId = null }
-        )
-    }
-}
-
-@Composable
-private fun QinblyCreateCommunityDialog(onDismiss: () -> Unit, onCreate: (String, String, String, Boolean, List<String>, (String?) -> Unit) -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { ctx.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
-    var errorText by remember { mutableStateOf<String?>(null) }
-    var name by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    val emoji = "👥"
-    var isPrivate by remember { mutableStateOf(false) }
-    var sending by remember { mutableStateOf(false) }
-    var picked by remember { mutableStateOf<List<QinblyApi.UserSummary>>(emptyList()) }
-    var showPicker by remember { mutableStateOf(false) }
-    var photoBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    var framingUri by remember { mutableStateOf<Uri?>(null) }
-    val photoPicker = rememberQinblyPhotoLauncher { uri -> if (uri != null) framingUri = uri }
-    framingUri?.let { fu ->
-        QinblyCircleFramerDialog(fu, onDone = { framed ->
-            photoBitmap = runCatching { ctx.contentResolver.openInputStream(framed)?.use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull()
-            framingUri = null
-        }, onCancel = { framingUri = null })
-    }
-    if (showPicker) {
-        QinblyInvitePickerDialog(token = prefs.getString("token", null).orEmpty(), initial = picked, onDone = { picked = it; showPicker = false }, onDismiss = { showPicker = false })
-    }
-    BackHandler(enabled = !sending) { onDismiss() }
-    QinblyDialog(
-        onDismissRequest = { if (!sending) onDismiss() },
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false),
-        lift = true
-    ) {
-        Surface(Modifier.fillMaxSize(), color = QiblyTheme.background) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(horizontal = 18.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { if (!sending) onDismiss() }, modifier = Modifier.offset(x = (-10).dp)) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    Text("Nova comunidade", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 30.sp)
-                    Text("Reúna pessoas em torno de um assunto.", color = QiblyTheme.secondary, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp, bottom = 18.dp))
-                    // Prévia: capa em degradê, foto sobreposta e nome ao vivo.
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(QiblyTheme.soft)) {
-                        Box(Modifier.fillMaxWidth().height(86.dp).background(qinblyAccentBrushH(0.9f)))
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).offset(y = (-30).dp), verticalAlignment = Alignment.Bottom) {
-                            Box(Modifier.size(72.dp).clickable { photoPicker.launch("image/*") }) {
-                                Box(Modifier.fillMaxSize().clip(CircleShape).background(QiblyTheme.card).border(3.dp, QiblyTheme.soft, CircleShape), contentAlignment = Alignment.Center) {
-                                    val bmp = photoBitmap
-                                    if (bmp != null) androidx.compose.foundation.Image(bmp.asImageBitmap(), contentDescription = "Foto da comunidade", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                    else if (name.isBlank()) Text("👥", fontSize = 26.sp) else QinblyInitialAvatar(name, name)
-                                }
-                            }
-                            Spacer(Modifier.weight(1f))
-                            Box(Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(50)).background(QiblyTheme.card).clickable { photoPicker.launch("image/*") }.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                                QinblyAccentText(if (photoBitmap == null) "Adicionar foto" else "Trocar foto", fontWeight = FontWeight.Medium, style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-                        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).offset(y = (-18).dp)) {
-                            Text(name.trim().ifBlank { "Nome da comunidade" }, color = if (name.isBlank()) QiblyTheme.secondary else QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 19.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text("1 membro · " + if (isPrivate) "Privada" else "Pública", color = QiblyTheme.secondary, fontSize = 13.sp)
-                        }
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    OutlinedTextField(
-                        value = name, onValueChange = { name = it.take(40) }, singleLine = true,
-                        label = { Text("Nome") },
-                        placeholder = { Text("Ex.: Amantes de Música", color = QiblyTheme.secondary) },
-                        supportingText = { Text("${name.length}/40", modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.End) },
-                        shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = description, onValueChange = { description = it.take(300) }, minLines = 1, maxLines = 4,
-                        label = { Text("Descrição") },
-                        placeholder = { Text("Sobre o que é a comunidade?", color = QiblyTheme.secondary) },
-                        shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()
-                    )
-                    Text("Tipo de comunidade", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(QiblyTheme.soft).padding(4.dp)) {
-                        listOf(false to "Pública", true to "Privada").forEach { (value, label) ->
-                            val on = isPrivate == value
-                            Box(
-                                Modifier.weight(1f).clip(RoundedCornerShape(50)).then(if (on) Modifier.background(qinblyAccentBrushH()) else Modifier)
-                                    .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { isPrivate = value }.padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) { Text(label, color = if (on) Color.White else QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 15.sp) }
-                        }
-                    }
-                    Text(
-                        if (isPrivate) "Só aparece para membros e convidados. Quem quiser entrar precisa de aprovação."
-                        else "Qualquer pessoa pode encontrar e entrar na comunidade.",
-                        color = QiblyTheme.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, start = 4.dp)
-                    )
-                    // Convidar amigos
-                    Row(
-                        Modifier.padding(top = 18.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(QiblyTheme.soft).clickable { showPicker = true }.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Convidar amigos", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-                            Text(if (picked.isEmpty()) "Escolha quem você quer na comunidade" else if (picked.size == 1) "1 pessoa escolhida" else "${picked.size} pessoas escolhidas", color = QiblyTheme.secondary, fontSize = 13.sp)
-                        }
-                        if (picked.isNotEmpty()) {
-                            val shown = picked.take(3)
-                            Box(Modifier.padding(end = 6.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy((-12).dp), verticalAlignment = Alignment.CenterVertically) {
-                                    shown.forEach { u ->
-                                        Box(Modifier.size(32.dp).clip(CircleShape).background(qinblyAccentBrush()).border(2.dp, QiblyTheme.soft, CircleShape), contentAlignment = Alignment.Center) {
-                                            if (u.avatarUrl.isNotBlank()) AsyncImage(model = u.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                            else QinblyInitialAvatar(u.username, u.username)
-                                        }
-                                    }
-                                    if (picked.size > 3) Box(Modifier.size(32.dp).clip(CircleShape).background(QiblyTheme.card).border(2.dp, QiblyTheme.soft, CircleShape), contentAlignment = Alignment.Center) {
-                                        Text("+${picked.size - 3}", color = QiblyTheme.text, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                                    }
-                                }
-                            }
-                        }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = QiblyTheme.secondary)
-                    }
-                    if (picked.isNotEmpty()) Text("Quem não aceita ser adicionado em comunidades recebe um convite para aceitar.", color = QiblyTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
-                    errorText?.let { Text(it, color = Color(0xFFD33B3B), style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) }
-                    Spacer(Modifier.height(18.dp))
-                }
-                QinblyGradientButton(
-                    enabled = !sending && name.trim().length >= 3,
-                    onClick = {
-                        sending = true
-                        errorText = null
-                        onCreate(name.trim(), description.trim(), emoji, isPrivate, picked.map { it.username }) { err -> sending = false; errorText = err }
-                    },
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White),
-                    modifier = Modifier.fillMaxWidth().height(54.dp)
-                ) { Text(if (sending) "Criando..." else "Criar comunidade", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp) }
-                Spacer(Modifier.height(12.dp))
-            }
-        }
-    }
-}
-
-/** Escolher quem convidar entre as pessoas que eu sigo. */
-@Composable
-private fun QinblyInvitePickerDialog(token: String, initial: List<QinblyApi.UserSummary>, onDone: (List<QinblyApi.UserSummary>) -> Unit, onDismiss: () -> Unit) {
-    var all by remember { mutableStateOf<List<QinblyApi.UserSummary>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var query by remember { mutableStateOf("") }
-    var chosen by remember { mutableStateOf(initial.map { it.username }.toSet()) }
-    LaunchedEffect(token) {
-        all = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QinblyApi.getFollowingUsers(token) }.getOrDefault(emptyList()) }
-        loading = false
-    }
-    BackHandler { onDismiss() }
-    QinblyDialog(
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false),
-        lift = true
-    ) {
-        Surface(Modifier.fillMaxSize(), color = QiblyTheme.background) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(horizontal = 18.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss, modifier = Modifier.offset(x = (-10).dp)) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                }
-                Text("Convidar amigos", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 26.sp)
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it }, singleLine = true, placeholder = { Text("Buscar entre quem você segue", color = QiblyTheme.secondary) },
-                    shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp)
-                )
-                val q = query.trim().lowercase()
-                val shown = all.filter { q.isEmpty() || it.username.lowercase().contains(q) || it.displayName.lowercase().contains(q) }
-                if (loading) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp, color = QinblyBrand.Accent) }
-                else if (shown.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text(if (all.isEmpty()) "Você ainda não segue ninguém." else "Ninguém encontrado.", color = QiblyTheme.secondary)
-                } else LazyColumn(Modifier.weight(1f)) {
-                    items(shown, key = { it.username }) { u ->
-                        val on = u.username in chosen
-                        Row(Modifier.fillMaxWidth().clickable { chosen = if (on) chosen - u.username else chosen + u.username }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(44.dp).clip(CircleShape).background(qinblyAccentBrush()), contentAlignment = Alignment.Center) {
-                                if (u.avatarUrl.isNotBlank()) AsyncImage(model = u.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                else QinblyInitialAvatar(u.username, u.username)
-                            }
-                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                Text(u.displayName.ifBlank { u.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Text("@" + u.username, color = QiblyTheme.secondary, fontSize = 13.sp, maxLines = 1)
-                            }
-                            Icon(if (on) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, contentDescription = null, tint = if (on) QinblyBrand.Accent else QiblyTheme.secondary, modifier = Modifier.size(26.dp))
-                        }
-                    }
-                }
-                QinblyGradientButton(
-                    onClick = { onDone(all.filter { it.username in chosen }) },
-                    shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White),
-                    modifier = Modifier.fillMaxWidth().height(54.dp)
-                ) { Text(if (chosen.isEmpty()) "Pronto" else "Confirmar (${chosen.size})", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp) }
-                Spacer(Modifier.height(12.dp))
-            }
-        }
-    }
-}
-
-
-
-private fun qinblyNameColor(username: String): Color {
-    val palette = listOf(Color(0xFFD9480F), Color(0xFF7C3AED), Color(0xFF0E9F6E), Color(0xFF0B7285), Color(0xFFC2255C), Color(0xFF5F3DC4), Color(0xFF2B8A3E), Color(0xFFE67700))
-    return palette[(username.hashCode() and 0x7fffffff) % palette.size]
-}
-
-/** Foto da comunidade; enquanto não houver foto, círculo azul com a letra inicial do nome. */
-/** Tela "Editar comunidade": abre na hora com os dados que o app já tem; só o Salvar fala com o servidor. */
-@Composable
-private fun QinblyEditCommunityScreen(
-    community: QinblyApi.CommunitySummary,
-    onBack: () -> Unit,
-    onSave: (org.json.JSONObject, Uri?) -> Unit
-) {
-    var name by remember { mutableStateOf(community.name) }
-    var description by remember { mutableStateOf(community.description) }
-    var joinMode by remember { mutableStateOf(community.joinMode) }
-    var writeMode by remember { mutableStateOf(community.writeMode) }
-    var rules by remember { mutableStateOf(community.rules) }
-    var showRulesField by remember { mutableStateOf(false) }
-    var photoUri by remember { mutableStateOf<Uri?>(null) }
-    var framingUri by remember { mutableStateOf<Uri?>(null) }
-    val photoPicker = rememberQinblyPhotoLauncher { uri -> if (uri != null) framingUri = uri }
-    framingUri?.let { fu -> QinblyCircleFramerDialog(fu, onDone = { photoUri = it; framingUri = null }, onCancel = { framingUri = null }) }
-    val valid = name.trim().length >= 3
-    @Composable
-    fun ChoiceCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, last: Boolean, onClick: () -> Unit) {
-        Column {
-            Row(Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) QinblyBrand.Accent.copy(alpha = 0.18f) else QiblyTheme.soft), contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = if (selected) QinblyBrand.Accent else QiblyTheme.secondary, modifier = Modifier.size(19.dp))
-                }
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(title, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
-                    Text(subtitle, color = QiblyTheme.secondary, fontSize = 12.sp)
-                }
-                if (selected) Box(Modifier.size(22.dp).clip(CircleShape).background(qinblyAccentBrush()), contentAlignment = Alignment.Center) { Icon(Icons.Default.Check, contentDescription = "Selecionado", tint = Color.White, modifier = Modifier.size(15.dp)) }
-                else Box(Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, QiblyTheme.border, CircleShape))
-            }
-            if (!last) HorizontalDivider(color = QiblyTheme.border)
-        }
-    }
-    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-            Text("Editar comunidade", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp)
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(8.dp))
-            Box(Modifier.size(96.dp).clickable { photoPicker.launch("image/*") }, contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxSize().clip(CircleShape).background(qinblyAccentBrush()), contentAlignment = Alignment.Center) {
-                    if (photoUri != null) AsyncImage(model = photoUri, contentDescription = "Nova foto", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    else if (community.avatarUrl.isNotBlank()) AsyncImage(model = community.avatarUrl, contentDescription = "Foto da comunidade", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    else QinblyInitialAvatar(name.ifBlank { "Q" }, name.ifBlank { "Q" })
-                }
-                Box(Modifier.align(Alignment.BottomEnd).size(32.dp).clip(CircleShape).background(qinblyAccentBrush()).border(2.dp, QiblyTheme.background, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.PhotoCamera, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
-                }
-            }
-            QinblyAccentText("Trocar foto", fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp).clickable { photoPicker.launch("image/*") })
-            Text("NOME", color = QiblyTheme.secondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp))
-            OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
-                supportingText = { Text("${name.length}/40", modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.End) })
-            Text("DESCRIÇÃO", color = QiblyTheme.secondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp))
-            OutlinedTextField(value = description, onValueChange = { description = it.take(300) }, minLines = 2, maxLines = 4, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Sobre o que é a comunidade?") })
-            Text("QUEM PODE ENTRAR", color = QiblyTheme.secondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(QiblyTheme.card)) {
-                ChoiceCard("Qualquer um", "Entra direto", Icons.Outlined.Public, joinMode == "open", false) { joinMode = "open" }
-                ChoiceCard("Com aprovação", "Você aceita cada pedido", Icons.Outlined.Lock, joinMode == "approval", true) { joinMode = "approval" }
-            }
-            Text("QUEM PODE ESCREVER", color = QiblyTheme.secondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(QiblyTheme.card)) {
-                ChoiceCard("Todos", "Todo membro escreve", Icons.Outlined.Groups, writeMode == "all", false) { writeMode = "all" }
-                ChoiceCard("Só admins", "Os outros só leem", Icons.Outlined.Shield, writeMode == "admins", true) { writeMode = "admins" }
-            }
-            Column(Modifier.fillMaxWidth().padding(top = 18.dp).clip(RoundedCornerShape(16.dp)).background(QiblyTheme.card)) {
-                Row(Modifier.fillMaxWidth().clickable { showRulesField = !showRulesField }.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Description, contentDescription = null, tint = QiblyTheme.secondary)
-                    Text("Regras da comunidade", color = QiblyTheme.text, modifier = Modifier.weight(1f).padding(start = 12.dp), fontSize = 15.sp)
-                    Icon(if (showRulesField) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight, contentDescription = null, tint = QiblyTheme.secondary)
-                }
-                if (showRulesField) OutlinedTextField(value = rules, onValueChange = { rules = it.take(2000) }, minLines = 4, maxLines = 8, shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp), placeholder = { Text("Escreva as regras para os membros") })
-            }
-            Spacer(Modifier.height(16.dp))
-        }
-        QinblyGradientButton(
-            onClick = {
-                val f = org.json.JSONObject().put("name", name.trim()).put("description", description.trim()).put("joinMode", joinMode).put("writeMode", writeMode).put("rules", rules.trim())
-                onSave(f, photoUri)
-            },
-            enabled = valid,
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(52.dp)
-        ) { Text("Salvar", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp) }
-        Spacer(Modifier.height(12.dp))
-    }
-}
-
-/** Topo das telas de dentro da comunidade: voltar, título no meio e (opcional) o menu à direita. */
-@Composable
-private fun QinblyCommunityTopBar(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-        Text(title, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { trailing() }
-    }
-}
-
-/** Atalhos de dentro da comunidade: Chat, Membros, Permissões, Pedidos (admins) e Ajustes (dono). */
-@Composable
-private fun QinblyInfoSection(text: String) {
-    Text(text, color = QiblyTheme.secondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 0.dp))
-}
-
-@Composable
-private fun QinblyInfoGroup(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp).clip(RoundedCornerShape(18.dp)).background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(18.dp)), content = content)
-}
-
-@Composable
-private fun QinblyInfoRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, onClick: (() -> Unit)?, last: Boolean = false,
-    tint: Color = QinblyBrand.Accent, titleColor: Color = QiblyTheme.text,
-    trailing: @Composable () -> Unit = { Icon(Icons.Default.ChevronRight, contentDescription = null, tint = QiblyTheme.secondary) }
-) {
-    Column {
-        Row(
-            Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable { onClick() } else Modifier).padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(Modifier.size(42.dp).clip(CircleShape).background(tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-            }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(title, color = titleColor, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
-                Text(subtitle, color = QiblyTheme.secondary, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
-            trailing()
-        }
-        if (!last) HorizontalDivider(color = QiblyTheme.border, modifier = Modifier.padding(start = 14.dp))
-    }
-}
-
-@Composable
-private fun QinblyAvatarStack(list: List<QinblyApi.CommunityMember>) {
-    Row(Modifier.padding(end = 4.dp), horizontalArrangement = Arrangement.spacedBy((-10).dp), verticalAlignment = Alignment.CenterVertically) {
-        list.take(4).forEach { m ->
-            Box(Modifier.size(30.dp).clip(CircleShape).border(1.5.dp, QiblyTheme.card, CircleShape)) { QiblyAccountAvatar(m.username, m.avatarUrl, 30.dp) { } }
-        }
-    }
-    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = QiblyTheme.secondary)
-}
-
-@Composable
-private fun QinblyPermRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, desc: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = QiblyTheme.text.copy(alpha = 0.9f), modifier = Modifier.size(26.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(title, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(desc, color = QiblyTheme.secondary, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
-        }
-        Switch(checked = on, onCheckedChange = onChange, enabled = enabled, colors = qinblySwitchColors())
-    }
-}
-
-/** Linha de membro: foto, nome, etiqueta Dono/Admin e três pontinhos; clicar e segurar abre o mesmo menu. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun QinblyMemberRow(
-    m: QinblyApi.CommunityMember, canManage: Boolean, menuOpen: Boolean, viewerIsOwner: Boolean,
-    onOpenMenu: (QinblyApi.CommunityMember) -> Unit, onCloseMenu: () -> Unit,
-    onProfile: (QinblyApi.CommunityMember) -> Unit, onAction: (QinblyApi.CommunityMember, String) -> Unit
-) {
-    Row(
-        Modifier.fillMaxWidth()
-            .background(if (menuOpen) QiblyTheme.soft else Color.Transparent)
-            .combinedClickable(onClick = { onProfile(m) }, onLongClick = { if (canManage) onOpenMenu(m) })
-            .padding(start = 14.dp, end = if (canManage) 4.dp else 14.dp, top = 7.dp, bottom = 7.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        QiblyAccountAvatar(m.username, m.avatarUrl, 48.dp) { onProfile(m) }
-        Column(Modifier.padding(start = 12.dp, end = 8.dp).weight(1f)) {
-            Text(m.displayName.ifBlank { "@" + m.username }, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text("@" + m.username, color = QiblyTheme.secondary, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
-        val badge = when (m.role) { "owner" -> "Dono"; "admin" -> "Admin"; else -> "" }
-        if (badge.isNotEmpty()) QinblyAccentText(badge, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(QinblyBrand.Accent.copy(alpha = 0.22f)).border(1.dp, QinblyBrand.Accent, RoundedCornerShape(11.dp)).padding(horizontal = 9.dp, vertical = 3.dp))
-        if (canManage) Box {
-            IconButton(onClick = { onOpenMenu(m) }) { Icon(Icons.Default.MoreVert, contentDescription = "Opções", tint = QiblyTheme.secondary) }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = onCloseMenu) {
-                DropdownMenuItem(text = { Text("Ver perfil") }, leadingIcon = { Icon(Icons.Outlined.PersonOutline, null) }, onClick = { onCloseMenu(); onProfile(m) })
-                if (viewerIsOwner && m.role == "member") DropdownMenuItem(text = { Text("Tornar admin") }, leadingIcon = { Icon(Icons.Outlined.Shield, null) }, onClick = { onCloseMenu(); onAction(m, "admin") })
-                if (viewerIsOwner && m.role == "admin") DropdownMenuItem(text = { Text("Remover de admin") }, leadingIcon = { Icon(Icons.Outlined.Shield, null) }, onClick = { onCloseMenu(); onAction(m, "member") })
-                DropdownMenuItem(text = { Text("Remover da comunidade", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.PersonRemove, null, tint = Color(0xFFD92D20)) }, onClick = { onCloseMenu(); onAction(m, "remove") })
-            }
-        }
-    }
-}
-
-@Composable
-private fun QinblyCommunityAvatar(name: String, diameter: Dp, imageUrl: String = "") {
-    Box(Modifier.size(diameter).clip(CircleShape).background(qinblyAccentBrush()), contentAlignment = Alignment.Center) {
-        if (imageUrl.isNotBlank()) AsyncImage(model = imageUrl, contentDescription = "Foto da comunidade", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else QinblyInitialAvatar(name.ifBlank { "Q" }, name.ifBlank { "Q" })
-    }
-}
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun QinblyCommunityDialog(communityId: String, onNotice: (String) -> Unit, onChanged: () -> Unit, onDismiss: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
-    val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
-    var community by remember { mutableStateOf<QinblyApi.CommunitySummary?>(null) }
-    var posts by remember { mutableStateOf<List<QinblyApi.CommunityPost>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var text by remember { mutableStateOf("") }
-    var sending by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    var confirmLeave by remember { mutableStateOf(false) }
-    var confirmClear by remember { mutableStateOf(false) }
-    var myBubble by remember { mutableStateOf(prefs.getString("chat_bubble", "") ?: "") }
-    var showBubblePicker by remember { mutableStateOf(false) }
-    val bubbleScope = androidx.compose.runtime.rememberCoroutineScope()
-    LaunchedEffect(Unit) {
-        val tk = prefs.getString("token", null)
-        if (!tk.isNullOrBlank()) {
-            val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getMyChatBubble(tk) }
-            if (b != null) { myBubble = b; prefs.edit().putString("chat_bubble", b).apply() }
-        }
-    }
-    var sheetPost by remember { mutableStateOf<QinblyApi.CommunityPost?>(null) }
-    var sheetAnchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    var bgMenuPos by remember { mutableStateOf<androidx.compose.ui.unit.IntOffset?>(null) }
-    var hiddenPosts by remember { mutableStateOf(prefs.getStringSet("community_hidden_$communityId", emptySet()) ?: emptySet<String>()) }
-    var showReport by remember { mutableStateOf(false) }
-    var showMenu by remember { mutableStateOf(false) }
-    var showInfo by remember { mutableStateOf(false) }
-    var showEdit by remember { mutableStateOf(false) }
-    var showInfoMenu by remember { mutableStateOf(false) }
-    var showRules by remember { mutableStateOf(false) }
-    var subScreen by remember { mutableStateOf("") }
-    var memberTarget by remember { mutableStateOf<QinblyApi.CommunityMember?>(null) }
-    var memberSearch by remember { mutableStateOf("") }
-    var showEmoji by remember { mutableStateOf(false) }
-    val cKb = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val cFocus = androidx.compose.ui.platform.LocalFocusManager.current
-    var showAttach by remember { mutableStateOf(false) }
-    var refresh by remember { mutableIntStateOf(0) }
-    var mutedFlag by remember { mutableStateOf(prefs.getBoolean("community_muted_$communityId", false)) }
-    var descPinned by remember { mutableStateOf(prefs.getBoolean("community_desc_pinned_$communityId", true)) }
-    var clearedAt by remember { mutableStateOf(prefs.getString("community_cleared_$communityId", "") ?: "") }
-    // Plano de fundo da comunidade (vale só neste aparelho) e botão de ocultar a descrição grande.
-    var cBgKey by remember { mutableStateOf(prefs.getString("community_bg_$communityId", "") ?: "") }
-    val cBg = QinblyChatBackgrounds.byKey(cBgKey) ?: if (!QiblyTheme.dark) QinblyChatBackgrounds.byKey("c_branco") else null
-    val cBgRes = cBg?.res
-    var showCBgPicker by remember { mutableStateOf(false) }
-    var descHidden by remember { mutableStateOf(prefs.getBoolean("community_desc_hidden_$communityId", false)) }
-    androidx.compose.runtime.DisposableEffect(cBg?.key) {
-        QinblyChatChrome.light = cBg?.light
-        QinblyChatChrome.color = cBg?.let { QinblyChatBackgrounds.barColor(it) }
-        onDispose { QinblyChatChrome.light = null; QinblyChatChrome.color = null }
-    }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-
-    // A conversa atualiza sozinha a cada poucos segundos.
-    LaunchedEffect(communityId) { while (true) { kotlinx.coroutines.delay(6_000L); refresh++ } }
-    LaunchedEffect(communityId, refresh) {
-        val token = prefs.getString("token", null)
-        Thread {
-            try {
-                val (c, p) = QinblyApi.getCommunity(communityId, token)
-                mainHandler.post { community = c; posts = p; loading = false }
-            } catch (e: Exception) {
-                mainHandler.post { loading = false; if (community == null) onNotice(e.message ?: "Não foi possível abrir a comunidade.") }
-            }
-        }.start()
-    }
-    val chat = remember(posts, clearedAt, hiddenPosts) { posts.sortedBy { it.createdAt }.filter { (clearedAt.isBlank() || it.createdAt > clearedAt) && it.id !in hiddenPosts } }
-    LaunchedEffect(chat.size) { if (chat.isNotEmpty()) listState.scrollToItem(chat.lastIndex + 0) }
-    QinblyKeepChatAtBottom(listState, chat.lastIndex)
-
-    var recordingVoiceC by remember { mutableStateOf(false) }
-    fun sendCWith(action: (String, String) -> Unit) {
-        val token = prefs.getString("token", null)
-        val cid = community?.id
-        if (token.isNullOrBlank() || cid == null) { onNotice("Entre na sua conta para enviar mensagens."); return }
-        if (sending) return
-        sending = true
-        Thread {
-            try {
-                action(token, cid)
-                mainHandler.post { sending = false; showAttach = false; refresh++ }
-            } catch (e: Exception) { mainHandler.post { sending = false; onNotice(e.message ?: "Não foi possível enviar.") } }
-        }.start()
-    }
-    var showCPoll by remember { mutableStateOf(false) }
-    var showCStickerCreator by remember { mutableStateOf(false) }
-    var cStickerRefresh by remember { mutableIntStateOf(0) }
-    val cDocPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) sendCWith { token, cid -> QinblyApi.sendCommunityFile(context, token, cid, uri) }
-    }
-    // Câmera padrão do app (a mesma do Criar), em vez da câmera do celular.
-    var showCAppCamera by remember { mutableStateOf(false) }
-    // Foto da galeria passa pelo MESMO editor da câmera (padrão do app) antes de enviar.
-    val cGalleryPicker = rememberQinblyPhotoLauncher(onCamera = { showCAppCamera = true }) { uri ->
-        if (uri != null) { qinblySetPickedMedia(uri, false); showCAppCamera = true }
-    }
-    var pendingCPhoto by remember { mutableStateOf<java.io.File?>(null) }
-    fun launchCCamera() { showCAppCamera = true }
-    if (showCAppCamera) QinblyCameraCapture(
-        onResult = { u ->
-            showCAppCamera = false
-            sendCWith { token, cid -> try { QinblyApi.sendCommunityImage(context, token, cid, u) } finally { u.path?.let { java.io.File(it).delete() } } }
-        },
-        onDismiss = { showCAppCamera = false }
-    )
-    val cCameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launchCCamera() else onNotice("Permita a câmera para tirar a foto.")
-    }
-    fun cCameraShot() {
-        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) launchCCamera()
-        else cCameraPermission.launch(android.Manifest.permission.CAMERA)
-    }
-    val cContactPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val data = result.data?.data ?: return@rememberLauncherForActivityResult
-        try {
-            context.contentResolver.query(data, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, null)?.use { cur ->
-                if (cur.moveToFirst()) {
-                    val who = cur.getString(0).orEmpty()
-                    val number = cur.getString(1).orEmpty()
-                    sendCWith { token, cid -> QinblyApi.addCommunityPost(token, cid, "Contato: $who\n$number") }
-                }
-            }
-        } catch (_: Exception) { onNotice("Não foi possível ler o contato escolhido.") }
-    }
-    fun sendCLocation() {
-        try {
-            val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
-            val best = lm.getProviders(true).mapNotNull { try { lm.getLastKnownLocation(it) } catch (_: SecurityException) { null } }.maxByOrNull { it.time }
-            if (best == null) onNotice("Não consegui pegar sua localização. Ligue o GPS e tente de novo.")
-            else sendCWith { token, cid -> QinblyApi.addCommunityPost(token, cid, "Minha localização:\nhttps://maps.google.com/?q=" + best.latitude + "," + best.longitude) }
-        } catch (_: SecurityException) { onNotice("Permita a localização para enviar onde você está.") }
-    }
-    val cLocationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (res.values.any { it }) sendCLocation() else onNotice("Permita a localização para enviar onde você está.")
-    }
-    val cMicPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) recordingVoiceC = true else onNotice("Permita o microfone para gravar a mensagem de voz.")
-    }
-    fun startCVoice() {
-        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) recordingVoiceC = true
-        else cMicPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-    }
-    fun onCAttach(label: String) {
-        when (label) {
-            "Galeria" -> cGalleryPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            "Contato" -> cContactPicker.launch(android.content.Intent(android.content.Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
-            "Localização" -> {
-                val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                    androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                if (granted) sendCLocation() else cLocationPermission.launch(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION))
-            }
-            "Áudio" -> startCVoice()
-            "Documento" -> cDocPicker.launch(arrayOf("application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "text/plain", "text/csv", "application/zip"))
-            "Enquete" -> showCPoll = true
-            else -> onNotice("$label: ainda não está disponível.")
-        }
-    }
-    if (showCStickerCreator) {
-        QinblyStickerCreateDialog(QinblyBrand.Accent, onNotice, onDismiss = { showCStickerCreator = false }, onCreated = { cStickerRefresh++ })
-    }
-    if (showCPoll) {
-        QinblyPollCreateDialog(QinblyBrand.Accent, onDismiss = { showCPoll = false }) { question, options ->
-            showCPoll = false
-            sendCWith { token, cid -> QinblyApi.sendCommunityPoll(token, cid, question, options) }
-        }
-    }
-    fun voteC(poll: QinblyApi.ChatPoll, index: Int) {
-        val token = prefs.getString("token", null) ?: return
-        Thread {
-            try {
-                val r = QinblyApi.voteChatPoll(token, poll.id, index)
-                mainHandler.post { posts = posts.map { q -> if (q.poll?.id == poll.id) q.copy(poll = q.poll?.copy(votes = r.votes, myVote = r.myVote)) else q } }
-            } catch (e: Exception) { mainHandler.post { onNotice(e.message ?: "Não foi possível votar.") } }
-        }.start()
-    }
-
-    fun sendPost(c: QinblyApi.CommunitySummary) {
-        val token = prefs.getString("token", null) ?: return
-        val body = text.trim()
-        if (body.isBlank() || sending) return
-        sending = true
-        Thread {
-            try {
-                QinblyApi.addCommunityPost(token, c.id, body)
-                mainHandler.post { text = ""; sending = false; showEmoji = false; refresh++ }
-            } catch (e: Exception) { mainHandler.post { sending = false; onNotice(e.message ?: "Não foi possível enviar.") } }
-        }.start()
-    }
-    fun toggleJoin(c: QinblyApi.CommunitySummary) {
-        val token = prefs.getString("token", null)
-        if (token.isNullOrBlank()) { onNotice("Entre na sua conta para participar de comunidades."); return }
-        Thread {
-            try {
-                val (joined, members, pending) = QinblyApi.toggleCommunityJoin(token, c.id)
-                mainHandler.post { community = c.copy(joined = joined, members = members, pending = pending); if (pending) onNotice("Pedido enviado. O dono precisa aprovar."); onChanged() }
-            } catch (e: Exception) { mainHandler.post { onNotice(e.message ?: "Não foi possível atualizar.") } }
-        }.start()
-    }
-    fun shareCommunity(c: QinblyApi.CommunitySummary) {
-        try {
-            val share = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "Entre na comunidade ${c.name} no ${QinblyBrand.Name}!") }
-            context.startActivity(Intent.createChooser(share, "Compartilhar comunidade"))
-        } catch (_: Exception) { onNotice("Não foi possível abrir o compartilhamento neste aparelho.") }
-    }
-    fun memberAction(m: QinblyApi.CommunityMember, action: String) {
-        val token = prefs.getString("token", null)
-        if (token.isNullOrBlank()) { onNotice("Entre na sua conta."); return }
-        Thread {
-            try {
-                QinblyApi.communityMemberAction(token, communityId, m.userId, action)
-                mainHandler.post { refresh++; onChanged() }
-            } catch (e: Exception) { mainHandler.post { onNotice(e.message ?: "Não foi possível concluir.") } }
-        }.start()
-    }
-    fun copyCommunityLink(c: QinblyApi.CommunitySummary) {
-        try {
-            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("Link da comunidade", "https://qinbly.pages.dev/#/community/" + c.id))
-            onNotice("Link copiado.")
-        } catch (_: Exception) { onNotice("Não foi possível copiar o link.") }
-    }
-    fun savePerm(field: String, value: String) {
-        val cc = community ?: return
-        val token = prefs.getString("token", null)
-        if (token.isNullOrBlank()) { onNotice("Entre na sua conta."); return }
-        val nj = if (field == "joinMode") value else cc.joinMode
-        val nw = if (field == "writeMode") value else cc.writeMode
-        community = cc.copy(joinMode = nj, writeMode = nw)
-        Thread {
-            try {
-                val f = org.json.JSONObject().put("name", cc.name).put("description", cc.description).put("joinMode", nj).put("writeMode", nw).put("rules", cc.rules)
-                val updated = QinblyApi.updateCommunity(token, cc.id, f)
-                mainHandler.post { community = updated.copy(memberList = cc.memberList); onChanged() }
-            } catch (e: Exception) { mainHandler.post { refresh++; onNotice(e.message ?: "Não foi possível salvar.") } }
-        }.start()
-    }
-    // Voltar (botão do celular e seta): sobe uma tela só. A janela da comunidade recebe o botão do celular antes do app, então a regra fica no onDismissRequest dela.
-    val communityBack: () -> Unit = { if (showEmoji) showEmoji = false else if (showEdit) showEdit = false else if (showInfo) { if (subScreen.isNotEmpty()) subScreen = "" else showInfo = false } else onDismiss() }
-
-    QinblyDialog(onDismissRequest = communityBack, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false), lift = true) {
-        Surface(Modifier.fillMaxSize(), color = QiblyTheme.background) {
-            val c = community
-            if (c == null) {
-                Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                    if (loading) Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = QinblyBrand.Accent) }
-                    else Text("Comunidade não encontrada.", color = QiblyTheme.secondary, modifier = Modifier.padding(16.dp))
-                }
-            } else if (showEdit) {
-                QinblyEditCommunityScreen(
-                    community = c,
-                    onBack = { showEdit = false },
-                    onSave = { fields, photoUri ->
-                        showEdit = false
-                        val token = prefs.getString("token", null)
-                        if (token.isNullOrBlank()) { onNotice("Entre na sua conta."); return@QinblyEditCommunityScreen }
-                        // Aparece na hora; o servidor confirma em seguida.
-                        community = c.copy(
-                            name = fields.optString("name", c.name), description = fields.optString("description", c.description),
-                            joinMode = fields.optString("joinMode", c.joinMode), writeMode = fields.optString("writeMode", c.writeMode), rules = fields.optString("rules", c.rules)
-                        )
-                        Thread {
-                            try {
-                                val f = org.json.JSONObject(fields.toString())
-                                if (photoUri != null) f.put("avatarFileId", QinblyApi.uploadCommunityPhoto(context, token, photoUri))
-                                val updated = QinblyApi.updateCommunity(token, c.id, f)
-                                mainHandler.post { community = updated.copy(memberList = c.memberList); onChanged(); onNotice("Comunidade salva.") }
-                            } catch (e: Exception) { mainHandler.post { refresh++; onNotice(e.message ?: "Não foi possível salvar a comunidade.") } }
-                        }.start()
-                    }
-                )
-            } else if (showInfo) {
-                val myUsername = prefs.getString("username", "").orEmpty()
-                val pendingList = if (c.isAdmin) c.memberList.filter { it.role == "pending" } else emptyList()
-                val q = memberSearch.trim().lowercase()
-                val visible = c.memberList.filter { it.role != "pending" && (q.isEmpty() || it.username.lowercase().contains(q) || it.displayName.lowercase().contains(q)) }
-                val staff = visible.filter { it.role == "owner" || it.role == "admin" }.sortedBy { if (it.role == "owner") 0 else 1 }
-                val regular = visible.filter { it.role != "owner" && it.role != "admin" }
-                fun canManage(m: QinblyApi.CommunityMember) = c.isAdmin && m.role != "owner" && !m.username.equals(myUsername, true) && (c.isOwner || m.role == "member")
-                Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                    if (subScreen == "members" || subScreen == "pending") {
-                        QinblyCommunityTopBar(c.name, onBack = { subScreen = "" })
-                        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp).clip(RoundedCornerShape(18.dp)).background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(18.dp)).padding(top = 12.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (subScreen == "pending") "Pedidos (${pendingList.size})" else "Membros (${c.members})", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
-                                if (c.isAdmin) Row(Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).border(1.5.dp, QinblyBrand.Accent, RoundedCornerShape(18.dp)).clickable { shareCommunity(c) }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Default.Add, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(18.dp))
-                                    QinblyAccentText("Convidar", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                }
-                            }
-                            if (subScreen == "members") OutlinedTextField(
-                                value = memberSearch, onValueChange = { memberSearch = it }, singleLine = true,
-                                placeholder = { Text("Buscar membro…", color = QiblyTheme.secondary) },
-                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = QiblyTheme.secondary) },
-                                shape = RoundedCornerShape(24.dp),
-                                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedContainerColor = QiblyTheme.soft, unfocusedContainerColor = QiblyTheme.soft, unfocusedBorderColor = Color.Transparent, focusedBorderColor = QinblyBrand.Accent),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
-                            )
-                            androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 12.dp)) {
-                                if (subScreen == "pending") {
-                                    if (pendingList.isEmpty()) item { Text("Nenhum pedido no momento.", color = QiblyTheme.secondary, modifier = Modifier.padding(16.dp)) }
-                                    items(pendingList, key = { "p" + it.userId }) { m ->
-                                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            QiblyAccountAvatar(m.username, m.avatarUrl, 48.dp) { QinblyTagNav.profile = m.username }
-                                            Text(m.displayName.ifBlank { "@" + m.username }, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(start = 12.dp).weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                            TextButton(onClick = { memberAction(m, "reject") }) { Text("Recusar", color = QiblyTheme.secondary) }
-                                            QinblyGradientButton(onClick = { memberAction(m, "approve") }, colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)) { Text("Aceitar") }
-                                        }
-                                    }
-                                } else {
-                                    items(staff, key = { "s" + it.userId }) { m ->
-                                        QinblyMemberRow(m, canManage(m), memberTarget?.userId == m.userId, c.isOwner, { memberTarget = it }, { memberTarget = null }, { QinblyTagNav.profile = it.username }, { mm, a -> memberAction(mm, a) })
-                                    }
-                                    items(regular, key = { "m" + it.userId }) { m ->
-                                        QinblyMemberRow(m, canManage(m), memberTarget?.userId == m.userId, c.isOwner, { memberTarget = it }, { memberTarget = null }, { QinblyTagNav.profile = it.username }, { mm, a -> memberAction(mm, a) })
-                                    }
-                                    if (visible.isEmpty()) item { Text("Ninguém encontrado.", color = QiblyTheme.secondary, modifier = Modifier.padding(16.dp)) }
-                                }
-                            }
-                        }
-                    } else if (subScreen == "perms" && c.isOwner) {
-                        QinblyCommunityTopBar(c.name, onBack = { subScreen = "" })
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp).clip(RoundedCornerShape(18.dp)).background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(Icons.Outlined.Shield, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(26.dp))
-                                Text("Permissões da Comunidade", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            }
-                            HorizontalDivider(color = QiblyTheme.border)
-                            QinblyPermRow(Icons.Outlined.ChatBubbleOutline, "Enviar mensagens", "Permitir que todos os membros enviem mensagens. Desligado, só os administradores escrevem.", c.writeMode == "all", c.isOwner) { savePerm("writeMode", if (it) "all" else "admins") }
-                            HorizontalDivider(color = QiblyTheme.border)
-                            QinblyPermRow(Icons.Outlined.HowToReg, "Aprovar novos membros", "Novos membros entram somente após aprovação de um administrador.", c.joinMode == "approval", c.isOwner) { savePerm("joinMode", if (it) "approval" else "open") }
-                        }
-                        if (!c.isOwner) Text("Só o dono da comunidade pode mudar estas opções.", color = QiblyTheme.secondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp))
-                    } else {
-                        QinblyCommunityTopBar("Informações da Comunidade", onBack = { showInfo = false }) {
-                            Box {
-                                IconButton(onClick = { showInfoMenu = true }) { QinblyTwoDashIcon(QiblyTheme.text) }
-                                DropdownMenu(expanded = showInfoMenu, onDismissRequest = { showInfoMenu = false }) {
-                                    if (c.isOwner) DropdownMenuItem(text = { Text("Editar comunidade") }, leadingIcon = { Icon(Icons.Outlined.Edit, null, tint = QinblyBrand.Accent) }, onClick = { showInfoMenu = false; showEdit = true })
-                                    DropdownMenuItem(text = { Text("Copiar link") }, leadingIcon = { Icon(Icons.Outlined.Link, null, tint = QinblyBrand.Accent) }, onClick = { showInfoMenu = false; copyCommunityLink(c) })
-                                    if (!c.isOwner) DropdownMenuItem(text = { Text("Denunciar") }, leadingIcon = { Icon(Icons.Outlined.Flag, null, tint = Color(0xFFF5B301)) }, onClick = { showInfoMenu = false; showReport = true })
-                                    if (c.isOwner) DropdownMenuItem(text = { Text("Excluir comunidade", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFD92D20)) }, onClick = { showInfoMenu = false; confirmDelete = true })
-                                    else if (c.joined) DropdownMenuItem(text = { Text("Sair da comunidade", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.Logout, null, tint = Color(0xFFD92D20)) }, onClick = { showInfoMenu = false; confirmLeave = true })
-                                }
-                            }
-                        }
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-                            // Cartão da comunidade: foto, nome, descrição, pública/privada e quantos membros.
-                            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(20.dp))
-                                .background(if (QiblyTheme.dark) androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF241A44), Color(0xFF15121F))) else androidx.compose.ui.graphics.Brush.linearGradient(listOf(QiblyTheme.card, QiblyTheme.card)))
-                                .border(1.dp, QiblyTheme.border, RoundedCornerShape(20.dp)).padding(14.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    Box(Modifier.border(2.dp, qinblyAccentBrush(), CircleShape).padding(3.dp)) { QinblyCommunityAvatar(c.name, 76.dp, c.avatarUrl) }
-                                    Column(Modifier.weight(1f)) {
-                                        Text(c.name, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 21.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                        if (c.description.isNotBlank() && !descHidden) Text(c.description, color = QiblyTheme.text.copy(alpha = 0.85f), fontSize = 13.sp, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-                                        Text(if (c.isOwner) "Você é o dono" else if (c.isAdmin) "Você é administrador" else if (c.joined) "Você é membro" else "Você ainda não é membro", color = QinblyBrand.Accent, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp))
-                                        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Row(Modifier.height(24.dp).clip(RoundedCornerShape(12.dp)).background(QinblyBrand.Accent.copy(alpha = 0.22f)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                                Icon(if (c.isPrivate) Icons.Outlined.Lock else Icons.Outlined.Public, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(14.dp))
-                                                QinblyAccentText(if (c.isPrivate) "Privada" else "Pública", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                                            }
-                                            Text(if (c.members == 1) "1 membro" else "${c.members} membros", color = QiblyTheme.secondary, fontSize = 12.5.sp)
-                                        }
-                                    }
-                                }
-                                if (c.isOwner) Box(Modifier.align(Alignment.TopEnd).size(30.dp).clip(CircleShape).background(QinblyBrand.Accent.copy(alpha = 0.25f)).border(1.dp, QinblyBrand.Accent, CircleShape).clickable { showEdit = true }, contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = "Editar comunidade", tint = QinblyBrand.Accent, modifier = Modifier.size(16.dp))
-                                }
-                            }
-                            // Botões: quem ainda não é membro vê entrar/pedir para entrar; membro vê compartilhar, silenciar e plano de fundo.
-                            val isMember = c.joined || c.isAdmin || c.isOwner
-                            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOfNotNull(
-                                    if (!isMember) Triple(if (c.pending) "Pedido enviado" else if (c.joinMode == "approval") "Pedir para entrar" else "Entrar na comunidade", Icons.Outlined.ChatBubbleOutline, 0) else null,
-                                    Triple("Compartilhar link", Icons.Outlined.Share, 1),
-                                    if (isMember) Triple(if (mutedFlag) "Reativar" else "Silenciar", if (mutedFlag) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, 2) else null,
-                                    if (isMember) Triple("Plano de fundo", Icons.Outlined.Image, 3) else null
-                                ).forEach { (label, icon, kind) ->
-                                    val primary = kind == 0
-                                    Column(
-                                        Modifier.weight(1f).height(68.dp).clip(RoundedCornerShape(16.dp))
-                                            .then(if (primary) Modifier.background(qinblyAccentBrush()) else Modifier.background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(16.dp)))
-                                            .clickable {
-                                                when (kind) {
-                                                    0 -> toggleJoin(c)
-                                                    1 -> shareCommunity(c)
-                                                    2 -> { mutedFlag = !mutedFlag; prefs.edit().putBoolean("community_muted_$communityId", mutedFlag).apply() }
-                                                    else -> showCBgPicker = true
-                                                }
-                                            }.padding(horizontal = 4.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Icon(icon, contentDescription = null, tint = if (primary) Color.White else QinblyBrand.Accent, modifier = Modifier.size(24.dp))
-                                        Text(label, color = if (primary) Color.White else QiblyTheme.text, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, lineHeight = 13.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 5.dp))
-                                    }
-                                }
-                            }
-                            // Todo mundo vê: membros, administradores e regras.
-                            QinblyInfoGroup {
-                                QinblyInfoRow(Icons.Outlined.Groups, "Membros", if (c.members == 1) "1 membro" else "${c.members} membros", { subScreen = "members" }) { QinblyAvatarStack(c.memberList.filter { it.role != "pending" }) }
-                                QinblyInfoRow(Icons.Outlined.Shield, "Administradores", (if (staff.size == 1) "1 administrador" else "${staff.size} administradores"), { subScreen = "members" }) { QinblyAvatarStack(staff) }
-                                QinblyInfoRow(Icons.Outlined.Description, "Regras da comunidade", c.rules.lineSequence().firstOrNull { it.isNotBlank() } ?: "Leia as regras antes de participar", { showRules = true }, last = true)
-                            }
-                            // Só quem manda: o dono e os administradores veem a administração; o dono vê mais.
-                            if (c.isAdmin || c.isOwner) {
-                                QinblyInfoSection(if (c.isOwner) "ADMINISTRAÇÃO · VOCÊ É O DONO" else "ADMINISTRAÇÃO · VOCÊ É ADMINISTRADOR")
-                                QinblyInfoGroup {
-                                    QinblyInfoRow(Icons.Outlined.PersonAdd, "Pedidos para entrar", if (pendingList.isEmpty()) "Nenhum pedido no momento" else if (pendingList.size == 1) "1 pedido esperando" else "${pendingList.size} pedidos esperando", { subScreen = "pending" }, last = !c.isOwner)
-                                    if (c.isOwner) QinblyInfoRow(Icons.Outlined.VpnKey, "Permissões", "Quem entra e quem escreve", { subScreen = "perms" })
-                                    if (c.isOwner) QinblyInfoRow(Icons.Outlined.PushPin, "Fixar descrição no chat", "A descrição aparece no alto da conversa", null, trailing = {
-                                        Switch(checked = descPinned, onCheckedChange = { descPinned = it; prefs.edit().putBoolean("community_desc_pinned_$communityId", it).apply() }, colors = qinblySwitchColors())
-                                    })
-                                    if (c.isOwner) QinblyInfoRow(Icons.Outlined.Edit, "Editar comunidade", "Nome, foto, descrição e regras", { showEdit = true })
-                                    if (c.isOwner) QinblyInfoRow(Icons.Outlined.DeleteOutline, "Excluir comunidade", "Apaga tudo e não dá para desfazer", { confirmDelete = true }, last = true, tint = Color(0xFFD92D20), titleColor = Color(0xFFD92D20))
-                                }
-                            }
-                            // Só para quem é membro: configurações pessoais (valem só para você).
-                            if (isMember) {
-                                QinblyInfoSection("MINHAS CONFIGURAÇÕES")
-                                QinblyInfoGroup {
-                                    QinblyInfoRow(Icons.Outlined.NotificationsNone, "Notificações", "Receber avisos desta comunidade", null, trailing = {
-                                        Switch(checked = !mutedFlag, onCheckedChange = { mutedFlag = !it; prefs.edit().putBoolean("community_muted_$communityId", mutedFlag).apply() }, colors = qinblySwitchColors())
-                                    })
-                                    QinblyInfoRow(Icons.Outlined.Sms, "Cor do meu balão", "Só você vê as suas mensagens assim", { showBubblePicker = true })
-                                    QinblyInfoRow(Icons.Outlined.Description, "Mostrar descrição", "Mostra o texto da comunidade no cartão", null, last = true, trailing = {
-                                        Switch(checked = !descHidden, onCheckedChange = { descHidden = !it; prefs.edit().putBoolean("community_desc_hidden_$communityId", descHidden).apply() }, colors = qinblySwitchColors())
-                                    })
-                                }
-                            }
-                            // Quem não é o dono pode denunciar; membro que não é dono também pode sair.
-                            if (!c.isOwner) {
-                                QinblyInfoGroup {
-                                    QinblyInfoRow(Icons.Outlined.Flag, "Denunciar comunidade", "Avisa a equipe do Qinbly", { showReport = true }, last = !c.joined, tint = Color(0xFFF5B301))
-                                    if (c.joined) QinblyInfoRow(Icons.Outlined.Logout, "Sair da comunidade", "Você deixa de ser membro", { confirmLeave = true }, last = true, tint = Color(0xFFD92D20), titleColor = Color(0xFFD92D20))
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                @Composable
-                fun ChatOptionItems(close: () -> Unit) {
-                                DropdownMenuItem(text = { Text("Dados da comunidade") }, leadingIcon = { Icon(Icons.Outlined.Info, null, tint = QinblyBrand.Accent) }, onClick = { close(); showInfo = true })
-                                DropdownMenuItem(text = { Text("Cor do meu balão") }, leadingIcon = { Icon(Icons.Outlined.Sms, null, tint = QinblyBrand.Accent) }, onClick = { close(); showBubblePicker = true })
-                    DropdownMenuItem(text = { Text("Plano de fundo") }, leadingIcon = { Icon(Icons.Outlined.Image, null, tint = QinblyBrand.Accent) }, onClick = { close(); showCBgPicker = true })
-                                if (c.isOwner) DropdownMenuItem(text = { Text(if (descPinned) "Desafixar descrição" else "Fixar descrição") }, leadingIcon = { Icon(Icons.Outlined.PushPin, null, tint = QinblyBrand.Accent) }, onClick = { close(); descPinned = !descPinned; prefs.edit().putBoolean("community_desc_pinned_$communityId", descPinned).apply() })
-                                DropdownMenuItem(text = { Text(if (mutedFlag) "Reativar notificação" else "Silenciar notificação") }, leadingIcon = { Icon(if (mutedFlag) Icons.Outlined.NotificationsNone else Icons.Outlined.NotificationsOff, null, tint = QinblyBrand.Accent) }, onClick = { close(); mutedFlag = !mutedFlag; prefs.edit().putBoolean("community_muted_$communityId", mutedFlag).apply() })
-                                DropdownMenuItem(text = { Text("Limpar conversa") }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFE5484D)) }, onClick = { close(); confirmClear = true })
-                                if (!c.isOwner) DropdownMenuItem(text = { Text("Denunciar comunidade") }, leadingIcon = { Icon(Icons.Outlined.Flag, null, tint = Color(0xFFF5B301)) }, onClick = { close(); showReport = true })
-                                if (c.isOwner) DropdownMenuItem(text = { Text("Excluir comunidade", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFD92D20)) }, onClick = { close(); confirmDelete = true })
-                                else if (c.joined) DropdownMenuItem(text = { Text("Sair da comunidade", color = Color(0xFFD92D20)) }, leadingIcon = { Icon(Icons.Outlined.Logout, null, tint = Color(0xFFD92D20)) }, onClick = { close(); confirmLeave = true })
-                }
-                Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-                    // Topo: voltar, foto, nome, membros, menu
-                    Row(Modifier.fillMaxWidth().background(QiblyTheme.card).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                        Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { showInfo = true }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            QinblyCommunityAvatar(c.name, 40.dp, c.avatarUrl)
-                            Column(Modifier.padding(start = 10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(c.name, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = QiblyTheme.secondary, modifier = Modifier.size(18.dp))
-                                }
-                                Text(if (c.members == 1) "1 membro" else "${c.members} membros", color = QiblyTheme.secondary, fontSize = 12.sp)
-                            }
-                        }
-                        Box {
-                            IconButton(onClick = { showMenu = true }) { QinblyTwoDashIcon(QiblyTheme.text) }
-                            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) { ChatOptionItems { showMenu = false } }
-                        }
-                    }
-                    HorizontalDivider(color = QiblyTheme.border)
-                    // Mensagem fixada: a descrição da comunidade
-                    if (descPinned && !descHidden && c.description.isNotBlank()) Row(Modifier.fillMaxWidth().background((if (QiblyTheme.dark) Color.Transparent else QinblyBrand.Accent.copy(alpha = 0.08f))).clickable { showInfo = true }.padding(start = 16.dp, end = 12.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        QinblyAccentIcon(Icons.Outlined.PushPin, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(androidx.compose.ui.text.buildAnnotatedString { withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Medium)) { append("Descrição: ") }; append(c.description) }, color = QiblyTheme.text, fontSize = 13.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp).weight(1f))
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = QiblyTheme.secondary, modifier = Modifier.size(18.dp))
-                    }
-                    // Conversa
-                    Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().then(when { cBg == null -> Modifier.background(QiblyTheme.background); cBgRes != null -> Modifier.paint(androidx.compose.ui.res.painterResource(cBgRes), contentScale = ContentScale.Crop); else -> Modifier.background(Color(cBg.color)) }).pointerInput(Unit) { detectTapGestures(onLongPress = { off -> bgMenuPos = androidx.compose.ui.unit.IntOffset(off.x.toInt(), off.y.toInt()) }) }) {
-                        bgMenuPos?.let { pos -> Box(Modifier.offset { pos }) { DropdownMenu(expanded = true, onDismissRequest = { bgMenuPos = null }) { ChatOptionItems { bgMenuPos = null } } } }
-                        if (chat.isEmpty()) {
-                            Text(if (c.joined || c.isOwner) "Ainda não há mensagens. Comece a conversa!" else "Entre na comunidade para ver e enviar mensagens.", color = QiblyTheme.secondary, modifier = Modifier.align(Alignment.Center).padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        } else {
-                            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
-                                items(chat.size, key = { chat[it].id }) { idx ->
-                                    val p = chat[idx]
-                                    val zone = java.time.ZoneId.systemDefault()
-                                    fun instOf(x: QinblyApi.CommunityPost) = try { java.time.Instant.parse(x.createdAt) } catch (_: Exception) { null }
-                                    fun dayOf(x: QinblyApi.CommunityPost) = instOf(x)?.atZone(zone)?.toLocalDate()
-                                    val thisAt = instOf(p)
-                                    val prevAt = if (idx > 0) instOf(chat[idx - 1]) else null
-                                    val day = dayOf(p)
-                                    // Igual às Mensagens: novo grupo no primeiro balão, ao mudar o dia ou após mais de 1 hora; o rótulo traz dia + hora.
-                                    val newGroup = day != null && thisAt != null && (idx == 0 || prevAt == null || dayOf(chat[idx - 1]) != day)
-                                    if (newGroup && thisAt != null && day != null) {
-                                        val today = java.time.LocalDate.now(zone)
-                                        val months = listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
-                                        val label = when (day) {
-                                            today -> "Hoje"
-                                            today.minusDays(1) -> "Ontem"
-                                            else -> "${day.dayOfMonth} de ${months[day.monthValue - 1]}" + (if (day.year != today.year) " de ${day.year}" else "")
-                                        }
-                                        Box(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
-                                            Text(label, color = QiblyTheme.secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                                                modifier = Modifier.clip(RoundedCornerShape(13.dp)).background(if (cBg?.light == true) Color.Black.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 5.dp))
-                                        }
-                                    }
-                                    val sameSenderAsPrev = idx > 0 && chat[idx - 1].username == p.username && !newGroup
-                                    val nextPost = chat.getOrNull(idx + 1)
-                                    val lastOfSequence = nextPost == null || nextPost.username != p.username || dayOf(nextPost) != day
-                                    val mine = p.mine
-                                    var bubbleBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-                                    val isMedia = p.poll == null && p.fileUrl.isBlank() && p.stickerUrl.isBlank() && p.audioUrl.isBlank() && p.imageUrl.isNotBlank()
-                                    val isSticker = p.stickerUrl.isNotBlank() || QinblyStickers.idOf(p.body) != null
-                                    val textOnly = p.poll == null && p.fileUrl.isBlank() && p.stickerUrl.isBlank() && p.audioUrl.isBlank() && p.imageUrl.isBlank() && QinblyStickers.idOf(p.body) == null
-                                    val myStyle = if (mine && textOnly) QinblyChatBubbles.byKey(myBubble) else null
-                                    val bShape = run {
-                                        val big = 20.dp; val small = 6.dp
-                                        val alone = !sameSenderAsPrev && lastOfSequence
-                                        val inner = sameSenderAsPrev
-                                        val tailed = !lastOfSequence || alone
-                                        if (mine) RoundedCornerShape(topStart = big, bottomStart = big, topEnd = if (inner) small else big, bottomEnd = if (tailed) small else big)
-                                        else RoundedCornerShape(topEnd = big, bottomEnd = big, topStart = if (inner) small else big, bottomStart = if (tailed) small else big)
-                                    }
-                                    val bubbleCol = if (isSticker) Color.Transparent else if (mine) QinblyBrand.Accent else if (cBg != null) (if (cBg.light) (if (cBg.key == "c_branco") Color(0xFFEDEFF4) else Color.White) else Color(0xFF272A3D)) else if (QiblyTheme.dark) QiblyTheme.soft else Color(0xFFE9ECF1)
-                                    val bubbleTxt = if (mine) Color.White else if (cBg != null) (if (cBg.light) Color(0xFF111827) else Color.White) else if (QiblyTheme.dark) Color.White else Color(0xFF111827)
-                                    Row(Modifier.fillMaxWidth().padding(top = if (sameSenderAsPrev) 2.dp else 10.dp), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
-                                        if (!mine) { if (lastOfSequence) QiblyAccountAvatar(p.username, p.avatarUrl, 28.dp) { QinblyTagNav.profile = p.username } else Spacer(Modifier.size(28.dp)); Spacer(Modifier.width(6.dp)) }
-                                        Column(
-                                            Modifier.widthIn(max = 300.dp)
-                                                .clip(bShape)
-                                                .then(if (myStyle != null) Modifier.background(myStyle.brush) else Modifier.background(bubbleCol))
-                                                .then(myStyle?.let { s -> s.border?.let { bc -> Modifier.border(s.borderWidth, bc, bShape) } } ?: Modifier)
-                                                .onGloballyPositioned { bubbleBounds = it.boundsInWindow() }
-                                                .combinedClickable(onClick = {}, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
-                                                .padding(horizontal = if (isMedia) 3.dp else 12.dp, vertical = if (isMedia) 3.dp else 6.dp)
-                                        ) {
-                                            if (!mine && !sameSenderAsPrev) Text(p.displayName.ifBlank { p.username } + if (p.username == c.ownerUsername) " · dono" else "", color = qinblyNameColor(p.username), fontWeight = FontWeight.Medium, fontSize = 12.sp)
-                                            val stickerId = QinblyStickers.idOf(p.body)
-                                            if (p.poll != null) QinblyChatPollBubble(p.poll, QinblyBrand.Accent, bubbleTxt) { index -> voteC(p.poll, index) }
-                                            else if (p.stickerUrl.isNotBlank()) AsyncImage(model = p.stickerUrl, contentDescription = "Figurinha", modifier = Modifier.size(120.dp))
-                                            else if (p.fileUrl.isNotBlank()) QinblyFileBubble(p.fileUrl, p.fileName, QinblyBrand.Accent, bubbleTxt)
-                                            else if (p.audioUrl.isNotBlank()) QinblyAudioBubble(p.audioUrl, p.audioSeconds, QinblyBrand.Accent, mine, bubbleTxt)
-                                            else if (p.imageUrl.isNotBlank()) AsyncImage(model = p.imageUrl, contentDescription = "Foto enviada", modifier = Modifier.width(294.dp).heightIn(min = 160.dp, max = 400.dp).clip(RoundedCornerShape(15.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                                            else if (stickerId != null) QinblyStickerView(stickerId) else QinblyRichText(p.body, myStyle?.textColor(bubbleTxt) ?: bubbleTxt, fontSize = 16.sp, onLongClick = { sheetAnchor = bubbleBounds; sheetPost = p })
-                                            if (!isSticker) QinblyBubbleMeta(qinblyMsgTime(p.createdAt), mine, false, (myStyle?.textColor(bubbleTxt) ?: bubbleTxt).copy(alpha = if (mine) 0.82f else 0.6f), modifier = if (isMedia) Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 3.dp) else Modifier.fillMaxWidth())
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if ((c.joined || c.isOwner) && (c.writeMode != "admins" || c.isAdmin)) {
-                        if (showAttach) {
-                            val attachOptions = listOf(
-                                Triple("Documento", Icons.Outlined.Description, Color(0xFF8A8A8E)),
-                                Triple("Galeria", Icons.Outlined.Image, QinblyBrand.Accent),
-                                Triple("Áudio", Icons.Outlined.Headphones, Color(0xFFF97316)),
-                                Triple("Localização", Icons.Outlined.LocationOn, Color(0xFF16A34A)),
-                                Triple("Contato", Icons.Outlined.PersonOutline, Color(0xFF8A8A8E)),
-                                Triple("Enquete", QinblyCreateIcons.poll, Color(0xFFEAB308))
-                            )
-                            androidx.compose.foundation.layout.FlowRow(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(QiblyTheme.soft).padding(vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly, maxItemsInEachRow = 3
-                            ) {
-                                attachOptions.forEach { (label, icon, color) ->
-                                    Column(Modifier.fillMaxWidth(0.3f).padding(vertical = 6.dp).clip(RoundedCornerShape(12.dp)).clickable { showAttach = false; onCAttach(label) },
-                                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Box(Modifier.size(50.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(25.dp)) }
-                                        Text(label, color = QiblyTheme.text, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                                    }
-                                }
-                            }
-                        }
-                        if (recordingVoiceC) {
-                            QinblyVoiceBar(
-                                accent = QinblyBrand.Accent, textColor = QiblyTheme.text, barColor = QiblyTheme.soft,
-                                onCancel = { recordingVoiceC = false },
-                                onTooShort = { recordingVoiceC = false; onNotice("Segure um pouco mais para gravar a mensagem.") },
-                                onFailed = { recordingVoiceC = false; onNotice("Não foi possível gravar o áudio neste aparelho.") },
-                                onSend = { file, secs ->
-                                    recordingVoiceC = false
-                                    sendCWith { token, cid ->
-                                        try { QinblyApi.sendCommunityVoice(context, token, cid, file, secs) } finally { file.delete() }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
-                            )
-                        } else {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            androidx.compose.material3.TextField(
-                                value = text, onValueChange = { text = it.take(2000) }, modifier = Modifier.weight(1f).then(if (cBg?.light == true) Modifier.shadow(2.dp, RoundedCornerShape(26.dp)).border(1.dp, Color(0x14000000), RoundedCornerShape(26.dp)) else Modifier).onFocusChanged { if (it.isFocused) showEmoji = false },
-                                placeholder = { Text("Mensagem…", maxLines = 1) }, shape = RoundedCornerShape(26.dp),
-                                colors = androidx.compose.material3.TextFieldDefaults.colors(
-                                    focusedContainerColor = when { cBg == null -> QiblyTheme.soft; cBg.light -> Color.White; else -> Color.White.copy(alpha = 0.14f) }, unfocusedContainerColor = when { cBg == null -> QiblyTheme.soft; cBg.light -> Color.White; else -> Color.White.copy(alpha = 0.14f) },
-                                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
-                                    cursorColor = QinblyBrand.Accent
-                                ),
-                                maxLines = 4,
-                                leadingIcon = {
-                                    IconButton(onClick = { showAttach = false; showEmoji = !showEmoji; if (showEmoji) { cKb?.hide(); cFocus.clearFocus() } else cKb?.show() }, modifier = Modifier.size(44.dp)) {
-                                        Icon(QinblyCreateIcons.sticker, contentDescription = "Emojis e figurinhas", tint = if (showEmoji) QinblyBrand.Accent else Muted, modifier = Modifier.size(30.dp))
-                                    }
-                                },
-                                trailingIcon = {
-                                    Row(Modifier.padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(onClick = { showEmoji = false; showAttach = !showAttach }, modifier = Modifier.size(42.dp)) {
-                                            Icon(Icons.Outlined.AttachFile, contentDescription = "Anexar", tint = if (showAttach) QinblyBrand.Accent else Muted, modifier = Modifier.size(28.dp))
-                                        }
-                                        IconButton(onClick = { cCameraShot() }, modifier = Modifier.size(42.dp)) {
-                                            Icon(Icons.Outlined.CameraAlt, contentDescription = "Câmera", tint = Muted, modifier = Modifier.size(28.dp))
-                                        }
-                                    }
-                                }
-                            )
-                            IconButton(
-                                onClick = { if (text.isBlank()) startCVoice() else sendPost(c) },
-                                modifier = Modifier.size(50.dp).background(QinblyBrand.Action, CircleShape), enabled = !sending
-                            ) {
-                                if (text.isBlank()) Icon(Icons.Outlined.Mic, contentDescription = "Gravar áudio", tint = Color.White, modifier = Modifier.size(26.dp))
-                                else Icon(Icons.Default.Send, contentDescription = "Enviar mensagem", tint = Color.White, modifier = Modifier.size(25.dp))
-                            }
-                        }
-                        }
-                        if (showEmoji) {
-                            QinblyStickerGrid(QinblyBrand.Accent, QiblyTheme.soft, QiblyTheme.text, cStickerRefresh,
-                                onCreate = { showCStickerCreator = true },
-                                onPick = { sticker ->
-                                    sendCWith { token, cid -> QinblyApi.sendCommunitySticker(token, cid, sticker) }
-                                }, onNotice = onNotice,
-                                modifier = Modifier.fillMaxWidth().height(300.dp).background(QiblyTheme.background).padding(10.dp),
-                                onEmoji = { e -> text = (text + e).take(2000) })
-                        }
-                    } else if (c.joined || c.isOwner) {
-                        Text("Só admins podem escrever nesta comunidade.", color = QiblyTheme.secondary, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
-                    } else if (c.pending) {
-                        Text("Pedido enviado. Quando o dono aprovar, você já pode conversar.", color = QiblyTheme.secondary, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
-                    } else {
-                        QinblyGradientButton(onClick = { toggleJoin(c) }, shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(12.dp).height(50.dp)) {
-                            Text(if (c.joinMode == "approval") "Pedir para entrar" else "Entrar na comunidade", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-                        }
-                    }
-                }
-            }
-            if (showBubblePicker) {
-                QinblyBubblePickerScreen(
-                    current = myBubble, peerName = c?.name.orEmpty(), peerBubble = "",
-                    onSave = { key ->
-                        showBubblePicker = false
-                        val before = myBubble
-                        myBubble = key
-                        prefs.edit().putString("chat_bubble", key).apply()
-                        val tk = prefs.getString("token", null)
-                        if (!tk.isNullOrBlank()) bubbleScope.launch {
-                            try {
-                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.setMyChatBubble(tk, key) }
-                                onNotice("Balão salvo.")
-                            } catch (_: Exception) {
-                                myBubble = before
-                                prefs.edit().putString("chat_bubble", before).apply()
-                                onNotice("Não consegui salvar o balão agora. Tente de novo.")
-                            }
-                        }
-                    },
-                    onDismiss = { showBubblePicker = false }
-                )
-            }
-            sheetPost?.let { sp ->
-                if (c != null) {
-                    val mm = QinblyApi.MessageSummary(id = sp.id, body = sp.body, senderId = "", createdAt = sp.createdAt, audioUrl = sp.audioUrl, audioSeconds = sp.audioSeconds, imageUrl = sp.imageUrl, fileUrl = sp.fileUrl, fileName = sp.fileName, poll = sp.poll, stickerUrl = sp.stickerUrl)
-                    QinblyMessageSheet(mm, sheetAnchor, sp.mine, false, "", {}, QinblyBrand.Accent, QiblyTheme.card, QiblyTheme.text,
-                        onDismiss = { sheetPost = null }, onCanceled = {},
-                        onHide = { id -> hiddenPosts = hiddenPosts + id; prefs.edit().putStringSet("community_hidden_$communityId", hiddenPosts).apply() },
-                        onReport = {}, onReply = {}, onTogglePin = {}, onSavedSticker = {}, onNotice = onNotice,
-                        community = true, senderName = sp.displayName.ifBlank { sp.username }, onBubble = { showBubblePicker = true },
-                        onDelete = if (sp.mine || c.isOwner) ({
-                            val token = prefs.getString("token", null)
-                            if (token != null) {
-                                posts = posts.filterNot { it.id == sp.id }
-                                Thread {
-                                    try { QinblyApi.deleteCommunityPost(token, c.id, sp.id) }
-                                    catch (e: Exception) { mainHandler.post { refresh++; onNotice(e.message ?: "Não foi possível excluir.") } }
-                                }.start()
-                            }
-                        }) else null)
-                }
-            }
-            if (showRules && c != null) {
-                AlertDialog(
-                    onDismissRequest = { showRules = false },
-                    title = { Text("Regras da comunidade") },
-                    text = { Text(c.rules.ifBlank { "O dono ainda não escreveu as regras." }, modifier = Modifier.verticalScroll(rememberScrollState())) },
-                    confirmButton = { TextButton(onClick = { showRules = false }) { Text("Fechar") } }
-                )
-            }
-            if (confirmDelete && c != null) {
-                AlertDialog(
-                    shape = RoundedCornerShape(28.dp), containerColor = QiblyTheme.dialog,
-                    onDismissRequest = { confirmDelete = false },
-                    title = { Text("Excluir comunidade?") },
-                    text = { Text("Todas as publicações e membros serão removidos. Não dá para desfazer.") },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            confirmDelete = false
-                            val token = prefs.getString("token", null) ?: return@TextButton
-                            Thread {
-                                try {
-                                    QinblyApi.deleteCommunity(token, c.id)
-                                    mainHandler.post { onChanged(); onNotice("Comunidade excluída."); onDismiss() }
-                                } catch (e: Exception) { mainHandler.post { onNotice(e.message ?: "Não foi possível excluir.") } }
-                            }.start()
-                        }) { Text("Excluir", color = Color(0xFFD33B3B)) }
-                    },
-                    dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } }
-                )
-            }
-            if (confirmLeave && c != null) {
-                AlertDialog(
-                    shape = RoundedCornerShape(28.dp), containerColor = QiblyTheme.dialog,
-                    onDismissRequest = { confirmLeave = false },
-                    title = { Text("Sair da comunidade?") },
-                    text = { Text("Você deixa de ver e enviar mensagens em ${c.name}. Dá para entrar de novo depois.") },
-                    confirmButton = { TextButton(onClick = { confirmLeave = false; showInfo = false; toggleJoin(c) }) { Text("Sair", color = Color(0xFFD33B3B)) } },
-                    dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Cancelar") } }
-                )
-            }
-            if (showCBgPicker) {
-                QinblyBackgroundPickerScreen(
-                    current = cBgKey,
-                    onSave = { key ->
-                        showCBgPicker = false
-                        cBgKey = key
-                        prefs.edit().putString("community_bg_$communityId", key).apply()
-                        onNotice(if (key.isBlank()) "Plano de fundo removido." else "Plano de fundo da comunidade trocado.")
-                    },
-                    onDismiss = { showCBgPicker = false }
-                )
-            }
-            if (confirmClear) {
-                AlertDialog(
-                    shape = RoundedCornerShape(28.dp), containerColor = QiblyTheme.dialog,
-                    onDismissRequest = { confirmClear = false },
-                    title = { Text("Limpar conversa?") },
-                    text = { Text("Isso apaga as mensagens só da sua tela. Para os outros membros, nada muda.") },
-                    confirmButton = { TextButton(onClick = { confirmClear = false; val nowIso = java.time.Instant.now().toString(); clearedAt = nowIso; prefs.edit().putString("community_cleared_$communityId", nowIso).apply() }) { Text("Limpar", color = QinblyBrand.Accent) } },
-                    dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } }
-                )
-            }
-            if (showReport && c != null) {
-                ReportReasonDialog(title = "Denunciar comunidade: qual o motivo?", onDismiss = { showReport = false }) { reason ->
-                    showReport = false
-                    val token = prefs.getString("token", null)
-                    if (token.isNullOrBlank()) onNotice("Entre na sua conta para denunciar.")
-                    else Thread {
-                        try { QinblyApi.reportContent(token, "community", c.id, reason); mainHandler.post { onNotice("Denúncia enviada. Obrigado por avisar.") } }
-                        catch (e: Exception) { mainHandler.post { onNotice(e.message ?: "Não foi possível enviar a denúncia.") } }
-                    }.start()
-                }
-            }
-        }
-    }
-}
-
-// ---- Comunidade: denúncia e contas bloqueadas ----
+// ---- Denúncia e contas bloqueadas ----
 private val reportReasons = listOf(
     "Spam" to "spam",
     "Assédio ou bullying" to "harassment",
@@ -11743,7 +10103,7 @@ private data class QinblyNavState(val tab: Int, val notifications: Boolean, val 
 
 /**
  * Padrão do app: voltar SEMPRE volta para a tela anterior, do jeito que a pessoa deixou (busca com o texto e os resultados,
- * lista rolada, comunidade aberta...), nunca fecha tudo e joga no início.
+ * lista rolada...), nunca fecha tudo e joga no início.
  * QinblyKeep guarda "onde a pessoa estava" fora da tela, para sobreviver quando a tela sai da composição.
  */
 private object QinblyKeep {
@@ -11764,7 +10124,7 @@ private fun rememberKeptListState(key: String): androidx.compose.foundation.lazy
     remember(key) { QinblyKeep.obtain(key) { androidx.compose.foundation.lazy.LazyListState() } }
 
 /**
- * Quando uma janela por cima (busca, lista de seguidores, hashtag, clipes, conversa da comunidade) abre um perfil,
+ * Quando uma janela por cima (busca, lista de seguidores, hashtag, clipes) abre um perfil,
  * ela se fecha para o perfil aparecer. Antes de fechar, ela deixa aqui como se reabre: ao voltar do perfil pelo botão
  * de voltar (do celular ou da tela), a janela volta como estava.
  */
@@ -17627,10 +15987,9 @@ private fun QinblyAccountPrivacyControls(prefs: android.content.SharedPreference
     var isPrivate by remember { mutableStateOf(false) }
     var whoMessage by remember { mutableStateOf("all") }
     var whoComment by remember { mutableStateOf("all") }
-    var whoAddCommunity by remember { mutableStateOf("all") }
     LaunchedEffect(token) {
         val r = if (token.isBlank()) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QinblyApi.getPrivacy(token) }.getOrNull() }
-        if (r != null) { isPrivate = r.optBoolean("is_private"); whoMessage = r.optString("who_can_message", "all"); whoComment = r.optString("who_can_comment", "all"); whoAddCommunity = r.optString("who_can_add_community", "all").ifBlank { "all" } } else failed = true
+        if (r != null) { isPrivate = r.optBoolean("is_private"); whoMessage = r.optString("who_can_message", "all"); whoComment = r.optString("who_can_comment", "all") } else failed = true
         loaded = true
     }
     fun save(field: String, value: Any, undo: () -> Unit) {
@@ -17666,11 +16025,6 @@ private fun QinblyAccountPrivacyControls(prefs: android.content.SharedPreference
         Choices(listOf("all" to "Todos", "followers" to "Só seus seguidores", "nobody" to "Ninguém"), whoComment) { v ->
             val before = whoComment; whoComment = v; save("who_can_comment", v) { whoComment = before }
         }
-        Text("QUEM PODE ME ADICIONAR EM COMUNIDADES", color = RemoteAppearance.screenSecondaryTextColor, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
-        Choices(listOf("all" to "Todos", "following" to "Só quem eu sigo", "nobody" to "Ninguém"), whoAddCommunity) { v ->
-            val before = whoAddCommunity; whoAddCommunity = v; save("who_can_add_community", v) { whoAddCommunity = before }
-        }
-        Text("Quem não puder te adicionar direto envia um convite, e você aceita ou recusa.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp))
     }
 }
 
@@ -18184,7 +16538,6 @@ private fun QinblyVideoSendSheet(
     var users by remember { mutableStateOf<List<QinblyApi.UserSummary>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var showCommunities by remember { mutableStateOf(false) }
     val sent = remember { mutableStateListOf<String>() }
     val colors = remember { listOf(0xFF5B6CF0, 0xFFE0568B, 0xFF2FA37A, 0xFFE59A2F, 0xFF8A5BE0, 0xFF3A9BD6) }
     val grey = Color(0xFF34343C)
@@ -18316,7 +16669,6 @@ private fun QinblyVideoSendSheet(
                             onNotice("Link copiado.")
                         }) { Icon(Icons.Default.Link, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp)) }
                     }
-                    item { circleAction("Comunidade", { showCommunities = true }) { Icon(Icons.Default.Groups, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp)) } }
                 }
                 Spacer(Modifier.height(12.dp))
                 // Embaixo: Denunciar e Não tenho interesse
@@ -18329,83 +16681,9 @@ private fun QinblyVideoSendSheet(
             }
         }
     }
-    if (showCommunities) QiblyShareCommunityDialog(message, prefs, onDismiss = { showCommunities = false }, onNotice = onNotice, onDone = { showCommunities = false; onDismiss() })
 }
 
 
-
-
-/** Enquadrar a foto da comunidade: uma foto só dentro do círculo, arrastável, com zoom limitado ao que ainda fica nítido. Devolve só o enquadramento (JPG quadrado). */
-@Composable
-private fun QinblyCircleFramerDialog(source: Uri, onDone: (Uri) -> Unit, onCancel: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var dragX by remember { mutableFloatStateOf(0f) }
-    var dragY by remember { mutableFloatStateOf(0f) }
-    var scale by remember { mutableFloatStateOf(1f) }
-    var imgAr by remember { mutableFloatStateOf(1f) }
-    var maxScale by remember { mutableFloatStateOf(1f) }
-    var saving by remember { mutableStateOf(false) }
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    val previewPx = with(density) { (screenWidthDp - 16).coerceAtLeast(1).dp.toPx() }
-    LaunchedEffect(source) {
-        val info = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { qinblyPhotoInfo(context, source) } ?: return@LaunchedEffect
-        val iw = info.width.toFloat(); val ih = info.height.toFloat()
-        imgAr = iw / ih
-        val coverScale = maxOf(previewPx / iw, previewPx / ih)
-        maxScale = 4f
-    }
-    // lift = true: os botões Cancelar/Salvar ficam acima da barra do celular (a janela é nova, mesmo aberta de dentro da comunidade).
-    QinblyDialog(onDismissRequest = { if (!saving) onCancel() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false), lift = true) {
-        Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()) {
-            Text("Arraste para ajustar", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 17.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp))
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp).aspectRatio(1f).clip(CircleShape).background(Color(0xFF101010))
-                        .pointerInput(source) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                scale = (scale * zoom).coerceIn(1f, maxScale)
-                                val dispW = previewPx * maxOf(1f, imgAr); val dispH = previewPx * maxOf(1f, 1f / imgAr)
-                                val maxX = maxOf(0f, (dispW * scale - previewPx) / 2f); val maxY = maxOf(0f, (dispH * scale - previewPx) / 2f)
-                                dragX = (dragX + pan.x).coerceIn(-maxX, maxX)
-                                dragY = (dragY + pan.y).coerceIn(-maxY, maxY)
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    AsyncImage(model = source, contentDescription = "Foto da comunidade", contentScale = ContentScale.Crop,
-                        modifier = Modifier.requiredSize(with(density) { (previewPx * maxOf(1f, imgAr)).toDp() }, with(density) { (previewPx * maxOf(1f, 1f / imgAr)).toDp() })
-                            .graphicsLayer { translationX = dragX; translationY = dragY; scaleX = scale; scaleY = scale })
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(25.dp)).background(Color(0xFF3A3A42)).clickable(enabled = !saving) { onCancel() }, contentAlignment = Alignment.Center) { Text("Cancelar", color = Color.White, fontWeight = FontWeight.Medium) }
-                Box(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(25.dp)).background(QinblyBrand.Action).clickable(enabled = !saving) {
-                    saving = true
-                    val x = dragX; val y = dragY; val sc = scale
-                    Thread {
-                        var out: android.graphics.Bitmap? = null
-                        val result: Uri? = try {
-                            val src = qinblyUpright(context, source, context.contentResolver.openInputStream(source)?.use { android.graphics.BitmapFactory.decodeStream(it) } ?: throw IllegalStateException("x"))
-                            val size = 1080
-                            val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
-                            out = bmp
-                            val cover = maxOf(size.toFloat() / src.width, size.toFloat() / src.height) * sc
-                            val fw = src.width * cover; val fh = src.height * cover
-                            val left = (size - fw) / 2f + x * size / previewPx; val top = (size - fh) / 2f + y * size / previewPx
-                            android.graphics.Canvas(bmp).drawBitmap(src, null, android.graphics.RectF(left, top, left + fw, top + fh), android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
-                            val file = File(context.cacheDir, "qinbly-community-photo-" + System.currentTimeMillis() + ".jpg")
-                            FileOutputStream(file).use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 94, it) }
-                            src.recycle()
-                            Uri.fromFile(file)
-                        } catch (_: Exception) { null } finally { out?.recycle() }
-                        android.os.Handler(android.os.Looper.getMainLooper()).post { saving = false; if (result != null) onDone(result) else onCancel() }
-                    }.start()
-                }, contentAlignment = Alignment.Center) { if (saving) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp) else Text("Salvar", color = Color.White, fontWeight = FontWeight.Medium) }
-            }
-        }
-    }
-}
 
 
 /** Informações da conversa (esboço "informações da conversa"): foto e nome, botões redondos, opções, e as abas Compartilhados e Mídia do celular. */

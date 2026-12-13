@@ -107,7 +107,7 @@ internal fun QinblyMessageSheet(
     message: QinblyApi.MessageSummary, anchor: androidx.compose.ui.geometry.Rect?, isOwn: Boolean, pinned: Boolean, myReaction: String, onReact: (String) -> Unit, accent: Color, bg: Color, textColor: Color,
     onDismiss: () -> Unit, onCanceled: (String) -> Unit, onHide: (String) -> Unit, onReport: (String) -> Unit,
     onReply: (QinblyApi.MessageSummary) -> Unit, onTogglePin: (String) -> Unit, onSavedSticker: () -> Unit, onNotice: (String) -> Unit,
-    community: Boolean = false, senderName: String = "", onDelete: (() -> Unit)? = null, onBubble: (() -> Unit)? = null
+    onBubble: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", Context.MODE_PRIVATE).byAccount() }
@@ -197,7 +197,7 @@ internal fun QinblyMessageSheet(
                 }.width(cardW),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-            if (!community) Row(
+            Row(
                 Modifier.width(barW).clip(RoundedCornerShape(30.dp)).background(menuBg).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
@@ -208,16 +208,16 @@ internal fun QinblyMessageSheet(
                 }
             }
         Column(Modifier.width(cardW).clip(RoundedCornerShape(18.dp)).background(menuBg).verticalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalAlignment = Alignment.Start) {
-                if (!community) Option(Icons.Default.Reply, "Responder", menuAccent) { onReply(message); onDismiss() }
+                Option(Icons.Default.Reply, "Responder", menuAccent) { onReply(message); onDismiss() }
                 if (raw != null) Option(Icons.Default.Reply, "Encaminhar", menuAccent, flip = true) { showForward = true }
                 if (kind == MsgKind.STICKER && message.stickerUrl.isNotBlank()) {
                     Option(Icons.Default.Star, "Favoritar", Color(0xFFFFD60A)) { onDismiss(); ensureSticker(true) }
                 }
                 Option(Icons.Default.VisibilityOff, "Apagar para mim", menuText) { onHide(message.id); onDismiss(); onNotice("Mensagem apagada só para você.") }
-                if (if (community) onDelete != null else isOwn) Option(Icons.Default.Delete, if (community) "Excluir mensagem" else "Cancelar envio", Color(0xFFE5484D), Color(0xFFE5484D)) { confirmCancel = true }
+                if (isOwn) Option(Icons.Default.Delete, "Cancelar envio", Color(0xFFE5484D), Color(0xFFE5484D)) { confirmCancel = true }
                 Option(Icons.Default.Info, "Sobre a mensagem", menuAccent) { showInfo = true }
                 if (onBubble != null) Option(Icons.Default.Palette, "Cor do balão", menuAccent) { onDismiss(); onBubble() }
-                if (!community) Option(Icons.Outlined.PushPin, if (pinned) "Desafixar" else "Fixar no topo", menuAccent) { onTogglePin(message.id); onDismiss() }
+                Option(Icons.Outlined.PushPin, if (pinned) "Desafixar" else "Fixar no topo", menuAccent) { onTogglePin(message.id); onDismiss() }
                 run {
                     if (kind == MsgKind.TEXT) Option(Icons.Outlined.ContentCopy, "Copiar texto", menuAccent) {
                         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("mensagem", message.body))
@@ -239,7 +239,7 @@ internal fun QinblyMessageSheet(
                         context.startActivity(android.content.Intent.createChooser(send, "Compartilhar").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                     if (kind == MsgKind.STICKER && message.stickerUrl.isNotBlank() && !isOwn) Option(Icons.Default.Star, "Salvar nas minhas figurinhas", Color(0xFFFFD60A)) { onDismiss(); ensureSticker(false) }
-                    if (!isOwn && !community) Option(Icons.Outlined.Flag, "Denunciar mensagem", Color(0xFFF5B301)) { onReport(message.id) }
+                    if (!isOwn) Option(Icons.Outlined.Flag, "Denunciar mensagem", Color(0xFFF5B301)) { onReport(message.id) }
                 }
             }
         }
@@ -270,9 +270,9 @@ internal fun QinblyMessageSheet(
                 if (kind == MsgKind.STICKER && message.stickerUrl.isNotBlank()) AsyncImage(model = message.stickerUrl, contentDescription = "Figurinha", modifier = Modifier.size(140.dp).align(Alignment.CenterHorizontally).padding(bottom = 12.dp))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.lerp(menuBg, menuText, 0.07f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     InfoRow("Tipo", tipo)
-                    InfoRow("Enviada por", if (isOwn) "Você" else if (community && senderName.isNotBlank()) senderName else "A outra pessoa")
+                    InfoRow("Enviada por", if (isOwn) "Você" else "A outra pessoa")
                     InfoRow("Enviada", fmt(message.createdAt))
-                    if (!community) InfoRow("Visto", if (message.readAt.isNotBlank()) fmt(message.readAt) else "Ainda não vista")
+                    InfoRow("Visto", if (message.readAt.isNotBlank()) fmt(message.readAt) else "Ainda não vista")
                     if (kind == MsgKind.AUDIO) InfoRow("Ouvido", if (message.audioPlayedAt.isNotBlank()) fmt(message.audioPlayedAt) else "Ainda não ouvido")
                 }
                 Spacer(Modifier.height(16.dp))
@@ -285,14 +285,13 @@ internal fun QinblyMessageSheet(
     if (confirmCancel) {
         AlertDialog(
             onDismissRequest = { confirmCancel = false },
-            title = { Text(if (community) "Excluir mensagem?" else "Cancelar envio?") },
-            text = { Text(if (community) "A mensagem será apagada para todos da comunidade. Não dá para desfazer." else "A mensagem será apagada para você e para a outra pessoa. Não dá para desfazer.") },
+            title = { Text("Cancelar envio?") },
+            text = { Text("A mensagem será apagada para você e para a outra pessoa. Não dá para desfazer.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmCancel = false
                     val token = prefs.getString("token", null)
                     onDismiss()
-                    if (community) { onDelete?.invoke(); return@TextButton }
                     if (token != null) Thread {
                         val main = Handler(Looper.getMainLooper())
                         try { QinblyApi.deleteMessage(token, message.id); main.post { onCanceled(message.id); onNotice("Envio cancelado.") } }
