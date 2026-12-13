@@ -64,24 +64,36 @@ internal fun hasGalleryPermission(context: Context): Boolean {
     else ok(android.Manifest.permission.READ_EXTERNAL_STORAGE)
 }
 
+/** Tem acesso a TODA a galeria? (No Android 14+ a pessoa pode liberar só algumas fotos.) */
+internal fun hasFullGalleryAccess(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < 33) return hasGalleryPermission(context)
+    fun ok(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(context, p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    return ok(android.Manifest.permission.READ_MEDIA_IMAGES) || ok(android.Manifest.permission.READ_MEDIA_VIDEO)
+}
+
+/** Fotos e vídeos do celular, do mais novo para o mais antigo, na ordem da galeria (data da foto, não a data em que o arquivo chegou). */
 internal fun loadRecentMedia(context: Context): List<GalleryItem> {
-    val out = mutableListOf<GalleryItem>()
+    val rows = mutableListOf<Triple<GalleryItem, Long, Long>>()
     try {
         val idCol = MediaStore.Files.FileColumns._ID
         val typeCol = MediaStore.Files.FileColumns.MEDIA_TYPE
         val image = MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
         val video = MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
+        val cols = if (Build.VERSION.SDK_INT >= 29) arrayOf(idCol, typeCol, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.DATE_TAKEN)
+                   else arrayOf(idCol, typeCol, MediaStore.MediaColumns.DATE_MODIFIED)
         context.contentResolver.query(
-            MediaStore.Files.getContentUri("external"), arrayOf(idCol, typeCol), "$typeCol=? OR $typeCol=?",
-            arrayOf(image.toString(), video.toString()), MediaStore.Files.FileColumns.DATE_ADDED + " DESC"
+            MediaStore.Files.getContentUri("external"), cols, "$typeCol=? OR $typeCol=?",
+            arrayOf(image.toString(), video.toString()), MediaStore.MediaColumns.DATE_MODIFIED + " DESC"
         )?.use { c ->
-            while (c.moveToNext() && out.size < 150) {
+            while (c.moveToNext() && rows.size < 3000) {
                 val id = c.getLong(0); val isVideo = c.getInt(1) == video
-                out.add(GalleryItem(ContentUris.withAppendedId(if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id), isVideo))
+                val modified = c.getLong(2) * 1000L
+                val taken = if (cols.size > 3) c.getLong(3) else 0L
+                rows.add(Triple(GalleryItem(ContentUris.withAppendedId(if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id), isVideo), maxOf(taken, modified), id))
             }
         }
     } catch (_: Exception) { }
-    return out
+    return rows.sortedByDescending { it.second }.map { it.first }
 }
 
 @Composable

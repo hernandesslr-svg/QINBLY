@@ -58,6 +58,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -112,8 +113,19 @@ internal fun QinblyCreateHub(
         arrayOf(android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO)
     else arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted = hasGalleryPermission(context) }
-    LaunchedEffect(granted) {
+    var fullAccess by remember { mutableStateOf(hasFullGalleryAccess(context)) }
+    var reloadTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(granted, reloadTick) {
         if (granted) items = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadRecentMedia(context) }
+    }
+    // Voltando das configurações (onde a pessoa pode liberar todas as fotos), recarrega a galeria.
+    DisposableEffect(Unit) {
+        val owner = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.firstOrNull { it is androidx.lifecycle.LifecycleOwner } as? androidx.lifecycle.LifecycleOwner
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) { granted = hasGalleryPermission(context); fullAccess = hasFullGalleryAccess(context); reloadTick++ }
+        }
+        owner?.lifecycle?.addObserver(obs)
+        onDispose { owner?.lifecycle?.removeObserver(obs) }
     }
     LaunchedEffect(Unit) { if (!granted) permissionLauncher.launch(perms) }
 
@@ -287,6 +299,16 @@ internal fun QinblyCreateHub(
                             Text("Permitir acesso", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                                 modifier = Modifier.clip(RoundedCornerShape(50)).background(QinblyBrand.Action).clickable { permissionLauncher.launch(perms) }.padding(horizontal = 20.dp, vertical = 9.dp))
                         }
+                    }
+                    // Só algumas fotos liberadas (Android 14+): avisa e leva às configurações para liberar todas.
+                    if (granted && !fullAccess) item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text("O app só enxerga algumas fotos. Toque aqui para liberar todas as fotos do celular.", color = textColor, fontSize = 13.sp, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(12.dp)).background(QiblyTheme.soft)
+                                .clickable {
+                                    try {
+                                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
+                                    } catch (_: Exception) { permissionLauncher.launch(perms) }
+                                }.padding(12.dp))
                     }
                     // Câmera: primeiro quadradinho da galeria
                     item {
