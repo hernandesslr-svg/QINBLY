@@ -5879,35 +5879,55 @@ private fun QinblyCommentsDialog(
                 // Keep the sheet inside the screen and lift its lower edge above the system navigation area.
                 // The previous 2x height made the sheet extend beyond the top of the display.
                 val panelHeight = maxHeight
+                // Fundo da tela inteira.
+                Box(Modifier.fillMaxSize().background(RemoteAppearance.commentBackgroundColor))
+                // Esboço aprovado: a foto fica em cima, do tamanho de sempre, e a aba de comentários sobe por cima da parte de baixo dela.
+                val commentPhotos = post.mediaUrls.ifEmpty { listOf(post.mediaUrl) }.filter { it.isNotBlank() }
+                val hasCommentPhoto = post.mediaType == "image" && commentPhotos.isNotEmpty()
+                val commentsCovered = dialogKeyboardVisible || showCommentEmojis
+                var normalPanelHeight by remember { mutableStateOf(panelHeight) }
+                SideEffect { if (!commentsCovered && panelHeight != normalPanelHeight) normalPanelHeight = panelHeight }
+                val photoTopInset = maxOf(with(dialogDensity) { WindowInsets.statusBars.getTop(this).toDp() }, 28.dp) + 48.dp
+                if (hasCommentPhoto) {
+                    val photoPager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { commentPhotos.size })
+                    Box(
+                        Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = photoTopInset, start = 12.dp, end = 12.dp)
+                            .height(normalPanelHeight * 0.66f).clip(RoundedCornerShape(16.dp)).background(QiblyTheme.soft)
+                            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
+                    ) {
+                        androidx.compose.foundation.pager.HorizontalPager(state = photoPager, modifier = Modifier.fillMaxSize()) { i ->
+                            Box(Modifier.fillMaxSize()) {
+                                // A foto inteira (sem cortar a cabeça); o que sobra é a própria foto desfocada.
+                                AsyncImage(model = commentPhotos[i], contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(30.dp))
+                                Box(Modifier.fillMaxSize().background(Color(0x66000000)))
+                                AsyncImage(model = commentPhotos[i], contentDescription = "Foto da publicação", contentScale = androidx.compose.ui.layout.ContentScale.Fit, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+                            }
+                        }
+                    }
+                }
+                val photoVisibleH by androidx.compose.animation.core.animateDpAsState(
+                    if (!hasCommentPhoto) 0.dp else if (commentsCovered) panelHeight * 0.16f else normalPanelHeight * 0.36f, label = "photoVisible"
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(panelHeight)
-                        .background(RemoteAppearance.commentBackgroundColor)
-                        .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
                 ) {
                     // Tela inteira: seta de voltar no topo, abaixo da barra de status.
                     Spacer(Modifier.height(maxOf(with(dialogDensity) { WindowInsets.statusBars.getTop(this).toDp() }, 28.dp)))
-                    Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(48.dp).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { if (showCommentEmojis) showCommentEmojis = false else onDismiss() }) {
                             Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = RemoteAppearance.commentTextColor)
                         }
                     }
-                    // Esboço aprovado: a foto da publicação aparece em cima (some com o teclado aberto) e os comentários ficam embaixo.
-                    val commentPhotos = post.mediaUrls.ifEmpty { listOf(post.mediaUrl) }.filter { it.isNotBlank() }
-                    if (post.mediaType == "image" && commentPhotos.isNotEmpty() && !dialogKeyboardVisible && !showCommentEmojis) {
-                        val photoPager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { commentPhotos.size })
-                        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(panelHeight * 0.36f).clip(RoundedCornerShape(16.dp)).background(QiblyTheme.soft)) {
-                            androidx.compose.foundation.pager.HorizontalPager(state = photoPager, modifier = Modifier.fillMaxSize()) { i ->
-                                Box(Modifier.fillMaxSize()) {
-                                    // A foto inteira (sem cortar a cabeça); o que sobra dos lados é a própria foto desfocada.
-                                    AsyncImage(model = commentPhotos[i], contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(30.dp))
-                                    Box(Modifier.fillMaxSize().background(Color(0x66000000)))
-                                    AsyncImage(model = commentPhotos[i], contentDescription = "Foto da publicação", contentScale = androidx.compose.ui.layout.ContentScale.Fit, modifier = Modifier.fillMaxSize())
-                                }
-                            }
-                        }
-                    }
+                    // O espaço da foto: a aba de comentários começa logo abaixo e cobre o resto da foto.
+                    Spacer(Modifier.height(photoVisibleH))
+                    Column(
+                        Modifier.weight(1f).fillMaxWidth()
+                            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                            .background(RemoteAppearance.commentBackgroundColor)
+                            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
+                    ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -6259,7 +6279,8 @@ private fun QinblyCommentsDialog(
                     if (showCommentStickerCreator) QinblyStickerCreateDialog(QinblyBrand.Accent, onNotice, onDismiss = { showCommentStickerCreator = false }, onCreated = { commentStickerRefresh++ })
                     }
             }
-        }
+            }
+                }
     }
 }
 }
