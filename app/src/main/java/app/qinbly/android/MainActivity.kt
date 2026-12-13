@@ -2514,8 +2514,9 @@ private fun QinblyApp() {
                 // Barra de baixo no estilo do esboço: ícones só de contorno, todos da mesma cor (preto no claro, branco nos vídeos/escuro).
                 // Barra de baixo padrão: igual no Início, nos Vídeos e em todo o app (sem modo separado).
                 val navInk = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else Color.Black
+                val navContainer = if (videoChrome) Color.Black.copy(alpha = 0.85f) else if (chatChrome != null) (QinblyChatChrome.color ?: Color.White) else if (QiblyTheme.dark) QiblyTheme.background else navigationBackgroundColor
                 NavigationBar(
-                    containerColor = if (videoChrome) Color.Black.copy(alpha = 0.85f) else if (chatChrome != null) (QinblyChatChrome.color ?: Color.White) else if (QiblyTheme.dark) QiblyTheme.background else navigationBackgroundColor,
+                    containerColor = navContainer,
                     contentColor = if (videoChrome || navDark) Color.White else Color.Black,
                     tonalElevation = 0.dp,
                     // Na aba Vídeos a barra fica mais baixa, quase rente aos botões do celular.
@@ -2561,23 +2562,29 @@ private fun QinblyApp() {
                         selected = tab == 1 && !showNotifications && !showSearchDialog,
                         onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
                         icon = {
-                            QinblyNavPill(tab == 1 && !showNotifications && !showSearchDialog, videoChrome) {
-                                Icon(if (tab == 1 && !showNotifications && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
+                            // O aviso fica fora do "comprimido" (que corta o que passa da borda): bolinha roxa no canto de cima do ícone, com um anel da cor da barra.
+                            Box(contentAlignment = Alignment.Center) {
+                                QinblyNavPill(tab == 1 && !showNotifications && !showSearchDialog, videoChrome) {
+                                    Icon(if (tab == 1 && !showNotifications && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
+                                }
                                 if (unreadMessages > 0) {
                                     Box(
-                                        Modifier.align(Alignment.TopEnd)
-                                            .offset(x = (-17).dp, y = 5.dp)
-                                            .sizeIn(minWidth = 18.dp, minHeight = 18.dp)
+                                        Modifier.align(Alignment.TopCenter)
+                                            .offset(x = 15.dp, y = (-6).dp)
+                                            .sizeIn(minWidth = 19.dp, minHeight = 19.dp)
                                             .clip(CircleShape)
-                                            .background(QinblyBrand.Notify)
-                                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                                            .background(navContainer)
+                                            .padding(2.dp)
+                                            .clip(CircleShape)
+                                            .background(QinblyBrand.Action)
+                                            .padding(horizontal = 4.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             if (unreadMessages > 99) "99+" else unreadMessages.toString(),
                                             color = Color.White,
                                             fontSize = 11.sp,
-                                            fontWeight = FontWeight.Medium,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1
                                         )
                                     }
