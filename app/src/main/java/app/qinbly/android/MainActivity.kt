@@ -456,18 +456,30 @@ private fun QinblyCommentIcon(tint: Color, iconSize: Dp = 24.dp, flip: Boolean =
 internal val QinblySilverEdge: Color get() = if (QiblyTheme.dark) Color(0x8CD6D8E0) else Color(0x33000000)
 
 @androidx.compose.runtime.Composable
-private fun QinblyShareArrowIcon(tint: Color = Color.White, iconSize: Dp = 26.dp, outline: Boolean = true, strokeWidth: Float = QINBLY_ACTION_STROKE) {
+private fun QinblyShareArrowIcon(tint: Color = Color.White, iconSize: Dp = 26.dp, outline: Boolean = true, strokeWidth: Float = QINBLY_ACTION_STROKE, shortFold: Boolean = false) {
     // Aviãozinho de enviar: triângulo de ponta pra baixo, cantos redondos e uma dobrinha (grade 24x24), igual ao esboço aprovado.
     androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize)) {
         val parser = androidx.compose.ui.graphics.vector.PathParser()
         val body = parser.parsePathString("M5.03 4.20L18.58 4.20Q20.51 4.20 20.40 6.46L13.31 18.61C12.34 20.54 10.40 20.01 9.87 17.96L8.25 12.48L3.42 7.53C2.66 6.67 2.98 4.52 5.03 4.20Z").toPath()
-        val fold = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M8.25 12.48L14.60 8.50").toPath()
+        val fold = androidx.compose.ui.graphics.vector.PathParser().parsePathString(if (shortFold) "M8.25 12.48L11.60 10.40" else "M8.25 12.48L14.60 8.50").toPath()
         // Espessura em dp igual à dos outros ícones de ação (grade de 28dp), qualquer que seja o tamanho do avião.
         val st = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth * 28.dp.toPx() / size.width, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
         withTransform({ scale(size.width / 24f, size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
             drawPath(body, tint, style = st)
             drawPath(fold, tint, style = st)
         }
+    }
+}
+
+/** Três tracinhos do maior pro menor, encostados à direita (filtro dos comentários), igual ao esboço. */
+@Composable
+private fun QinblySortLinesIcon(tint: Color, iconSize: Dp = 18.dp) {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize)) {
+        val u = size.width / 24f
+        val w = 1.9f * u
+        drawLine(tint, androidx.compose.ui.geometry.Offset(4f * u, 7f * u), androidx.compose.ui.geometry.Offset(20f * u, 7f * u), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tint, androidx.compose.ui.geometry.Offset(9f * u, 12f * u), androidx.compose.ui.geometry.Offset(20f * u, 12f * u), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tint, androidx.compose.ui.geometry.Offset(14f * u, 17f * u), androidx.compose.ui.geometry.Offset(20f * u, 17f * u), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 
@@ -5748,6 +5760,8 @@ private fun QinblyCommentsDialog(
     val expandedThreads = remember(post.id) { mutableStateListOf<String>() }
     val replyShown = remember(post.id) { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
     var menuFor by remember(post.id) { mutableStateOf<String?>(null) }
+    var commentSort by remember(post.id) { mutableStateOf(0) }
+    var sortMenuOpen by remember(post.id) { mutableStateOf(false) }
     var editingComment by remember(post.id) { mutableStateOf<QinblyApi.CommentSummary?>(null) }
     var reportingComment by remember(post.id) { mutableStateOf<QinblyApi.CommentSummary?>(null) }
     var editDraft by remember(post.id) { mutableStateOf("") }
@@ -5871,18 +5885,38 @@ private fun QinblyCommentsDialog(
                             Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = RemoteAppearance.commentTextColor)
                         }
                     }
+                    // Esboço aprovado: a foto da publicação aparece em cima (some com o teclado aberto) e os comentários ficam embaixo.
+                    val commentPhotos = post.mediaUrls.ifEmpty { listOf(post.mediaUrl) }.filter { it.isNotBlank() }
+                    if (post.mediaType == "image" && commentPhotos.isNotEmpty() && !dialogKeyboardVisible && !showCommentEmojis) {
+                        val photoPager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { commentPhotos.size })
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(panelHeight * 0.36f).clip(RoundedCornerShape(16.dp)).background(QiblyTheme.soft)) {
+                            androidx.compose.foundation.pager.HorizontalPager(state = photoPager, modifier = Modifier.fillMaxSize()) { i ->
+                                AsyncImage(model = commentPhotos[i], contentDescription = "Foto da publicação", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            }
+                        }
+                    }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 18.dp, top = 8.dp, bottom = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            "Comentários",
+                            "${comments.size} Comentários",
                             color = RemoteAppearance.commentTextColor,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable(enabled = showCommentEmojis) { showCommentEmojis = false }
                         )
-                        Text("  ${comments.size}", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Box {
+                            IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.size(36.dp)) {
+                                QinblySortLinesIcon(RemoteAppearance.commentSecondaryTextColor, 18.dp)
+                            }
+                            DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                                listOf("Mais curtidos", "Mais recentes", "Mais antigos").forEachIndexed { i, label ->
+                                    DropdownMenuItem(text = { Text(label, fontWeight = if (commentSort == i) FontWeight.Bold else FontWeight.Normal) }, onClick = { commentSort = i; sortMenuOpen = false })
+                                }
+                            }
+                        }
                     }
                     HorizontalDivider(color = RemoteAppearance.commentDividerColor)
 
@@ -5901,7 +5935,7 @@ private fun QinblyCommentsDialog(
                     ) {
                         // Fio: cada comentário seguido das suas respostas (um nível).
                         // Respostas ficam escondidas até a pessoa tocar em "Ver respostas".
-                        val threaded = comments.filter { it.parentId.isBlank() }.sortedWith(compareByDescending<QinblyApi.CommentSummary> { it.likes }.thenByDescending { it.createdAt }).flatMap { top ->
+                        val threaded = comments.filter { it.parentId.isBlank() }.sortedWith(when (commentSort) { 1 -> compareByDescending<QinblyApi.CommentSummary> { it.createdAt }; 2 -> compareBy<QinblyApi.CommentSummary> { it.createdAt }; else -> compareByDescending<QinblyApi.CommentSummary> { it.likes }.thenByDescending { it.createdAt } }).flatMap { top ->
                             val reps = comments.filter { it.parentId == top.id }
                             val shownN = if (top.id in expandedThreads) (replyShown[top.id] ?: 3).coerceAtMost(reps.size) else 0
                             listOf<Any>(top) + reps.take(shownN) + (if (reps.isNotEmpty()) listOf<Any>("footer:" + top.id) else emptyList())
@@ -6131,9 +6165,11 @@ private fun QinblyCommentsDialog(
                                 unfocusedContainerColor = Color.Transparent
                             )
                         )
+                        // Esboço aprovado: o botão de enviar só aparece quando a pessoa escreve alguma coisa.
+                        if (commentDraft.isNotBlank()) {
                         Spacer(Modifier.width(10.dp))
                         IconButton(
-                            enabled = commentDraft.isNotBlank() && !commentsLoading,
+                            enabled = !commentsLoading,
                             onClick = {
                                 val typedText = commentDraft.trim()
                                 // A resposta leva o @ de quem foi respondido no começo do texto (aparece em destaque na conversa).
@@ -6174,10 +6210,10 @@ private fun QinblyCommentsDialog(
                                     }.start()
                                 }
                             },
-                            modifier = Modifier.size(48.dp).clip(CircleShape)
-                                .background(if (commentDraft.isNotBlank()) Brush.linearGradient(listOf(RemoteAppearance.commentAccentColor, RemoteAppearance.commentAccentColor)) else Brush.linearGradient(listOf(RemoteAppearance.commentDividerColor, RemoteAppearance.commentDividerColor)))
+                            modifier = Modifier.size(44.dp).clip(CircleShape).background(QinblyBrand.Action)
                         ) {
-                            Icon(Icons.Default.Send, contentDescription = "Enviar comentário", tint = RemoteAppearance.commentTextColor, modifier = Modifier.size(28.dp))
+                            QinblyShareArrowIcon(tint = Color.White, iconSize = 26.dp, shortFold = true)
+                        }
                         }
                     }
                     if (showCommentEmojis) {
