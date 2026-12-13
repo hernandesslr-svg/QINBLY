@@ -48,7 +48,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -153,8 +152,8 @@ internal fun QinblyCreateHub(
         val at = items.indexOfFirst { it.uri == want }
         if (at >= 0 && !items[at].video) {
             selected.clear(); selected.add(items[at])
-            val row = at / 4
-            try { gridState.scrollToItem(3 + maxOf(0, row - 2) * 4) } catch (_: Exception) { }
+            val row = (at + 1) / 4 // +1: a câmera ocupa o primeiro quadradinho
+            try { gridState.scrollToItem(4 + maxOf(0, row - 2) * 4) } catch (_: Exception) { }
         }
     }
     // A primeira foto já vem escolhida, para a prévia nunca ficar vazia.
@@ -231,7 +230,7 @@ internal fun QinblyCreateHub(
                             }
                         }
                     }
-                    // Abas + câmera, recorte e ajustes na mesma linha
+                    // Abas e ajustes na mesma linha
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             listOf("Publicação", "Story", "Favoritos").forEachIndexed { i, label ->
@@ -247,20 +246,9 @@ internal fun QinblyCreateHub(
                                 }
                             }
                             Spacer(Modifier.weight(1f))
-                            Box(Modifier.size(30.dp).clip(CircleShape).background(QiblyTheme.soft).clickable { onCamera() }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.PhotoCamera, contentDescription = "Câmera", tint = textColor, modifier = Modifier.size(16.dp))
-                            }
-                            Spacer(Modifier.width(6.dp))
-                            Box(Modifier.size(30.dp).clip(CircleShape).background(QiblyTheme.soft).clickable {
-                                // O recorte fica no editor da próxima etapa.
-                                if (tab == 2) onNotice("Escolha o favorito e toque em Adicionar.") else go()
-                            }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Crop, contentDescription = "Recortar", tint = textColor, modifier = Modifier.size(16.dp))
-                            }
-                            Spacer(Modifier.width(6.dp))
                             Box {
-                                Box(Modifier.size(30.dp).clip(CircleShape).background(QiblyTheme.soft).clickable { menuOpen = true }, contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Outlined.Tune, contentDescription = "Ajustes", tint = textColor, modifier = Modifier.size(16.dp))
+                                Box(Modifier.size(40.dp).clip(CircleShape).clickable { menuOpen = true }, contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Outlined.Tune, contentDescription = "Ajustes", tint = textColor, modifier = Modifier.size(28.dp))
                                 }
                                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                     if (tab == 0) listOf("Todos", "Fotos", "Vídeos").forEach { f ->
@@ -298,6 +286,15 @@ internal fun QinblyCreateHub(
                             Text("Permita o acesso às suas fotos e vídeos para escolher daqui.", color = textColor, fontSize = 15.sp, textAlign = TextAlign.Center)
                             Text("Permitir acesso", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                                 modifier = Modifier.clip(RoundedCornerShape(50)).background(QinblyBrand.Action).clickable { permissionLauncher.launch(perms) }.padding(horizontal = 20.dp, vertical = 9.dp))
+                        }
+                    }
+                    // Câmera: primeiro quadradinho da galeria
+                    item {
+                        Box(
+                            Modifier.aspectRatio(0.8f).clip(RoundedCornerShape(8.dp)).background(QiblyTheme.soft).clickable { onCamera() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.PhotoCamera, contentDescription = "Câmera", tint = textColor, modifier = Modifier.size(32.dp))
                         }
                     }
                     items(shown, key = { it.uri.toString() }) { g ->
