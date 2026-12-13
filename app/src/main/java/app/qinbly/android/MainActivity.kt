@@ -1228,10 +1228,10 @@ private fun QinblyCollapsibleText(
 }
 
 
-/** Fonte dos textos das publicações (Poppins, licença OFL em licenses/Poppins-OFL.txt). */
-private val QinblyPoppins = androidx.compose.ui.text.font.FontFamily(
-    androidx.compose.ui.text.font.Font(R.font.poppins_regular, FontWeight.Normal),
-    androidx.compose.ui.text.font.Font(R.font.poppins_medium, FontWeight.Medium)
+/** Fonte dos textos das publicações (Inter, licença OFL em licenses/Inter-OFL.txt). */
+private val QinblyInter = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(R.font.inter_regular, FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(R.font.inter_medium, FontWeight.Medium)
 )
 
 /** Fundos coloridos da publicação de texto: 1..6 (0 = sem fundo). Mesma paleta no editor e no feed. */
@@ -6643,7 +6643,7 @@ private fun QinblyPostCard(
                 } else {
                     // Publicação só de texto: aparece inteira, sem "mais".
                     QinblyCollapsibleText(qinblySplitCaption(post.caption).first.ifBlank { post.caption }, RemoteAppearance.feedTextColor, fontSize = 15.sp,
-                        lineHeight = 23.sp, fontFamily = QinblyPoppins, letterSpacing = 0.1.sp,
+                        lineHeight = 20.sp, fontFamily = QinblyInter,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp))
                 }
             }
