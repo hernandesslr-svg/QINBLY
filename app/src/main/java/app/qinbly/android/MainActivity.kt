@@ -5416,6 +5416,14 @@ private fun QinblyPhotoViewerDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         QinblyLoadingSpinner(Modifier.fillMaxSize())
+                        // Sobra de tela (foto larga ou alta): em vez de preto, a própria foto desfocada preenche o fundo e a foto inteira fica por cima.
+                        AsyncImage(
+                            model = images.getOrNull(index).orEmpty(),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize().blur(30.dp),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                        Box(Modifier.fillMaxSize().background(Color(0x66000000)))
                         AsyncImage(
                             model = images.getOrNull(index).orEmpty(),
                             contentDescription = "Foto ${index + 1}",
