@@ -5390,10 +5390,9 @@ private fun QinblyPhotoViewerDialog(
             }
             // A foto inteira: zoom com os dois dedos; toque duplo curte; setas passam para as outras fotos da publicação.
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                val maxPhotoH = (maxHeight - 230.dp).coerceAtLeast(160.dp)
                 Column(Modifier.fillMaxSize()) {
-                val ratio = (ratios[pager.currentPage] ?: 0.8f).coerceIn(0.5f, 1.91f)
-                Box(Modifier.fillMaxWidth().heightIn(max = maxPhotoH).aspectRatio(ratio)) {
+                // A foto ocupa todo o espaço livre entre o autor e a legenda (sem vão preto no meio da tela).
+                Box(Modifier.fillMaxWidth().weight(1f)) {
                 androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
                     Box(
                         Modifier.fillMaxSize().clipToBounds().pointerInput(post.id) {
@@ -5431,8 +5430,10 @@ private fun QinblyPhotoViewerDialog(
                     ) { Icon(Icons.Default.ChevronRight, contentDescription = "Próxima foto", tint = Color.White, modifier = Modifier.size(22.dp)) }
                 }
             }
-            // A foto fica no alto; legenda e botões de reação descem para ficar colados na barra de baixo.
-            Spacer(Modifier.weight(1f))
+            // Bolinhas: qual foto da publicação está na tela.
+            if (images.size > 1) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
+                repeat(images.size) { i -> Box(Modifier.padding(horizontal = 3.dp).size(7.dp).clip(CircleShape).background(if (i == pager.currentPage) QinblyBrand.Accent else QiblyTheme.text.copy(alpha = 0.3f))) }
+            }
             // Legenda, hashtags e há quanto tempo.
             val (legend, tags) = remember(post.id) { qinblySplitCaption(post.caption) }
             Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
