@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "revision": 32,
+  "revision": 33,
   "navigation": {
-    "indicatorColor": "#FFF2ECE2",
-    "backgroundColor": "#FFFAF6EF",
+    "indicatorColor": "#FFF2F2F4",
+    "backgroundColor": "#FFFFFFFF",
     "selectedIconColor": "#FF1E1A16",
-    "unselectedIconColor": "#FF6F655A"
+    "unselectedIconColor": "#FF6B6B6B"
   },
   "appearance": {
     "headerTextColor": "#FF1E1A16",
@@ -27,7 +27,7 @@
       "Seguindo",
       "Comunidade"
     ],
-    "headerBackgroundColor": "#FFFAF6EF",
+    "headerBackgroundColor": "#FFFFFFFF",
     "headerHorizontalPadding": 24,
     "headerVerticalPadding": 10,
     "feedSpacing": 12,
@@ -39,22 +39,22 @@
     "playerProgressColor": "#FF1E1A16",
     "showFeedHeader": true,
     "feedTextColor": "#FF1E1A16",
-    "feedSecondaryTextColor": "#FF6F655A",
-    "feedActionBackgroundColor": "#FFFAF6EF",
-    "feedDividerColor": "#FFE7DFD2",
+    "feedSecondaryTextColor": "#FF6B6B6B",
+    "feedActionBackgroundColor": "#FFFFFFFF",
+    "feedDividerColor": "#FFE9E9EC",
     "navigationUnderlineWidth": 30,
     "navigationUnderlineHeight": 3,
     "navigationUnderlineOffset": 6,
     "navigationUnderlineVisible": true,
-    "screenBackgroundColor": "#FFFAF6EF",
+    "screenBackgroundColor": "#FFFFFFFF",
     "screenTextColor": "#FF1E1A16",
-    "screenSecondaryTextColor": "#FF6F655A",
+    "screenSecondaryTextColor": "#FF6B6B6B",
     "actionsVisible": true,
-    "commentBackgroundColor": "#FFFAF6EF",
+    "commentBackgroundColor": "#FFFFFFFF",
     "commentTextColor": "#FF1E1A16",
-    "commentSecondaryTextColor": "#FF6F655A",
-    "commentInputBackgroundColor": "#FFF2ECE2",
-    "commentDividerColor": "#FFE7DFD2",
+    "commentSecondaryTextColor": "#FF6B6B6B",
+    "commentInputBackgroundColor": "#FFF2F2F4",
+    "commentDividerColor": "#FFE9E9EC",
     "spreadPostActions": true
   }
 }
