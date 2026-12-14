@@ -368,7 +368,7 @@ internal object QinblyBrand {
     /** Anel de story não visto: degradê roxo para rosa, as cores do logotipo (como o anel do Instagram, mas na cara do QINBLY). */
     /** Anel verde: story só para Favoritos. */
     val FavoriteRing: Color get() = Color(0xFF2FBF71)
-    val RingBrush: Brush get() = Brush.linearGradient(listOf(Color(0xFFA9D3FF), Color(0xFF6DB4F8)))
+    val RingBrush: Brush get() = Brush.linearGradient(listOf(Color(0xFF9CCBFF), Color(0xFF4F7CF0), Color(0xFFB79CF0)))
     /** Azul do traço embaixo da aba/ícone selecionado, e o roxo claro das abas de cima que não estão selecionadas. */
     val TabBlue = Color(0xFF1F5CFF)
     val TabIdle: Color get() = if (QiblyTheme.dark) Color(0xFFE4E4E8) else Color(0xFF55555B)
@@ -2543,8 +2543,8 @@ private fun QinblyApp() {
                     NavigationBarItem(selected = onHomeNav, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Descobrir"; tab = 0 }, icon = { QinblyNavPill(onHomeNav, videoChrome) { Icon(if (onHomeNav) QinblyNavHomeFilled else QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Início", onHomeNav), alwaysShowLabel = true, colors = navColors)
                     NavigationBarItem(selected = onVideosNav, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (onVideosNav) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Vídeos"; tab = 0 }, icon = { QinblyNavPill(onVideosNav, videoChrome) { Icon(if (onVideosNav) QinblyNavVideosFilled else QinblyNavVideosLine, contentDescription = "Vídeos", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Vídeos", onVideosNav), alwaysShowLabel = true, colors = navColors)
                     NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; showCreateOptions = true }, icon = {
-                        // Criar: quadrado com lápis, igual aos outros ícones da barra (sem caixa preta).
-                        QinblyNavPill(false, videoChrome) { Icon(QinblyFeedCreateIcon, contentDescription = "Criar publicação", modifier = Modifier.size(29.dp), tint = navInk) }
+                        // Criar: sinal de mais, igual aos outros ícones da barra (sem caixa preta).
+                        QinblyNavPill(false, videoChrome) { Icon(QinblyNavPlusLine, contentDescription = "Criar publicação", modifier = Modifier.size(29.dp), tint = navInk) }
                     }, label = qinblyNavLabel("Criar", false), alwaysShowLabel = true, colors = navColors)
                     NavigationBarItem(
                         selected = tab == 1 && !showNotifications && !showSearchDialog,
@@ -5344,7 +5344,7 @@ private fun QinblyViewerNavBar(onGo: (String) -> Unit) {
     ) {
         Item("Início", QinblyNavHomeLine, "home")
         Item("Vídeos", QinblyNavVideosLine, "videos")
-        Item("Criar", QinblyFeedCreateIcon, "create")
+        Item("Criar", QinblyNavPlusLine, "create")
         Item("Mensagens", QinblyNavMessageLine, "messages")
         Item("Perfil", QinblyNavProfileLine, "profile")
     }
@@ -6413,15 +6413,9 @@ private fun QinblyPostCard(
             val myUser = prefs.getString("username", "").orEmpty().removePrefix("@")
             val followingAuthor = QinblyEngagement.isFollowing(prefs, post.username, post.isFollowing)
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 6.dp)) {
-                // Foto de perfil à esquerda, com o "+" de seguir no cantinho (some depois que segue).
+                // Foto de perfil à esquerda; o botão Seguir fica ao lado do nome (some depois que segue).
                 Box(Modifier.padding(top = 2.dp).size(46.dp)) {
                     QinblyPostAvatar(post, onOpenProfile, size = 42.dp)
-                    if (post.username.isNotBlank() && !post.username.equals(myUser, ignoreCase = true) && !followingAuthor) Box(
-                        Modifier.align(Alignment.BottomEnd).size(21.dp).clip(CircleShape).background(Color.White)
-                            .border(2.dp, RemoteAppearance.headerBackgroundColor, CircleShape)
-                            .clickable(enabled = !QinblyEngagement.isFollowBusy(post.username)) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) },
-                        contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Default.Add, contentDescription = "Seguir @" + post.username, tint = Color.Black, modifier = Modifier.size(14.dp)) }
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -6437,6 +6431,13 @@ private fun QinblyPostCard(
                         if (post.verified) { Spacer(Modifier.width(4.dp)); QinblyVerifiedBadge(14.dp) }
                         if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(7.dp)); LivePostTime(post.createdAt, headSecondary, short = true, fontSizeSp = 15f) }
                         Spacer(Modifier.weight(1f))
+                        if (post.username.isNotBlank() && !post.username.equals(myUser, ignoreCase = true) && !followingAuthor) Box(
+                            Modifier.padding(end = 4.dp).height(26.dp).clip(RoundedCornerShape(13.dp)).background(Color.White)
+                                .border(1.dp, Color(0xFFD0D0D4), RoundedCornerShape(13.dp))
+                                .clickable(enabled = !QinblyEngagement.isFollowBusy(post.username)) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) { Text("Seguir", color = Color(0xFF1E1A16), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
                         Box(Modifier.size(width = 36.dp, height = 24.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.wrapContentSize(unbounded = true)) {
                                 QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = false, tint = headSecondary, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
@@ -10418,12 +10419,12 @@ private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String
             Box(Modifier.fillMaxSize().clip(CircleShape).border(3.dp, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
             QiblyAccountAvatar(username, avatarUrl, 70.dp) { onClick() }
             if (plus) Box(
-                Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp).size(28.dp).clip(CircleShape).background(Color(0xFF6DB4F8)).border(2.dp, RemoteAppearance.headerBackgroundColor, CircleShape).clickable { onPlus() },
+                Modifier.align(Alignment.BottomCenter).offset(y = 6.dp).size(26.dp).clip(CircleShape).background(Color(0xFF4F7CF0)).border(2.dp, RemoteAppearance.headerBackgroundColor, CircleShape).clickable { onPlus() },
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color.White, modifier = Modifier.size(19.dp)) }
+            ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color.White, modifier = Modifier.size(18.dp)) }
         }
         Text(label, color = RemoteAppearance.feedTextColor, fontSize = 13.sp, fontWeight = FontWeight.Normal, maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (plus) 9.dp else 5.dp))
     }
 }
 
@@ -12655,6 +12656,7 @@ private val QinblyFeedCreateIcon by lazy { qinblyLineVector("feed_criar", "M18 1
 private val QinblyFeedBellIcon by lazy { qinblyLineVector("feed_sino", "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0", 2.1f) }
 private val QinblyNavHomeLine by lazy { qinblyLineVector("nav_inicio", "M12 3.2a1.6 1.6 0 0 1 1 .35l6.5 5.4a2 2 0 0 1 .7 1.55V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.2a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.2H5.3A1.5 1.5 0 0 1 3.8 19v-8.5a2 2 0 0 1 .7-1.55l6.5-5.4A1.6 1.6 0 0 1 12 3.2z", QINBLY_STROKE) }
 private val QinblyNavVideosLine by lazy { qinblyLineVector("nav_videos", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0zM10 8.3v7.4l6-3.7z", QINBLY_STROKE) }
+private val QinblyNavPlusLine by lazy { qinblyLineVector("nav_mais", "M12 5.5v13M5.5 12h13", QINBLY_STROKE) }
 private val QinblyNavSearchLine by lazy { qinblyLineVector("nav_busca", "M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0zM16.2 16.2L21 21", QINBLY_STROKE) }
 private val QinblyNavMessageLine by lazy { qinblyLineVector("nav_mensagens", "M15.5 4.5h-7a6.5 6.5 0 0 0 0 13h3.1L15.5 21v-3.5a6.5 6.5 0 0 0 0-13z", QINBLY_STROKE) }
 
