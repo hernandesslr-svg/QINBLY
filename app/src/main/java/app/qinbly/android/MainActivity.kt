@@ -6440,7 +6440,7 @@ private fun QinblyPostCard(
                         ) { Text("Seguir", color = Color(0xFF1E1A16), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
                         Box(Modifier.size(width = 36.dp, height = 24.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.wrapContentSize(unbounded = true)) {
-                                QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = false, tint = headSecondary, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
+                                QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = headSecondary, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
                             }
                         }
                     }
