@@ -338,26 +338,26 @@ internal object QinblyBrand {
     /** Roxo original: só o logotipo e o botão + do Criar continuam com ele. */
     val Logo = Color(0xFF7C4DFF)
     /** Cor de destaque agora neutra (branco no escuro, preto no claro). Valores únicos para não confundir com outros brancos/pretos do app. */
-    val Accent: Color get() = if (QiblyTheme.dark) Color(0xFFECECEE) else Color(0xFF0B0B0C)
-    val AccentDeep: Color get() = if (QiblyTheme.dark) Color(0xFFD8D8DA) else Color(0xFF1C1C1E)
+    val Accent: Color get() = if (QiblyTheme.dark) Color(0xFFECECEE) else Color(0xFF1E1A16)
+    val AccentDeep: Color get() = if (QiblyTheme.dark) Color(0xFFD8D8DA) else Color(0xFF2A241E)
     /** Roxo-azulado original: ficou só nos balões do chat (e nos seletores de cor do chat). */
     val ChatAccent = Color(0xFF565BF0)
     /** Azul de notificação: bolinha de mensagem não lida e contador de notificações. */
-    val Notify = Color(0xFFFF3B30)
+    val Notify = Color(0xFFD9461F)
     /** Cor dos botões de ação (Salvar, Avançar): roxo do esboço aprovado. */
-    val Action = Color(0xFF9B5CF6)
+    val Action: Color get() = if (QiblyTheme.dark) Color(0xFF4B433B) else Color(0xFF1E1A16)
     /** Botões tonais (Seguir, Participar...): cinza translúcido, texto na cor do tema. */
-    val ButtonBg: Color get() = if (QiblyTheme.dark) Color(0x24FFFFFF) else Color(0xFFE5E5E5)
-    val ButtonText: Color get() = if (QiblyTheme.dark) Color.White else Color.Black
+    val ButtonBg: Color get() = if (QiblyTheme.dark) Color(0x24FFFFFF) else Color(0xFFF2ECE2)
+    val ButtonText: Color get() = if (QiblyTheme.dark) Color.White else Color(0xFF1E1A16)
     /** Preenchimento de elementos que antes eram o destaque colorido (texto/ícone por cima continua branco). */
-    val Fill: Color get() = if (QiblyTheme.dark) Color(0xFF3A3A3C) else Color(0xFF1C1C1E)
+    val Fill: Color get() = if (QiblyTheme.dark) Color(0xFF3A3A3C) else Color(0xFF1E1A16)
     /** Letreiros (PERGUNTA DO DIA, DESAFIO) e hashtags. */
-    val Lavender: Color get() = if (QiblyTheme.dark) Color(0xFF9A9A9E) else Color(0xFF6A6A6E)
-    val AccentLight: Color get() = if (QiblyTheme.dark) Color(0xFFE5E5E5) else Color(0xFF1C1C1E)
+    val Lavender: Color get() = if (QiblyTheme.dark) Color(0xFF9A9A9E) else Color(0xFF6F655A)
+    val AccentLight: Color get() = if (QiblyTheme.dark) Color(0xFFE5E5E5) else Color(0xFF1E1A16)
     /** Cor dos letreiros que antes eram roxos (branco no escuro). */
-    val TextAccent: Color get() = if (QiblyTheme.dark) Color.White else Color(0xFF0B0B0C)
+    val TextAccent: Color get() = if (QiblyTheme.dark) Color.White else Color(0xFF1E1A16)
     /** Ícone da aba/botão selecionado. */
-    val SelectedIcon: Color get() = if (QiblyTheme.dark) Color.White else Color(0xFF111111)
+    val SelectedIcon: Color get() = if (QiblyTheme.dark) Color.White else Color(0xFF1E1A16)
     /** Azul só para @menções e links (o resto do app é preto e branco). */
     val Link: Color get() = if (QiblyTheme.dark) Color(0xFF4A90F7) else Color(0xFF1F63D8)
     val Mention: Color get() = Link
@@ -1964,30 +1964,30 @@ internal object QiblyTheme {
     var reduceMotion by androidx.compose.runtime.mutableStateOf(false)
     // Tema escuro "azul-noite": fundo azul bem escuro, cartões um tom mais claros e texto sempre legível.
     // Claro: fundo branco único em todas as abas; cartões cinza bem claro; diálogos/folhas brancos; texto de apoio legível.
-    val background: Color get() = QinblyChatChrome.color ?: if (dark) Color(0xFF111113) else Color.White
-    val card: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.06f) else mix(it, Color.Black, 0.035f) } ?: if (dark) Color(0xFF171717) else Color(0xFFF5F5F5)
-    val dialog: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.10f) else mix(it, Color.White, 0.55f) } ?: if (dark) Color(0xFF171717) else Color.White
-    val hint: Color get() = if (dark) Color(0xFF8E8E8E) else Color(0xFF767676)
-    val soft: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.12f) else mix(it, Color.Black, 0.08f) } ?: if (dark) Color(0xFF262626) else Color(0xFFE9E9E9)
-    val text: Color get() = if (dark) Color.White else Color.Black
-    val secondary: Color get() = if (dark) Color(0xFFF2F4F8) else Color(0xFF555555)
-    val border: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.16f) else mix(it, Color.Black, 0.10f) } ?: if (dark) Color(0xFF292929) else Color(0xFFE5E5E5)
+    val background: Color get() = QinblyChatChrome.color ?: if (dark) Color(0xFF111113) else Color(0xFFFAF6EF)
+    val card: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.06f) else mix(it, Color.Black, 0.035f) } ?: if (dark) Color(0xFF171717) else Color(0xFFFFFFFF)
+    val dialog: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.10f) else mix(it, Color.White, 0.55f) } ?: if (dark) Color(0xFF171717) else Color(0xFFFFFDF9)
+    val hint: Color get() = if (dark) Color(0xFF8E8E8E) else Color(0xFF7D7367)
+    val soft: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.12f) else mix(it, Color.Black, 0.08f) } ?: if (dark) Color(0xFF262626) else Color(0xFFF2ECE2)
+    val text: Color get() = if (dark) Color.White else Color(0xFF1E1A16)
+    val secondary: Color get() = if (dark) Color(0xFFF2F4F8) else Color(0xFF6F655A)
+    val border: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.16f) else mix(it, Color.Black, 0.10f) } ?: if (dark) Color(0xFF292929) else Color(0xFFE7DFD2)
 }
 
 internal object RemoteAppearance {
-    private var feedTextColorBase by androidx.compose.runtime.mutableStateOf(Color.Black)
+    private var feedTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
     var feedTextColor: Color
         get() = if (QiblyTheme.dark) Color.White else feedTextColorBase
         set(value) { feedTextColorBase = value }
-    private var feedSecondaryTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF333333))
+    private var feedSecondaryTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF6F655A))
     var feedSecondaryTextColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.secondary else feedSecondaryTextColorBase
         set(value) { feedSecondaryTextColorBase = value }
-    private var feedActionBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color.White)
+    private var feedActionBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFFAF6EF))
     var feedActionBackgroundColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.background else feedActionBackgroundColorBase
         set(value) { feedActionBackgroundColorBase = value }
-    private var feedDividerColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFE5E5E5))
+    private var feedDividerColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFE7DFD2))
     var feedDividerColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.border else feedDividerColorBase
         set(value) { feedDividerColorBase = value }
@@ -1995,26 +1995,26 @@ internal object RemoteAppearance {
     var navigationUnderlineHeight by androidx.compose.runtime.mutableIntStateOf(3)
     var navigationUnderlineOffset by androidx.compose.runtime.mutableIntStateOf(6)
     var navigationUnderlineVisible by androidx.compose.runtime.mutableStateOf(true)
-    private var screenBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color.White)
+    private var screenBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFFAF6EF))
     var screenBackgroundColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.background else screenBackgroundColorBase
         set(value) { screenBackgroundColorBase = value }
-    private var screenTextColorBase by androidx.compose.runtime.mutableStateOf(Color.Black)
+    private var screenTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
     var screenTextColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.text else screenTextColorBase
         set(value) { screenTextColorBase = value }
-    private var screenSecondaryTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF333333))
+    private var screenSecondaryTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF6F655A))
     var screenSecondaryTextColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.secondary else screenSecondaryTextColorBase
         set(value) { screenSecondaryTextColorBase = value }
-    private var headerTextColorBase by androidx.compose.runtime.mutableStateOf(Color.Black)
+    private var headerTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
     var headerTextColor: Color
         get() = if (QiblyTheme.dark) Color.White else headerTextColorBase
         set(value) { headerTextColorBase = value }
-    var headerUnderlineColor by androidx.compose.runtime.mutableStateOf(Color(0xFF8E8E8E))
+    var headerUnderlineColor by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
     var headerTextSize by androidx.compose.runtime.mutableIntStateOf(17)
     var headerVisible by androidx.compose.runtime.mutableStateOf(true)
-    private var actionIconColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF444444))
+    private var actionIconColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
     var actionIconColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.text else actionIconColorBase
         set(value) { actionIconColorBase = value }
@@ -2023,7 +2023,7 @@ internal object RemoteAppearance {
     var navigationLabels by androidx.compose.runtime.mutableStateOf(listOf("Início", "Buscar", "Criar", "Mensagens", "Perfil"))
     var feedLabels by androidx.compose.runtime.mutableStateOf(listOf("Descobrir", "Seguindo", "Comunidade"))
     var navigationLabelSize by androidx.compose.runtime.mutableIntStateOf(12)
-    private var headerBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color.White)
+    private var headerBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFFAF6EF))
     var headerBackgroundColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.background else headerBackgroundColorBase
         set(value) { headerBackgroundColorBase = value }
@@ -2031,32 +2031,32 @@ internal object RemoteAppearance {
     var headerVerticalPadding by androidx.compose.runtime.mutableIntStateOf(10)
     var feedSpacing by androidx.compose.runtime.mutableIntStateOf(0)
     var spreadPostActions by androidx.compose.runtime.mutableStateOf(false)
-    var badgeColor by androidx.compose.runtime.mutableStateOf(Color(0xFFFF3045))
-    var likedColor by androidx.compose.runtime.mutableStateOf(Color(0xFFFF3045))
-    var profileAccentColor by androidx.compose.runtime.mutableStateOf(Color.Black)
-    var commentAccentColor by androidx.compose.runtime.mutableStateOf(Color(0xFF3A3A3C))
-    private var commentBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color.White)
+    var badgeColor by androidx.compose.runtime.mutableStateOf(Color(0xFFD9461F))
+    var likedColor by androidx.compose.runtime.mutableStateOf(Color(0xFFD9461F))
+    var profileAccentColor by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
+    var commentAccentColor by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
+    private var commentBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFFAF6EF))
     var commentBackgroundColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.card else commentBackgroundColorBase
         set(value) { commentBackgroundColorBase = value }
-    private var commentTextColorBase by androidx.compose.runtime.mutableStateOf(Color.Black)
+    private var commentTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
     var commentTextColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.text else commentTextColorBase
         set(value) { commentTextColorBase = value }
-    private var commentSecondaryTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF555555))
+    private var commentSecondaryTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF6F655A))
     var commentSecondaryTextColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.secondary else commentSecondaryTextColorBase
         set(value) { commentSecondaryTextColorBase = value }
-    private var commentInputBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFF5F5F5))
+    private var commentInputBackgroundColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFF2ECE2))
     var commentInputBackgroundColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.soft else commentInputBackgroundColorBase
         set(value) { commentInputBackgroundColorBase = value }
-    private var commentDividerColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFE5E5E5))
+    private var commentDividerColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFE7DFD2))
     var commentDividerColor: Color
         get() = if (QiblyTheme.dark) QiblyTheme.border else commentDividerColorBase
         set(value) { commentDividerColorBase = value }
-    var messageAccentColor by androidx.compose.runtime.mutableStateOf(Color.Black)
-    var playerProgressColor by androidx.compose.runtime.mutableStateOf(Color.Black)
+    var messageAccentColor by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
+    var playerProgressColor by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
     var enableDemoFeed by androidx.compose.runtime.mutableStateOf(true)
     var showFeedHeader by androidx.compose.runtime.mutableStateOf(true)
 }
@@ -2465,10 +2465,10 @@ private fun QinblyApp() {
         else androidx.compose.material3.lightColorScheme(primary = QinblyBrand.Accent, secondary = QinblyBrand.Accent, background = Color.White, surface = Color.White, onBackground = Color.Black, onSurface = Color.Black),
         // Padrão de legibilidade para todas as telas e abas.
         typography = Typography(
-            headlineLarge = androidx.compose.ui.text.TextStyle(fontFamily = nameFontFamily(appFontStyle), fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium),
-            headlineMedium = androidx.compose.ui.text.TextStyle(fontFamily = nameFontFamily(appFontStyle), fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium),
-            headlineSmall = androidx.compose.ui.text.TextStyle(fontFamily = nameFontFamily(appFontStyle), fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium),
-            titleLarge = androidx.compose.ui.text.TextStyle(fontFamily = nameFontFamily(appFontStyle), fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium),
+            headlineLarge = androidx.compose.ui.text.TextStyle(fontFamily = qinblyHeadingFont(appFontStyle), fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium),
+            headlineMedium = androidx.compose.ui.text.TextStyle(fontFamily = qinblyHeadingFont(appFontStyle), fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium),
+            headlineSmall = androidx.compose.ui.text.TextStyle(fontFamily = qinblyHeadingFont(appFontStyle), fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium),
+            titleLarge = androidx.compose.ui.text.TextStyle(fontFamily = qinblyHeadingFont(appFontStyle), fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium),
             titleMedium = androidx.compose.ui.text.TextStyle(fontFamily = nameFontFamily(appFontStyle), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
             titleSmall = androidx.compose.ui.text.TextStyle(fontFamily = nameFontFamily(appFontStyle), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
             bodyLarge = androidx.compose.ui.text.TextStyle(fontFamily = nameFontFamily(appFontStyle), fontSize = 16.sp, lineHeight = 23.sp),
@@ -11637,6 +11637,10 @@ private fun EditProfilePhotoPage(onBack: () -> Unit, onSaved: () -> Unit, onNoti
         }
     }
 }
+
+/** Títulos das telas (Notificações, Editar perfil...): serifada por padrão, como no esboço. Se a pessoa escolheu outra fonte nas configurações, vale a escolhida. */
+private fun qinblyHeadingFont(style: String): androidx.compose.ui.text.font.FontFamily =
+    if (style == "Padrão") androidx.compose.ui.text.font.FontFamily.Serif else nameFontFamily(style)
 
 private fun nameFontFamily(style: String): androidx.compose.ui.text.font.FontFamily {
     // Fontes do próprio Android, bem diferentes entre si (sem baixar nada).
