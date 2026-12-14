@@ -158,7 +158,7 @@ internal fun QinblyProfileTop(
                 if (onAbout != null) QinblyAccentIcon(Icons.Outlined.Info, contentDescription = "Sobre este perfil",
                     modifier = Modifier.size(18.dp).clickable(onClick = onAbout))
             }
-            if (handle.isNotBlank()) Text(handle, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (handle.isNotBlank()) Text(handle, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             below()
         }
@@ -170,8 +170,8 @@ internal fun QinblyProfileTop(
 internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int, onFollowing: () -> Unit, onFollowers: () -> Unit, onLikes: (() -> Unit)? = null, posts: Int = -1, onPosts: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         if (posts >= 0) QinblyProfileStat("Publicações", posts, onPosts, Modifier.weight(1f))
-        QinblyProfileStat("Seguindo", following, onFollowing, Modifier.weight(1f))
         QinblyProfileStat("Seguidores", followers, onFollowers, Modifier.weight(1f))
+        QinblyProfileStat("Seguindo", following, onFollowing, Modifier.weight(1f))
         QinblyProfileStat("Curtidas", likes, onLikes, Modifier.weight(1f))
     }
 }
