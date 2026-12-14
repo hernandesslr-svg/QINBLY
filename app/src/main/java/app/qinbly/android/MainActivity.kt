@@ -5142,8 +5142,8 @@ private fun QinblyPostActionBar(
         val background = Color.Transparent
         // Mesma fileira do cartão com foto (ícones 28dp, números 15sp, 12dp entre os botões): curtir, comentar, repostar e enviar à esquerda; salvar na ponta direita.
         androidx.compose.runtime.CompositionLocalProvider(
-            LocalQinblyActionIconSize provides 28.dp,
-            LocalQinblyActionTextSize provides 15.sp,
+            LocalQinblyActionIconSize provides 26.dp,
+            LocalQinblyActionTextSize provides 14.sp,
             LocalQinblyActionHPad provides 5.dp
         ) {
         Row(
@@ -6413,24 +6413,24 @@ private fun QinblyPostCard(
             // Cabeçalho (igual à foto): foto grande, nome em negrito, "@usuário • Há 12 min" embaixo e os três pontinhos na ponta.
             val headSecondary = if (QiblyTheme.dark) Color(0xFFA8A8A8) else RemoteAppearance.feedSecondaryTextColor
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)) {
-                QinblyPostAvatar(post, onOpenProfile, size = 52.dp)
-                Spacer(Modifier.width(12.dp))
+                QinblyPostAvatar(post, onOpenProfile, size = 46.dp)
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             post.displayName.ifBlank { post.username }.ifBlank { QinblyBrand.Name },
-                            color = RemoteAppearance.feedTextColor, fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold, fontFamily = nameFontFamily(nameFontStyle),
+                            color = RemoteAppearance.feedTextColor, fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold, fontFamily = nameFontFamily(nameFontStyle),
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false).clickable { if (post.username.isNotBlank()) onOpenProfile(post.username) }
                         )
-                        if (post.verified) { Spacer(Modifier.width(5.dp)); QinblyVerifiedBadge(16.dp) }
+                        if (post.verified) { Spacer(Modifier.width(4.dp)); QinblyVerifiedBadge(14.dp) }
                     }
                     if (post.repostedByUsername.isNotBlank()) QinblyPostTimeLine(post, headSecondary, onOpenProfile)
                     else Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("@" + post.username, color = headSecondary, fontSize = 14.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        Text(" • ", color = headSecondary, fontSize = 14.sp, maxLines = 1, softWrap = false)
-                        LivePostTime(post.createdAt, headSecondary, fontSizeSp = 14f)
+                        Text("@" + post.username, color = headSecondary, fontSize = 13.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text(" • ", color = headSecondary, fontSize = 13.sp, maxLines = 1, softWrap = false)
+                        LivePostTime(post.createdAt, headSecondary, fontSizeSp = 13f)
                     }
                 }
                 QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = false, tint = RemoteAppearance.feedTextColor, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
@@ -6439,7 +6439,7 @@ private fun QinblyPostCard(
             val plainText = post.mediaType != "image" && post.mediaType != "video" && post.mediaType != "poll" && !(post.mediaType == "text" && qinblyTextBgBrush(post.textBg) != null)
             val topCaption = if (plainText) qinblySplitCaption(post.caption).first.ifBlank { post.caption } else legendText
             if (topCaption.isNotBlank() && post.mediaType != "poll" && !(post.mediaType == "text" && !plainText)) {
-                QinblyCollapsibleText(topCaption, RemoteAppearance.feedTextColor, fontSize = 17.sp, lineHeight = 23.sp, collapsedLines = if (plainText) Int.MAX_VALUE else 4,
+                QinblyCollapsibleText(topCaption, RemoteAppearance.feedTextColor, fontSize = 15.sp, lineHeight = 21.sp, collapsedLines = if (plainText) Int.MAX_VALUE else 4,
                     moreColor = headSecondary, fontFamily = QinblySans, modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 10.dp))
             }
             if (post.mediaUrl.isNotBlank() && post.mediaType == "image") {
