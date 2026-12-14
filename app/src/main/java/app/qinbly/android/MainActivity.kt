@@ -9762,6 +9762,15 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                 detectTapGestures(onLongPress = { menuAnchor = bubbleRect[0]; menuMessage = message }, onDoubleTap = { doubleLike() })
                             }) {
                                 QinblyStyledBubble(styledStyle, Modifier.widthIn(max = 280.dp), isOwn = isOwn) {
+                                  val styledInline = !message.body.startsWith("> ") && !message.body.contains("\n") && message.body.length <= 26
+                                  if (styledInline) {
+                                    // Mensagem curta: texto e hora na mesma linha, balão do tamanho do conteúdo (igual ao balão padrão).
+                                    val bubbleTextColor = styledStyle.textColor(chatText)
+                                    Row(verticalAlignment = Alignment.Bottom) {
+                                        QinblyStyledBubbleText(message.body, bubbleTextColor)
+                                        QinblyBubbleMeta(msgTime, isOwn, msgSeen, bubbleTextColor.copy(alpha = if (isOwn) 0.82f else 0.6f), Modifier.padding(start = 10.dp))
+                                    }
+                                  } else
                                   Column {
                                     val bubbleTextColor = styledStyle.textColor(chatText)
                                     if (message.body.startsWith("> ") && message.body.contains("\n")) {
