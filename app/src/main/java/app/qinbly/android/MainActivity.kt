@@ -5226,16 +5226,17 @@ private fun QinblyCardFollow(post: QinblyApi.PostSummary, prefs: android.content
         else if (!hidden) { kotlinx.coroutines.delay(1500); hidden = true }
     }
     if (!hidden) {
-        // Botão de contorno (como no esboço): borda fina na cor do texto, sem preenchimento.
+        // Botão transparente (como no esboço): retângulo arredondado de vidro, fundo claro fraquinho e borda fina, sem roxo.
         val busy = QinblyEngagement.isFollowBusy(post.username)
-        val pillShape = RoundedCornerShape(50)
+        val pillShape = RoundedCornerShape(8.dp)
         Box(
-            Modifier.height(32.dp).clip(pillShape).background(if (following || busy) RemoteAppearance.feedTextColor.copy(alpha = 0.10f) else QinblyBrand.Action)
+            Modifier.height(32.dp).clip(pillShape).background(RemoteAppearance.feedTextColor.copy(alpha = if (following || busy) 0.10f else 0.16f))
+                .then(if (following || busy) Modifier else Modifier.border(1.dp, RemoteAppearance.feedTextColor.copy(alpha = 0.35f), pillShape))
                 .clickable(enabled = !busy) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = if (following || busy) RemoteAppearance.feedTextColor else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = RemoteAppearance.feedTextColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         Spacer(Modifier.width(3.dp))
     }
