@@ -368,7 +368,7 @@ internal object QinblyBrand {
     /** Anel de story não visto: degradê roxo para rosa, as cores do logotipo (como o anel do Instagram, mas na cara do QINBLY). */
     /** Anel verde: story só para Favoritos. */
     val FavoriteRing: Color get() = Color(0xFF2FBF71)
-    val RingBrush: Brush get() = Brush.linearGradient(listOf(Color(0xFFA45CF2), Color(0xFF8B3FF5)))
+    val RingBrush: Brush get() = Brush.linearGradient(listOf(Color(0xFFA9D3FF), Color(0xFF6DB4F8)))
     /** Azul do traço embaixo da aba/ícone selecionado, e o roxo claro das abas de cima que não estão selecionadas. */
     val TabBlue = Color(0xFF1F5CFF)
     val TabIdle: Color get() = if (QiblyTheme.dark) Color(0xFFE4E4E8) else Color(0xFF55555B)
@@ -10410,15 +10410,15 @@ private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String
             val favorite = ring == QinblyBrand.FavoriteRing
             val seen = ring == Color(0xFF4A4066)
             val ringBrush: Brush = when {
-                unseen -> Brush.linearGradient(listOf(Color(0xFFF7A31C), Color(0xFFE8307A), Color(0xFFC21FB4)))
+                unseen -> QinblyBrand.RingBrush
                 favorite -> androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing)
-                seen -> androidx.compose.ui.graphics.SolidColor(Color(0xFFD8D3F4))
+                seen -> androidx.compose.ui.graphics.SolidColor(Color(0xFFD6E4F5))
                 else -> androidx.compose.ui.graphics.SolidColor(Color(0xFFE6E4EE))
             }
             Box(Modifier.fillMaxSize().clip(CircleShape).border(3.dp, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
             QiblyAccountAvatar(username, avatarUrl, 70.dp) { onClick() }
             if (plus) Box(
-                Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp).size(28.dp).clip(CircleShape).background(Color(0xFF1E88F5)).border(2.dp, RemoteAppearance.headerBackgroundColor, CircleShape).clickable { onPlus() },
+                Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp).size(28.dp).clip(CircleShape).background(Color(0xFF6DB4F8)).border(2.dp, RemoteAppearance.headerBackgroundColor, CircleShape).clickable { onPlus() },
                 contentAlignment = Alignment.Center
             ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color.White, modifier = Modifier.size(19.dp)) }
         }
@@ -10463,7 +10463,7 @@ internal fun QiblyAccountAvatar(username: String, fallbackUrl: String, diameter:
         val tray = if (ringOn) QinblyStoryRings.entries[key] else null
         if (tray != null) QinblyStoryRings.openRequest = tray else onClick()
     }, contentAlignment = Alignment.Center) {
-        if (ringOn) Box(Modifier.size(diameter).border(2.dp, if (ringUnseen && QinblyStoryRings.entries[key]?.favorite == true) androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing) else if (ringUnseen) QinblyBrand.RingBrush else androidx.compose.ui.graphics.SolidColor(Color(0xFFD8D3F4)), CircleShape))
+        if (ringOn) Box(Modifier.size(diameter).border(2.dp, if (ringUnseen && QinblyStoryRings.entries[key]?.favorite == true) androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing) else if (ringUnseen) QinblyBrand.RingBrush else androidx.compose.ui.graphics.SolidColor(Color(0xFFD6E4F5)), CircleShape))
         Box(Modifier.size(if (ringOn) diameter - 6.dp else diameter).clip(CircleShape).background(backdrop ?: QiblyTheme.card)) {
             if (resolvedUrl.isNotBlank()) AsyncImage(model = coil.request.ImageRequest.Builder(avatarContext).data(resolvedUrl).memoryCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").diskCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").placeholderMemoryCacheKey("avatar:$username:$avatarVersion:$resolvedUrl").build(), contentDescription = "Foto de @$username", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else QinblyInitialAvatar(displayName.ifBlank { username }, username)
