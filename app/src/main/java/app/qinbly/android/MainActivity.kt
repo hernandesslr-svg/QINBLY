@@ -2562,7 +2562,7 @@ private fun QinblyApp() {
                         selected = tab == 1 && !showNotifications && !showSearchDialog,
                         onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
                         icon = {
-                            // O aviso fica fora do "comprimido" (que corta o que passa da borda): bolinha roxa no canto de cima do ícone, com um anel da cor da barra.
+                            // O aviso fica fora do "comprimido" (que corta o que passa da borda): bolinha vermelha no canto de cima do ícone, com um anel da cor da barra.
                             Box(contentAlignment = Alignment.Center) {
                                 QinblyNavPill(tab == 1 && !showNotifications && !showSearchDialog, videoChrome) {
                                     Icon(if (tab == 1 && !showNotifications && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
@@ -2576,7 +2576,7 @@ private fun QinblyApp() {
                                             .background(navContainer)
                                             .padding(2.dp)
                                             .clip(CircleShape)
-                                            .background(QinblyBrand.Action)
+                                            .background(QinblyBrand.Notify)
                                             .padding(horizontal = 4.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
