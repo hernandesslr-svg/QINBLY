@@ -1,0 +1,66 @@
+name: QINBLY Teste APK
+
+# App de teste, separado do app de verdade.
+# Só roda na branch teste-nova-interface e só mexe na pasta teste-app/.
+# NÃO cria release e NÃO mexe na atualização automática do app: o APK fica como arquivo dentro da execução (Artifacts).
+on:
+  workflow_dispatch:
+  push:
+    branches: [teste-nova-interface]
+    paths:
+      - 'teste-app/**'
+      - '.github/workflows/android-teste.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qinbly-teste
+  cancel-in-progress: true
+
+jobs:
+  build-teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build debug APK
+        working-directory: teste-app
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp teste-app/app/build/outputs/apk/debug/app-debug.apk out/QINBLY-Teste.apk
+          ls -la out
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: QINBLY-Teste-apk
+          path: out/QINBLY-Teste.apk
+          retention-days: 30
