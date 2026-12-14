@@ -5176,12 +5176,12 @@ private fun QinblyTwoBarsIcon(tint: Color, size: Dp = 29.dp) {
 
 /** Menu do post no feed: dois tracinhos iguais (esboço aprovado), traço fino padrão. */
 @Composable
-private fun QinblyEqualsIcon(tint: Color, size: Dp = 28.dp) {
+private fun QinblyEqualsIcon(tint: Color, size: Dp = 28.dp, scale: Float = 1f) {
     // 22 dp no total; dois traços de 14 dp, mesma espessura dos ícones de ação (QINBLY_ACTION_STROKE na grade 24), 5 dp entre eles, pontas arredondadas.
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
         val d = density
         val cx = this.size.width / 2f; val cy = this.size.height / 2f
-        val half = 9f * d; val gap = 3.5f * d
+        val half = 9f * d * scale; val gap = 3.5f * d * scale
         drawLine(tint, Offset(cx - half, cy - gap), Offset(cx + half, cy - gap), strokeWidth = 28.dp.toPx() * QINBLY_ACTION_STROKE / 24f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
         drawLine(tint, Offset(cx - half, cy + gap), Offset(cx + half, cy + gap), strokeWidth = 28.dp.toPx() * QINBLY_ACTION_STROKE / 24f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
@@ -6870,7 +6870,7 @@ private fun QinblyPostMenu(
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (post.pinned) QinblyIconOf(QinblyIcon.PushPin, QiblyTheme.secondary, 18.dp)
         IconButton(onClick = { expanded = true }) {
-            if (equalsIcon) QinblyEqualsIcon(tint ?: QiblyTheme.text)
+            if (equalsIcon) QinblyEqualsIcon(tint ?: QiblyTheme.text, scale = 0.72f)
             else if (barsIcon) QinblyMenuBarsIcon(qinblyIconTint(QinblyTone.Feed))
             else if (tint != null) Icon(Icons.Default.MoreVert, contentDescription = "Opções da publicação", tint = tint)
             else Icon(Icons.Default.MoreVert, contentDescription = "Opções da publicação")
