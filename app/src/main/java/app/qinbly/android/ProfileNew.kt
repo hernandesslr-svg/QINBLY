@@ -151,7 +151,7 @@ internal fun QinblyProfileTop(
         Column(Modifier.weight(1f).heightIn(min = qinblyAvatarDp()), verticalArrangement = Arrangement.SpaceBetween) {
             Column {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(name, color = RemoteAppearance.screenTextColor, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(name, color = RemoteAppearance.screenTextColor, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (verified) QinblyVerifiedBadge(20.dp)
                 if (arrow) Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Trocar de conta", tint = RemoteAppearance.screenTextColor,
                     modifier = Modifier.size(24.dp).then(if (onHandle != null) Modifier.clickable(onClick = onHandle) else Modifier))
@@ -179,7 +179,7 @@ internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int
 @Composable
 private fun QinblyProfileStat(label: String, n: Int, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     Column(modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-        Text(qinblyStatText(n), color = RemoteAppearance.screenTextColor, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+        Text(qinblyStatText(n), color = RemoteAppearance.screenTextColor, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
         Text(label, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 11.sp, maxLines = 1, softWrap = false)
     }
 }
@@ -233,11 +233,11 @@ internal fun QinblyProfileLinks(links: List<String>) {
 
 /** Botão cinza claro do perfil. */
 @Composable
-internal fun QinblyGrayButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val bg = if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF1F2F5)
-    val shape = RoundedCornerShape(10.dp)
-    Box(modifier.height(34.dp).clip(shape).background(bg).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = RemoteAppearance.screenTextColor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+internal fun QinblyGrayButton(label: String, modifier: Modifier = Modifier, filled: Boolean = false, onClick: () -> Unit) {
+    val bg = if (filled) QinblyBrand.Action else if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF2ECE2)
+    val shape = RoundedCornerShape(19.dp)
+    Box(modifier.height(38.dp).clip(shape).background(bg).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(label, color = if (filled) Color.White else RemoteAppearance.screenTextColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

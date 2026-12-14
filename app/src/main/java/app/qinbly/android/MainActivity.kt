@@ -6447,6 +6447,30 @@ private fun QinblyPostCard(
     val feedRatio = qinblyFeedRatio(rawMediaRatio)
     // Cartãozinho em volta de cada publicação com foto ou vídeo (só o fundo, sem contorno).
     val cardFill = if (QiblyTheme.dark) QiblyTheme.soft else QiblyTheme.card
+    // Barra de ações flutuando no pé da foto/vídeo (pílula), como no esboço. Os botões e o que eles fazem são os mesmos de antes.
+    val actionPill: @Composable BoxScope.() -> Unit = {
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalQinblyActionIconSize provides 26.dp,
+            LocalQinblyActionTextSize provides 14.sp,
+            LocalQinblyActionHPad provides 4.dp
+        ) {
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(10.dp).fillMaxWidth().height(54.dp)
+                    .clip(RoundedCornerShape(27.dp))
+                    .background((if (QiblyTheme.dark) QiblyTheme.soft else QiblyTheme.card).copy(alpha = 0.96f))
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, QinblyTone.Feed, false)
+                QinblyCommentButton(post.comments, { onComment(post) }, QinblyTone.Feed, false)
+                QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, QinblyTone.Feed, false)
+                QinblyShareButton({ onShare(post) }, QinblyTone.Feed, false)
+                Spacer(Modifier.weight(1f))
+                QinblySaveButton(QinblyEngagement.isSaved(post), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }, QinblyTone.Feed, false)
+            }
+        }
+    }
     Surface(
         color = Color.Transparent,
         shape = androidx.compose.ui.graphics.RectangleShape,
@@ -6515,7 +6539,7 @@ private fun QinblyPostCard(
                 // O corte do quadro acompanha o rosto (a cabeça nunca fica de fora); a foto inteira abre ao tocar.
                 val faceAlignment = rememberQinblyFaceAlignment(shownPhoto, imageAspectRatio, feedRatio)
                 Box(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(14.dp))
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(28.dp))
                         // O quadro segue a proporção da foto (1:1, 4:5, 16:9, 9:16): preenche tudo, sem barras e sem zoom exagerado.
                         .aspectRatio(feedRatio)
                         .background(Color.Black)
@@ -6578,7 +6602,7 @@ private fun QinblyPostCard(
                             .background(Color(0x99030711)).padding(horizontal = 8.dp, vertical = 4.dp)) {
                             Text("${photoIndex + 1}/${demoGallery.size}", color = RemoteAppearance.feedTextColor, fontSize = 11.sp)
                         }
-                        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             demoGallery.indices.forEach { idx ->
                                 Box(Modifier.size(5.dp).clip(CircleShape)
@@ -6586,11 +6610,12 @@ private fun QinblyPostCard(
                             }
                         }
                     }
+                    actionPill()
                 }
 
             } else if (post.mediaUrl.isNotBlank() && post.mediaType == "video") {
                 // Na aba Explorar o vídeo é mais baixo (quadrado); nas outras abas continua 4:5.
-                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(14.dp)).aspectRatio(feedRatio).background(Color.Black)) {
+                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(28.dp)).aspectRatio(feedRatio).background(Color.Black)) {
                     if (badge != null) Surface(
                         modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                         color = QinblyBrand.AccentDeep.copy(alpha = 0.92f),
@@ -6613,6 +6638,7 @@ private fun QinblyPostCard(
                         QiblyPublicationVideo(url = post.mediaUrl, modifier = Modifier.fillMaxSize(), fitPoster = smallVideo, square = true)
                         QinblyHeartBurst(videoBurst, Modifier.align(Alignment.Center))
                     }
+                    actionPill()
                 }
             }
             if (post.mediaType == "poll" && post.pollOptions.isNotEmpty()) {
@@ -6710,9 +6736,11 @@ private fun QinblyPostCard(
                     QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
                 } else {
                     // Publicação só de texto: aparece inteira, sem "mais".
-                    QinblyCollapsibleText(qinblySplitCaption(post.caption).first.ifBlank { post.caption }, RemoteAppearance.feedTextColor, fontSize = 15.sp,
-                        lineHeight = 20.sp, fontFamily = QinblySans,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp))
+                    // Post só de texto: cartão areia com letra serifada (esboço).
+                    QinblyCollapsibleText(qinblySplitCaption(post.caption).first.ifBlank { post.caption }, RemoteAppearance.feedTextColor, fontSize = 21.sp,
+                        lineHeight = 28.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp)
+                            .clip(RoundedCornerShape(28.dp)).background(if (QiblyTheme.dark) QiblyTheme.soft else Color(0xFFF4E3D3)).padding(horizontal = 18.dp, vertical = 18.dp))
                 }
             }
             if (!(post.mediaUrl.isNotBlank() && (post.mediaType == "image" || post.mediaType == "video")) && !(post.mediaType == "text" && post.caption.isNotBlank() && qinblyTextBgBrush(post.textBg) != null)) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
@@ -6720,22 +6748,6 @@ private fun QinblyPostCard(
             // Legenda entre a foto/vídeo e os botões de reação (padronização): 14 sp, até 2 linhas, 6 dp de cada lado.
             if (isMediaCard && post.caption.isNotBlank()) QinblyFeedCaption(post.caption, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp))
             if (isMediaCard) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
-            if (isMediaCard) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    LocalQinblyActionIconSize provides 28.dp,
-                    LocalQinblyActionTextSize provides 15.sp,
-                    LocalQinblyActionHPad provides 5.dp
-                ) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, QinblyTone.Feed, false)
-                        QinblyCommentButton(post.comments, { onComment(post) }, QinblyTone.Feed, false)
-                        QinblyRepostButton(QinblyEngagement.isReposted(post), QinblyEngagement.repostCount(post), { QinblyEngagement.toggleReposted(prefs, post, onNotice) }, QinblyTone.Feed, false)
-                        QinblyShareButton({ onShare(post) }, QinblyTone.Feed, false)
-                        Spacer(Modifier.weight(1f))
-                        QinblySaveButton(QinblyEngagement.isSaved(post), { QinblyEngagement.toggleSaved(prefs, post, onNotice) }, QinblyTone.Feed, false)
-                    }
-                }
-            }
             if (post.mediaType != "poll" && !(post.mediaUrl.isNotBlank() && (post.mediaType == "image" || post.mediaType == "video"))) { // Enquetes exibem apenas votação e total de votos
                 QinblyPostActionBar(
                     post = post,
@@ -10773,7 +10785,7 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
         })
         QinblyProfileLinks(ownParts.links)
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QinblyGrayButton("Editar perfil", Modifier.weight(1f)) { if (username.isBlank()) onAuth() else onEdit() }
+            QinblyGrayButton("Editar perfil", Modifier.weight(1f), filled = true) { if (username.isBlank()) onAuth() else onEdit() }
             QinblyGrayButton("Compartilhar perfil", Modifier.weight(1f)) {
                 if (username.isBlank()) onAuth() else try {
                     val share = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "Conheça meu perfil no ${QinblyBrand.Name}: @${username.removePrefix("@")}") }
@@ -11273,8 +11285,8 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, enabled = !loading) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
             Text("Editar perfil", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, color = QiblyTheme.text)
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = !loading, onClick = saveProfile).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = QiblyTheme.text, strokeWidth = 2.dp) else Text("Salvar", color = QiblyTheme.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Box(Modifier.clip(RoundedCornerShape(20.dp)).background(QinblyBrand.Action).clickable(enabled = !loading, onClick = saveProfile).padding(horizontal = 20.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
+                if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp) else Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
 
@@ -11301,12 +11313,12 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
                 val lineColor = QiblyTheme.border
                 Row(
                     Modifier.fillMaxWidth()
-                        .drawBehind { drawLine(lineColor, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), strokeWidth = 1.dp.toPx()) }
-                        .padding(horizontal = 4.dp, vertical = if (singleLine) 12.dp else 14.dp),
+                        .clip(RoundedCornerShape(16.dp)).background(QiblyTheme.card).border(1.dp, lineColor, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 16.dp, vertical = if (singleLine) 12.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(label, color = Muted, fontSize = 13.sp)
+                        Text(label, color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         androidx.compose.foundation.text.BasicTextField(
                             value = field,
                             onValueChange = { typed ->
@@ -11354,8 +11366,8 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
             Box(Modifier.fillMaxWidth()) {
                 Row(
                     Modifier.fillMaxWidth().height(56.dp)
-                        .drawBehind { drawLine(QiblyTheme.border, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), strokeWidth = 1.dp.toPx()) }
-                        .clickable { pronounsOpen = true }.padding(horizontal = 4.dp),
+                        .clip(RoundedCornerShape(16.dp)).background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(16.dp))
+                        .clickable { pronounsOpen = true }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Pronomes", color = RemoteAppearance.screenTextColor, fontSize = 17.sp, modifier = Modifier.weight(1f))
@@ -11371,7 +11383,7 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
             // Aniversário: abre o calendário do Android.
             Row(
                 Modifier.fillMaxWidth().height(56.dp)
-                    .drawBehind { drawLine(QiblyTheme.border, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), strokeWidth = 1.dp.toPx()) }
+                    .clip(RoundedCornerShape(16.dp)).background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(16.dp))
                     .clickable {
                         val cal = java.util.Calendar.getInstance()
                         val p = birthday.split("-").mapNotNull { it.toIntOrNull() }
@@ -11379,7 +11391,7 @@ private fun EditProfilePage(initialUsername: String, initialName: String, initia
                         android.app.DatePickerDialog(context, { _, y, m, d -> birthday = String.format("%04d-%02d-%02d", y, m + 1, d) }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).apply {
                             datePicker.maxDate = System.currentTimeMillis()
                         }.show()
-                    }.padding(horizontal = 4.dp),
+                    }.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Aniversário", color = RemoteAppearance.screenTextColor, fontSize = 17.sp, modifier = Modifier.weight(1f))
