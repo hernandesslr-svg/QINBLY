@@ -6412,9 +6412,9 @@ private fun QinblyPostCard(
             val headSecondary = if (QiblyTheme.dark) Color(0xFF9A9A9A) else RemoteAppearance.feedSecondaryTextColor
             val myUser = prefs.getString("username", "").orEmpty().removePrefix("@")
             val followingAuthor = QinblyEngagement.isFollowing(prefs, post.username, post.isFollowing)
-            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Foto de perfil à esquerda; o botão Seguir fica ao lado do nome (some depois que segue).
-                Box(Modifier.padding(top = 2.dp).size(46.dp)) {
+                Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
                     QinblyPostAvatar(post, onOpenProfile, size = 42.dp)
                 }
                 Spacer(Modifier.width(10.dp))
@@ -6445,12 +6445,16 @@ private fun QinblyPostCard(
                         }
                     }
                     if (post.repostedByUsername.isNotBlank()) QinblyPostTimeLine(post, headSecondary, onOpenProfile)
+                }
+            }
+            // Legenda, mídia e botões ocupam a largura toda, sem o espaço vazio embaixo da foto de perfil.
+            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp)) {
                     // Legenda logo embaixo do nome, antes da foto/vídeo (posts só de texto mostram o texto aqui também).
                     val plainText = post.mediaType != "image" && post.mediaType != "video" && post.mediaType != "poll" && !(post.mediaType == "text" && qinblyTextBgBrush(post.textBg) != null)
                     val topCaption = if (plainText) qinblySplitCaption(post.caption).first.ifBlank { post.caption } else legendText
                     if (topCaption.isNotBlank() && post.mediaType != "poll" && !(post.mediaType == "text" && !plainText)) {
                         QinblyCollapsibleText(topCaption, RemoteAppearance.feedTextColor, fontSize = 15.sp, lineHeight = 21.sp, collapsedLines = if (plainText) Int.MAX_VALUE else 6,
-                            moreColor = headSecondary, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, modifier = Modifier.fillMaxWidth().padding(top = 1.dp))
+                            moreColor = headSecondary, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                     }
             if (post.mediaUrl.isNotBlank() && post.mediaType == "image") {
                 val demoGallery = remember(post.id) {
@@ -6699,7 +6703,6 @@ private fun QinblyPostCard(
                 )
             }
             if (post.mediaType == "poll") Spacer(Modifier.height(10.dp))
-            }
             }
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(QiblyTheme.border))
         }
