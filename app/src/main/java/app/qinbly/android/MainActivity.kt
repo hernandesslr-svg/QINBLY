@@ -5225,13 +5225,13 @@ private fun QinblyCardFollow(post: QinblyApi.PostSummary, prefs: android.content
         val busy = QinblyEngagement.isFollowBusy(post.username)
         val pillShape = RoundedCornerShape(if (onPhoto) 17.dp else 8.dp)
         Box(
-            Modifier.height(if (onPhoto) 34.dp else 32.dp).clip(pillShape).background(if (onPhoto) Color(0xF0FAF6EF) else RemoteAppearance.feedTextColor.copy(alpha = if (following || busy) 0.10f else 0.16f))
+            Modifier.height(if (onPhoto) 34.dp else 32.dp).clip(pillShape).background(if (onPhoto) (if (QiblyTheme.dark) Color(0xB3141210) else Color(0xF0FAF6EF)) else RemoteAppearance.feedTextColor.copy(alpha = if (following || busy) 0.10f else 0.16f))
                 .then(if (onPhoto || following || busy) Modifier else Modifier.border(1.dp, RemoteAppearance.feedTextColor.copy(alpha = 0.35f), pillShape))
                 .clickable(enabled = !busy) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = if (onPhoto) Color(0xFF1E1A16) else RemoteAppearance.feedTextColor, fontSize = if (onPhoto) 13.5.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else "Seguir", color = if (onPhoto) (if (QiblyTheme.dark) Color.White else Color(0xFF1E1A16)) else RemoteAppearance.feedTextColor, fontSize = if (onPhoto) 13.5.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         Spacer(Modifier.width(3.dp))
     }
@@ -6442,35 +6442,40 @@ private fun QinblyPostCard(
     val cardFill = if (QiblyTheme.dark) QiblyTheme.soft else QiblyTheme.card
     // Em cima da foto/vídeo (esboço): chip do autor, Seguir e menu no alto; legenda no pé, acima da pílula de ações.
     val photoHeader: @Composable BoxScope.() -> Unit = {
-        val chipBg = Color(0xF0FAF6EF)
-        Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f, fill = false).clip(RoundedCornerShape(24.dp)).background(chipBg).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                QinblyPostAvatar(post, onOpenProfile, size = 34.dp)
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f, fill = false)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            post.displayName.ifBlank { post.username }.ifBlank { QinblyBrand.Name },
-                            color = Color(0xFF1E1A16), fontSize = 14.5.sp, fontWeight = FontWeight.Bold, fontFamily = nameFontFamily(nameFontStyle),
-                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false).clickable { if (post.username.isNotBlank()) onOpenProfile(post.username) }
-                        )
-                        if (post.verified) { Spacer(Modifier.width(4.dp)); QinblyVerifiedBadge(14.dp) }
-                    }
-                    if (post.repostedByUsername.isNotBlank()) QinblyPostTimeLine(post, Color(0xFF6F655A), onOpenProfile)
-                    else Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("@" + post.username + " · ", color = Color(0xFF6F655A), fontSize = 12.sp, maxLines = 1)
-                        LivePostTime(post.createdAt, Color(0xFF6F655A), short = true, fontSizeSp = 12f)
+        // Claro: chip creme com letra preta. Escuro: chip escuro translúcido com letra branca (não destoa da foto).
+        val chipBg = if (QiblyTheme.dark) Color(0xB3141210) else Color(0xF0FAF6EF)
+        val chipInk = if (QiblyTheme.dark) Color.White else Color(0xFF1E1A16)
+        val chipMu = if (QiblyTheme.dark) Color(0xFFD2C9BB) else Color(0xFF6F655A)
+        Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.weight(1f)) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(24.dp)).background(chipBg).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    QinblyPostAvatar(post, onOpenProfile, size = 34.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                post.displayName.ifBlank { post.username }.ifBlank { QinblyBrand.Name },
+                                color = chipInk, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, fontFamily = nameFontFamily(nameFontStyle),
+                                maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false).clickable { if (post.username.isNotBlank()) onOpenProfile(post.username) }
+                            )
+                            if (post.verified) { Spacer(Modifier.width(4.dp)); QinblyVerifiedBadge(14.dp) }
+                        }
+                        if (post.repostedByUsername.isNotBlank()) QinblyPostTimeLine(post, chipMu, onOpenProfile)
+                        else Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("@" + post.username, color = chipMu, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            Text(" · ", color = chipMu, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                            Box { LivePostTime(post.createdAt, chipMu, short = true, fontSizeSp = 12f) }
+                        }
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
             QinblyCardFollow(post, prefs, onNotice, onPhoto = true)
-            Box(Modifier.size(38.dp).clip(CircleShape).background(chipBg), contentAlignment = Alignment.Center) {
-                QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = Color(0xFF1E1A16), onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
+            Box(Modifier.size(34.dp).clip(CircleShape).background(chipBg), contentAlignment = Alignment.Center) {
+                QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = chipInk, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
             }
         }
     }
@@ -6494,7 +6499,7 @@ private fun QinblyPostCard(
             Row(
                 Modifier.align(Alignment.BottomCenter).padding(10.dp).fillMaxWidth().height(54.dp)
                     .clip(RoundedCornerShape(27.dp))
-                    .background((if (QiblyTheme.dark) QiblyTheme.soft else QiblyTheme.card).copy(alpha = 0.96f))
+                    .background(if (QiblyTheme.dark) Color(0xB3141210) else QiblyTheme.card.copy(alpha = 0.96f))
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
