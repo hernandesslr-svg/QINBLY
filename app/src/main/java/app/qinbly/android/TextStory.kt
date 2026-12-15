@@ -217,16 +217,16 @@ internal fun QinblyTextStoryComposer(onDismiss: () -> Unit, onPublished: () -> U
     if (confirmExit) {
         AlertDialog(
             onDismissRequest = { confirmExit = false },
-            title = { Text(if (contributeTo != null) "Descartar a resposta?" else "Descartar o story?") },
+            title = { Text(if (contributeTo != null) "Descartar a resposta?" else "Descartar o story?", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold) },
             text = { Text("O texto que você escreveu vai ser perdido.") },
-            confirmButton = { TextButton(onClick = { confirmExit = false; onDismiss() }) { Text("Descartar") } },
+            confirmButton = { TextButton(onClick = { confirmExit = false; onDismiss() }) { Text("Descartar", color = Color(0xFFFF5A5F), fontWeight = FontWeight.SemiBold) } },
             dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Continuar escrevendo") } }
         )
     }
     if (confirmSend) {
         AlertDialog(
             onDismissRequest = { confirmSend = false },
-            title = { Text("Enviar resposta?") },
+            title = { Text("Enviar resposta?", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold) },
             text = { Text("Sua resposta aparece para todos que veem este story.") },
             confirmButton = { TextButton(onClick = { confirmSend = false; doPublish() }) { Text("Enviar") } },
             dismissButton = { TextButton(onClick = { confirmSend = false }) { Text("Cancelar") } }
