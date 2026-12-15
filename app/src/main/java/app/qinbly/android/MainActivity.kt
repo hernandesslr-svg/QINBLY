@@ -1957,12 +1957,12 @@ internal object QiblyTheme {
     var reduceMotion by androidx.compose.runtime.mutableStateOf(false)
     // Tema escuro "azul-noite": fundo azul bem escuro, cartões um tom mais claros e texto sempre legível.
     // Claro: fundo branco único em todas as abas; cartões cinza bem claro; diálogos/folhas brancos; texto de apoio legível.
-    val background: Color get() = QinblyChatChrome.color ?: if (dark) Color(0xFF111113) else Color(0xFFFFFFFF)
+    val background: Color get() = QinblyChatChrome.color ?: if (dark) Color(0xFF101010) else Color(0xFFFFFFFF)
     val card: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.06f) else mix(it, Color.Black, 0.035f) } ?: if (dark) Color(0xFF171717) else Color(0xFFFFFFFF)
     val dialog: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.10f) else mix(it, Color.White, 0.55f) } ?: if (dark) Color(0xFF171717) else Color(0xFFFFFFFF)
     val hint: Color get() = if (dark) Color(0xFF8E8E8E) else Color(0xFF777777)
     val soft: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.12f) else mix(it, Color.Black, 0.08f) } ?: if (dark) Color(0xFF262626) else Color(0xFFF2F2F4)
-    val text: Color get() = if (dark) Color.White else Color(0xFF1E1A16)
+    val text: Color get() = if (dark) Color(0xFFF5F6FA) else Color(0xFF1E1A16)
     val secondary: Color get() = if (dark) Color(0xFFF2F4F8) else Color(0xFF6B6B6B)
     val border: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.16f) else mix(it, Color.Black, 0.10f) } ?: if (dark) Color(0xFF292929) else Color(0xFFE9E9EC)
 }
@@ -1970,7 +1970,7 @@ internal object QiblyTheme {
 internal object RemoteAppearance {
     private var feedTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF1E1A16))
     var feedTextColor: Color
-        get() = if (QiblyTheme.dark) Color.White else feedTextColorBase
+        get() = if (QiblyTheme.dark) Color(0xFFF5F6FA) else feedTextColorBase
         set(value) { feedTextColorBase = value }
     private var feedSecondaryTextColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFF6B6B6B))
     var feedSecondaryTextColor: Color
@@ -1982,7 +1982,7 @@ internal object RemoteAppearance {
         set(value) { feedActionBackgroundColorBase = value }
     private var feedDividerColorBase by androidx.compose.runtime.mutableStateOf(Color(0xFFE9E9EC))
     var feedDividerColor: Color
-        get() = if (QiblyTheme.dark) QiblyTheme.border else feedDividerColorBase
+        get() = if (QiblyTheme.dark) Color(0xFF212121) else feedDividerColorBase
         set(value) { feedDividerColorBase = value }
     var navigationUnderlineWidth by androidx.compose.runtime.mutableIntStateOf(30)
     var navigationUnderlineHeight by androidx.compose.runtime.mutableIntStateOf(3)
@@ -6419,7 +6419,7 @@ private fun QinblyPostCard(
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             QinblyPostViewAndSchedule(post, prefs)
-            val headSecondary = if (QiblyTheme.dark) Color(0xFF9A9A9A) else RemoteAppearance.feedSecondaryTextColor
+            val headSecondary = if (QiblyTheme.dark) Color(0xFF787878) else RemoteAppearance.feedSecondaryTextColor
             val myUser = prefs.getString("username", "").orEmpty().removePrefix("@")
             val followingAuthor = QinblyEngagement.isFollowing(prefs, post.username, post.isFollowing)
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
