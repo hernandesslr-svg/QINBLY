@@ -182,8 +182,9 @@ internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int
         add(Triple("Seguindo", following, onFollowing))
         add(Triple("Curtidas", likes, onLikes))
     }
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        items.forEach { (label, n, click) -> QinblyProfileStat(label, n, click, Modifier.weight(1f)) }
+    // Esboço aprovado: números juntinhos (18 dp entre eles), um pouco afastados do canto e logo abaixo da foto.
+    Row(Modifier.fillMaxWidth().padding(start = 76.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        items.forEach { (label, n, click) -> QinblyProfileStat(label, n, click, Modifier) }
     }
 }
 
