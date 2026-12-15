@@ -852,7 +852,7 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
             else androidx.compose.material3.Icon(Icons.Default.FavoriteBorder, contentDescription = "Curtir", tint = Color.White, modifier = Modifier.size(36.dp))
         }
         val ready = draft.isNotBlank() && !sending
-        Box(Modifier.size(50.dp).alpha(if (ready) 1f else 0.6f).clip(CircleShape).clickable(enabled = ready) { send() }, contentAlignment = Alignment.Center) { QinblyStorySendPlane(Color.White, 29.dp) }
+        Box(Modifier.size(50.dp).clip(CircleShape).clickable(enabled = ready) { send() }, contentAlignment = Alignment.Center) { QinblyStorySendPlane(Color.White, 29.dp) }
     }
 }
 
