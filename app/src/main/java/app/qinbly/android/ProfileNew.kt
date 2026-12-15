@@ -166,9 +166,10 @@ internal fun QinblyProfileTop(
             }
             if (handle.isNotBlank()) Text(handle, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            // Os números ficam ao lado da foto, logo abaixo do @ (onde ele marcou na foto do perfil).
+            below()
         }
     }
-    below()
     }
 }
 
@@ -182,8 +183,8 @@ internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int
         add(Triple("Seguindo", following, onFollowing))
         add(Triple("Curtidas", likes, onLikes))
     }
-    // Esboço aprovado: números juntinhos (18 dp entre eles), um pouco afastados do canto e logo abaixo da foto.
-    Row(Modifier.fillMaxWidth().padding(start = 76.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+    // Números juntinhos (16 dp entre eles), ao lado da foto, logo abaixo do @.
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items.forEach { (label, n, click) -> QinblyProfileStat(label, n, click, Modifier) }
     }
 }
