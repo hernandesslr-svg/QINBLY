@@ -2598,19 +2598,8 @@ private fun QinblyApp() {
                     // Cabeçalho de marca removido para liberar espaço acima do perfil.
                 } else if (!showSettings && !showEditProfile && !showEditProfilePhoto && !showNotifications && !showAuth) when (tab) {
                     0 -> Unit
-                    1 -> if (messageRecipient.isBlank()) Column {
-                        Box(Modifier.fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 12.dp), contentAlignment = Alignment.CenterStart) {
-                            Text("Mensagens", fontSize = 30.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.6).sp)
-                        }
-                        Row(
-                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp).height(46.dp).clip(RoundedCornerShape(23.dp))
-                                .background(QiblyTheme.text.copy(alpha = 0.08f)).clickable { searchFromNav = false; showSearchDialog = true }.padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(Icons.Default.Search, contentDescription = null, tint = QiblyTheme.text.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
-                            Text("Buscar contato ou conversa", color = QiblyTheme.text.copy(alpha = 0.6f), fontSize = 16.sp, maxLines = 1)
-                        }
-                    }
+                    // Mensagens: o título e a busca ficam dentro da própria tela de mensagens (antes aparecia duplicado aqui em cima).
+                    1 -> Unit
                      else -> Unit
                 }
                 if (showSettings) {
@@ -9355,15 +9344,34 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                 Icon(Icons.Default.Search, contentDescription = null, tint = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.size(19.dp))
                 Text("Buscar", color = RemoteAppearance.screenSecondaryTextColor, fontSize = 15.sp)
             }
-            // Filtros em cartõezinhos (pílulas): o escolhido fica na cor do app; a conta de não lidas e solicitações vai dentro.
-            Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf("Todas", "Não lidas", "Solicitações").forEach { label ->
-                    val count = when (label) {
-                        "Não lidas" -> inbox.count { it.unreadCount > 0 && !isPendingReq(it) }
-                        "Solicitações" -> inbox.count { isPendingReq(it) && it.username.lowercase() !in declinedReq }
-                        else -> 0
+            // Sem filtros (Todas / Não lidas): tela limpa. Pedidos de mensagem aparecem numa linha no topo, com a foto e o nome de quem pediu.
+            val pendingReqs = inbox.filter { isPendingReq(it) && it.username.lowercase() !in declinedReq }
+            val requestCount = pendingReqs.size
+            if (selectedFilter == "Solicitações") {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { selectedFilter = "Todas" }.padding(horizontal = 4.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(22.dp))
+                    Text("Solicitações de mensagem", color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                }
+            } else if (requestCount > 0) {
+                val firstReq = pendingReqs.maxByOrNull { it.createdAt } ?: pendingReqs.first()
+                val firstName = firstReq.displayName.ifBlank { firstReq.username }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { selectedFilter = "Solicitações" }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    QiblyAccountAvatar(firstReq.username, firstReq.avatarUrl, 52.dp, displayName = firstReq.displayName) { selectedFilter = "Solicitações" }
+                    Text(
+                        if (requestCount == 1) "$firstName está tentando te mandar mensagem"
+                        else "$firstName e mais ${requestCount - 1} ${if (requestCount - 1 == 1) "pessoa" else "pessoas"} estão tentando te mandar mensagem",
+                        color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                    )
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(QinblyBrand.Notify), contentAlignment = Alignment.Center) {
+                        Text(if (requestCount > 9) "9+" else "$requestCount", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
-                    QinblyFilterPill(label, selectedFilter == label, count) { selectedFilter = label }
                 }
             }
             // Bolinhas de quem está online agora: rola para o lado; tocar abre a conversa da pessoa.
