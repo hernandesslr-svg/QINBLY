@@ -5353,6 +5353,8 @@ private fun QinblyPhotoViewerDialog(
     val images = remember(post.id) { post.mediaUrls.ifEmpty { listOf(post.mediaUrl) }.filter { it.isNotBlank() } }
     var menuOpen by remember { mutableStateOf(false) }
     var reportPost by remember { mutableStateOf<QinblyApi.PostSummary?>(null) }
+    var editingCaption by remember(post.id) { mutableStateOf(false) }
+    var blockingAuthor by remember(post.id) { mutableStateOf(false) }
     val pageScope = androidx.compose.runtime.rememberCoroutineScope()
     QinblyDialog(
         onDismissRequest = onDismiss,
@@ -5380,18 +5382,19 @@ private fun QinblyPhotoViewerDialog(
                     color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 16.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)
                 )
-                Box {
-                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Mais opções", tint = QiblyTheme.text) }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(text = { Text("Salvar no celular") }, leadingIcon = { QinblyMenuIcon("Salvar no celular") }, onClick = {
-                            menuOpen = false
-                            saveProfilePhotoToDevice(context, images.getOrNull(pager.currentPage).orEmpty().ifBlank { post.mediaUrl }, onNotice)
-                        })
-                        DropdownMenuItem(text = { Text("Compartilhar") }, leadingIcon = { QinblyMenuIcon("Compartilhar") }, onClick = { menuOpen = false; onShare(post) })
-                        if (!post.username.equals(currentUsername.removePrefix("@"), ignoreCase = true)) {
-                            DropdownMenuItem(text = { Text("Denunciar publicação") }, leadingIcon = { QinblyMenuIcon("Denunciar publicação") }, onClick = { menuOpen = false; reportPost = post })
-                        }
-                    }
+                // Menu completo (letras legíveis): para quem vê e para a dona da publicação.
+                MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurface = QiblyTheme.text, onSurfaceVariant = QiblyTheme.text, surface = QiblyTheme.card)) {
+                    QinblyPostMenu(
+                        post, prefs, onNotice,
+                        onPostsTransform = { f -> if (f(listOf(post)).isEmpty()) onDismiss() },
+                        tint = QiblyTheme.text,
+                        onReport = { reportPost = post },
+                        onBlock = { blockingAuthor = true },
+                        onEdit = { editingCaption = true },
+                        withActions = true, themed = true,
+                        onShare = { onShare(post) },
+                        saveCurrent = { saveProfilePhotoToDevice(context, images.getOrNull(pager.currentPage).orEmpty().ifBlank { post.mediaUrl }, onNotice) }
+                    )
                 }
             }
             // Quem postou: foto, nome (com selo) e Seguir.
@@ -5486,6 +5489,30 @@ private fun QinblyPhotoViewerDialog(
             }
             QinblyViewerNavBar { k -> QinblyNavRequest.kind = k; onDismiss() }
         }
+        if (editingCaption) QinblyEditCaptionDialog(post, prefs, onNotice, onDismiss = { editingCaption = false }, onDeleted = { onDismiss() }) { _ -> editingCaption = false; onDismiss() }
+        if (blockingAuthor) AlertDialog(
+            shape = RoundedCornerShape(28.dp),
+            onDismissRequest = { blockingAuthor = false },
+            title = { Text("Bloquear @" + post.username + "?") },
+            text = { Text("Vocês não verão mais as publicações um do outro nem poderão se seguir ou trocar mensagens. Você pode desbloquear em Configurações > Contas bloqueadas.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    blockingAuthor = false
+                    val token = prefs.getString("token", null)
+                    if (token.isNullOrBlank()) onNotice("Entre na sua conta para bloquear.")
+                    else Thread {
+                        try {
+                            if (post.authorId.isNotBlank()) QinblyApi.toggleBlock(token, post.authorId) else QinblyApi.blockByUsername(token, post.username)
+                            android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice("Usuário bloqueado."); onDismiss() }
+                        } catch (e: Exception) {
+                            android.os.Handler(android.os.Looper.getMainLooper()).post { onNotice(e.message ?: "Não foi possível bloquear agora.") }
+                        }
+                    }.start()
+                }) { Text("Bloquear", color = Color.Red) }
+            },
+            dismissButton = { TextButton(onClick = { blockingAuthor = false }) { Text("Cancelar") } },
+            containerColor = QiblyTheme.dialog, titleContentColor = QiblyTheme.text, textContentColor = QiblyTheme.text
+        )
         reportPost?.let { target ->
             ReportReasonDialog(title = "Denunciar: qual o motivo?", onDismiss = { reportPost = null }) { reason ->
                 reportPost = null
@@ -6816,7 +6843,10 @@ private fun QinblyPostMenu(
     onEdit: () -> Unit,
     barsIcon: Boolean = false,
     equalsIcon: Boolean = false,
-    withActions: Boolean = false
+    withActions: Boolean = false,
+    themed: Boolean = false,
+    onShare: (() -> Unit)? = null,
+    saveCurrent: (() -> Unit)? = null
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var expanded by remember(post.id) { mutableStateOf(false) }
@@ -6861,7 +6891,8 @@ private fun QinblyPostMenu(
             else if (tint != null) Icon(Icons.Default.MoreVert, contentDescription = "Opções da publicação", tint = tint)
             else Icon(Icons.Default.MoreVert, contentDescription = "Opções da publicação")
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = if (themed) Modifier.background(QiblyTheme.card) else Modifier) {
+            if (onShare != null) DropdownMenuItem(text = { Text("Compartilhar") }, leadingIcon = { QinblyMenuIcon("Compartilhar") }, onClick = { expanded = false; onShare() })
             if (withActions) {
                 val savedNow = QinblyEngagement.isSaved(post)
                 DropdownMenuItem(
@@ -6886,7 +6917,7 @@ private fun QinblyPostMenu(
             if (post.mediaUrl.isNotBlank() || post.mediaUrls.isNotEmpty()) DropdownMenuItem(
                 text = { Text("Salvar no celular") },
                 leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null, tint = QiblyTheme.text) },
-                onClick = { expanded = false; qinblySaveMediaToDevice(context, post.mediaUrl.ifBlank { post.mediaUrls.first() }, post.mediaType == "video", onNotice) }
+                onClick = { expanded = false; if (saveCurrent != null) saveCurrent() else qinblySaveMediaToDevice(context, post.mediaUrl.ifBlank { post.mediaUrls.first() }, post.mediaType == "video", onNotice) }
             )
             if (mine) {
                 DropdownMenuItem(text = { Text("Editar") }, leadingIcon = { QinblyMenuIcon("Editar") }, onClick = { expanded = false; onEdit() })
@@ -13938,7 +13969,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     IconButton(onClick = onCameraCancelled, modifier = Modifier.align(Alignment.CenterStart)) {
                         Icon(Icons.Default.Close, contentDescription = "Fechar", tint = QiblyTheme.text)
                     }
-                    Text("Nova publicação", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
+                    Text("Nova publicação de texto", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -13979,23 +14010,6 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         ) { caption = it }
                     }
                     Text("${caption.length} / $maxChars", modifier = Modifier.align(Alignment.End), color = Color.Gray, style = MaterialTheme.typography.labelSmall)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier.size(40.dp).clip(CircleShape).background(QiblyTheme.background)
-                                .border(if (textBg == 0) 3.dp else 1.dp, if (textBg == 0) QinblyBrand.Accent else QiblyTheme.border, CircleShape)
-                                .clickable { textBg = 0 },
-                            contentAlignment = Alignment.Center
-                        ) { Text("Aa", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 14.sp) }
-                        for (i in 1..QinblyTextBgPairs.size) {
-                            Box(
-                                Modifier.size(40.dp).clip(CircleShape).background(qinblyTextBgBrush(i)!!)
-                                    .border(if (textBg == i) 3.dp else 0.dp, if (textBg == i) QiblyTheme.text else Color.Transparent, CircleShape)
-                                    .clickable { textBg = i }
-                            )
-                        }
-                        QinblyColorWheelDot(selected = textBg >= 16777216, startColor = if (textBg >= 16777216) Color((0xFF shl 24) or (textBg and 0xFFFFFF)) else Color.hsv(330f, 0.85f, 0.8f)) { textBg = it }
-                    }
-                    Text(if (textBg == 0) "Sem fundo" else "Fundo colorido", color = Muted, style = MaterialTheme.typography.labelSmall)
                     QinblyHashtagField(capState) { caption = it }
                     Column(Modifier.fillMaxWidth()) {
                         Box(Modifier.fillMaxWidth().height(0.5.dp).background(QiblyTheme.border))
@@ -15222,9 +15236,9 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         val on = editorKind == i
                         Box(
                             Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Color.White else Color(0x73000000))
-                                .clickable { pickKind(i) }.padding(horizontal = 14.dp),
+                                .clickable { pickKind(i) }.padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center
-                        ) { Text(label, color = if (on) Color(0xFF1E1A16) else Color.White, fontSize = 13.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
+                        ) { Text(label.uppercase(), color = if (on) Color(0xFF1E1A16) else Color.White, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
                     }
                 }
             }

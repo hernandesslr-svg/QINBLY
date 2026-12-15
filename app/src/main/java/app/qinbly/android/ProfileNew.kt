@@ -300,6 +300,7 @@ internal fun QinblyHighlightsRow(username: String, prefs: android.content.Shared
     var reload by remember(username) { mutableIntStateOf(0) }
     var openTitle by remember(username) { mutableStateOf("") }
     var creating by remember { mutableStateOf(false) }
+    var coverTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(username, reload) {
         if (username.isBlank()) return@LaunchedEffect
         try { list = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getHighlights(username, prefs.getString("token", null)) } } catch (_: Exception) { }
@@ -319,19 +320,11 @@ internal fun QinblyHighlightsRow(username: String, prefs: android.content.Shared
         }
         items(groups.size, key = { "g:" + groups[it].first }) { i ->
             val (title, photos) = groups[i]
-            val cover = photos.first()
+            val coverId = remember(coverTick, title) { prefs.getString("fav_cover:" + title, null) }
+            val cover = photos.firstOrNull { it.id == coverId } ?: photos.first()
             Column(Modifier.width(qinblyFavDp() + 4.dp).clickable { openTitle = title }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(qinblyFavDp()).clip(CircleShape).background(gray), contentAlignment = Alignment.Center) {
-                    if (cover.mediaType == "text" || cover.mediaUrl.isBlank()) {
-                        Text("Aa", color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.Medium)
-                    } else {
-                        val request = remember(cover.mediaUrl) {
-                            coil.request.ImageRequest.Builder(context).data(cover.mediaUrl).apply {
-                                if (cover.mediaType == "video") { decoderFactory(coil.decode.VideoFrameDecoder.Factory()); videoFrameMillis(500) }
-                            }.crossfade(true).build()
-                        }
-                        AsyncImage(model = request, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    }
+                    QinblyFavCover(cover, Modifier.fillMaxSize())
                 }
                 Text(title, color = RemoteAppearance.screenTextColor, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
@@ -342,7 +335,74 @@ internal fun QinblyHighlightsRow(username: String, prefs: android.content.Shared
         qinblyUploadFavorite(context, prefs, title, uris, onNotice) { reload++ }
     }
     val open = groups.firstOrNull { it.first == openTitle }
-    if (open != null) QinblyFavoriteViewer(open.first, open.second, mine, prefs, onNotice, onClose = { openTitle = "" }, onChanged = { reload++ })
+    if (open != null) QinblyFavoriteViewer(open.first, open.second, mine, prefs, onNotice, onClose = { openTitle = "" }, onChanged = { reload++; coverTick++ })
+}
+
+/** Capa/miniatura de um favorito: o corte segue o rosto (a cabeça nunca fica de fora). */
+@Composable
+internal fun QinblyFavCover(h: QinblyApi.Highlight, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    if (h.mediaType == "text" || h.mediaUrl.isBlank()) {
+        Box(modifier, contentAlignment = Alignment.Center) { Text("Aa", color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.Medium) }
+    } else if (h.mediaType == "video") {
+        val request = remember(h.mediaUrl) {
+            coil.request.ImageRequest.Builder(context).data(h.mediaUrl).decoderFactory(coil.decode.VideoFrameDecoder.Factory()).videoFrameMillis(500).crossfade(true).build()
+        }
+        AsyncImage(model = request, contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop)
+    } else {
+        QinblyFaceThumb(h.mediaUrl, modifier, frameRatio = 1f)
+    }
+}
+
+/** Tela "Editar favorito": a capa (uma das fotos do favorito, o corte segue o rosto) e o nome. A capa escolhida fica salva neste celular. */
+@Composable
+private fun QinblyFavoriteEditDialog(title: String, photos: List<QinblyApi.Highlight>, coverId: String, onClose: () -> Unit, onSave: (String, String) -> Unit) {
+    var name by remember { mutableStateOf(title) }
+    var cover by remember { mutableStateOf(photos.firstOrNull { it.id == coverId }?.id ?: photos.firstOrNull()?.id.orEmpty()) }
+    val tile = if (QiblyTheme.dark) Color(0xFF262628) else Color(0xFFE9EAEE)
+    val ready = name.isNotBlank()
+    QinblyDialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false), lift = false) {
+        Column(Modifier.fillMaxSize().background(QiblyTheme.background).statusBarsPadding().padding(bottom = qinblyNavBarPadding())) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).clickable { onClose() }, contentAlignment = Alignment.Center) { QinblyCloseIcon(QiblyTheme.text, 22.dp) }
+                Text("Editar favorito", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 17.sp,
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Salvar", color = if (ready) QinblyBrand.Accent else RemoteAppearance.screenSecondaryTextColor, fontWeight = FontWeight.Medium, fontSize = 16.sp,
+                    modifier = Modifier.clickable(enabled = ready) { onSave(name.trim(), cover) }.padding(8.dp))
+            }
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(112.dp).clip(CircleShape).background(tile), contentAlignment = Alignment.Center) {
+                    photos.firstOrNull { it.id == cover }?.let { QinblyFavCover(it, Modifier.fillMaxSize()) }
+                }
+                BasicTextField(
+                    value = name,
+                    onValueChange = { name = it.replace("\n", "").take(12) },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = QiblyTheme.text, fontSize = 18.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(QinblyBrand.Accent),
+                    modifier = Modifier.padding(top = 12.dp).widthIn(min = 100.dp, max = 200.dp),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.Center) {
+                            if (name.isEmpty()) Text("Nome do favorito", color = RemoteAppearance.screenSecondaryTextColor, fontSize = 18.sp)
+                            inner()
+                        }
+                    }
+                )
+            }
+            Text("Escolha a capa", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+            LazyVerticalGrid(GridCells.Fixed(3), modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                items(photos, key = { it.id }) { h ->
+                    val on = h.id == cover
+                    Box(Modifier.aspectRatio(1f).clickable { cover = h.id }) {
+                        QinblyFavCover(h, Modifier.fillMaxSize())
+                        Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape).background(if (on) QinblyBrand.Accent else Color(0x66000000)), contentAlignment = Alignment.Center) {
+                            if (on) Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Tela "Novo favorito" (ou "Adicionar a <nome>"): nome com lápis, capa redonda = última foto escolhida e a galeria com a câmera no primeiro quadrado. */
@@ -453,7 +513,7 @@ private fun QinblyFavoriteViewer(
     var menuOpen by remember { mutableStateOf(false) }
     var ask by remember { mutableStateOf("") } // "", "foto", "tudo", "nome"
     var adding by remember { mutableStateOf(false) }
-    var newName by remember(title) { mutableStateOf(title) }
+    var editing by remember { mutableStateOf(false) }
     val current = photos.getOrNull(index.coerceIn(0, (photos.size - 1).coerceAtLeast(0))) ?: return
     val none = remember { MutableInteractionSource() }
     val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -502,7 +562,7 @@ private fun QinblyFavoriteViewer(
                                 modifier = Modifier.fillMaxWidth().clickable { menuOpen = false; onClick() }.padding(horizontal = 16.dp, vertical = 13.dp))
                         }
                         row("Adicionar fotos") { adding = true }
-                        row("Mudar nome") { newName = title; ask = "nome" }
+                        row("Editar favorito") { editing = true }
                         row("Remover esta foto") { ask = "foto" }
                         row("Excluir favorito", red = true) { ask = "tudo" }
                     }
@@ -529,20 +589,13 @@ private fun QinblyFavoriteViewer(
         dismissButton = { TextButton(onClick = { ask = "" }) { Text("Cancelar") } },
         containerColor = QiblyTheme.card, titleContentColor = QiblyTheme.text, textContentColor = QiblyTheme.text
     )
-    if (ask == "nome") AlertDialog(
-        onDismissRequest = { ask = "" },
-        title = { Text("Mudar nome") },
-        text = { OutlinedTextField(newName, { newName = it.replace("\n", "").take(12) }, singleLine = true, label = { Text("Nome do favorito") }) },
-        confirmButton = {
-            TextButton(onClick = {
-                val to = newName.trim()
-                ask = ""
-                if (to.isNotBlank() && to != title) act({ QinblyApi.renameFavorite(it, title, to) }, "Nome alterado.", true)
-            }) { Text("Salvar", color = QinblyBrand.Accent) }
-        },
-        dismissButton = { TextButton(onClick = { ask = "" }) { Text("Cancelar") } },
-        containerColor = QiblyTheme.card, titleContentColor = QiblyTheme.text, textContentColor = QiblyTheme.text
-    )
+    if (editing) QinblyFavoriteEditDialog(title, photos, prefs.getString("fav_cover:" + title, null).orEmpty(), onClose = { editing = false }) { newTitle, coverId ->
+        editing = false
+        val to = newTitle.ifBlank { title }
+        prefs.edit().remove("fav_cover:" + title).putString("fav_cover:" + to, coverId).apply()
+        if (to != title) act({ QinblyApi.renameFavorite(it, title, to) }, "Favorito atualizado.", true)
+        else { onNotice("Favorito atualizado."); onChanged(); onClose() }
+    }
 }
 
 
