@@ -174,12 +174,15 @@ internal fun QinblyCreateHub(
         }
     }
 
+    val liftBar = qinblyNavBarPadding(ignoreHandled = true)
     QinblyDialog(
         onDismissRequest = onClose,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false),
         lift = false
     ) {
+        // A janela passa por baixo dos botões do celular: o conteúdo sobe (mesma folga das outras telas) e o fundo liso vira a faixa embaixo.
         Box(Modifier.fillMaxSize().background(QiblyTheme.background)) {
+        Box(Modifier.fillMaxSize().padding(bottom = liftBar)) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 // Topo: voltar e "Criar" no meio.
                 Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 10.dp)) {
@@ -256,7 +259,7 @@ internal fun QinblyCreateHub(
                     }
                 LazyVerticalGrid(
                     state = gridState, columns = GridCells.Fixed(4), modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(start = 3.dp, end = 3.dp, top = 8.dp, bottom = maxOf(qinblyNavBarPadding(floor = 0.dp, ignoreHandled = true), 48.dp) + 96.dp),
+                    contentPadding = PaddingValues(start = 3.dp, end = 3.dp, top = 8.dp, bottom = 96.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     if (!granted) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -307,19 +310,15 @@ internal fun QinblyCreateHub(
                 }
             }
 
-            // Faixa sólida onde ficam os botões do celular: a galeria não aparece mais por trás deles (no mínimo 48dp, a altura da barra de 3 botões).
-            val systemBar = maxOf(qinblyNavBarPadding(floor = 0.dp, ignoreHandled = true), 48.dp)
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(systemBar).background(QiblyTheme.background))
-
             // Botão azul "Avançar" flutuando sobre as fotos, acima dos botões do celular
             Text(
                 "Avançar", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = systemBar + 24.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 20.dp)
                     .clip(RoundedCornerShape(50))
                     .background(QinblyBrand.ChatBlue.copy(alpha = if (selected.isNotEmpty()) 1f else 0.45f))
                     .clickable { go() }.padding(horizontal = 32.dp, vertical = 15.dp)
             )
-
+        }
         }
     }
 }
