@@ -331,13 +331,11 @@ internal fun QinblyCreateHub(
                             if (g.video) Box(Modifier.align(Alignment.Center).size(34.dp).clip(CircleShape).background(Color(0x88000000)), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                             }
-                            // Marcas só aparecem depois de tocar em "Selecionar".
-                            if (multi && tab != 1) {
-                                if (on) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp).clip(CircleShape).background(textColor), contentAlignment = Alignment.Center) {
-                                    Text(if (selected.size > 1) "${idx + 1}" else "✓", color = QiblyTheme.background, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                }
-                                else Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp).clip(CircleShape).background(Color(0x44000000)).border(BorderStroke(1.5.dp, Color.White), CircleShape))
+                            // A foto escolhida sempre mostra a marca (✓ ou o número); os círculos vazios só aparecem depois de tocar em "Selecionar".
+                            if (on) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape).background(Color(0xFF4F7CF0)).border(BorderStroke(1.5.dp, Color.White), CircleShape), contentAlignment = Alignment.Center) {
+                                Text(if (selected.size > 1) "${idx + 1}" else "✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
+                            else if (multi && tab != 1) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape).background(Color(0x44000000)).border(BorderStroke(1.5.dp, Color.White), CircleShape))
                         }
                     }
                 }
