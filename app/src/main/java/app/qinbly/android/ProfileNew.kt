@@ -175,20 +175,15 @@ internal fun QinblyProfileTop(
 /** Publicações, Seguindo, Seguidores e Curtidas: quatro colunas centradas, na base da foto (esboço aprovado). */
 @Composable
 internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int, onFollowing: () -> Unit, onFollowers: () -> Unit, onLikes: (() -> Unit)? = null, posts: Int = -1, onPosts: (() -> Unit)? = null) {
-    // Esboço aprovado: os números ficam juntos num cartão cinza arredondado, com um tracinho entre eles.
-    val cardBg = if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF2F2F4)
-    val divider = if (QiblyTheme.dark) Color(0x26FFFFFF) else Color(0xFFDCDCE1)
+    // Números soltos, sem cartão nem divisórias.
     val items = buildList<Triple<String, Int, (() -> Unit)?>> {
         if (posts >= 0) add(Triple("Publicações", posts, onPosts))
         add(Triple("Seguidores", followers, onFollowers))
         add(Triple("Seguindo", following, onFollowing))
         add(Triple("Curtidas", likes, onLikes))
     }
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp).clip(RoundedCornerShape(16.dp)).background(cardBg).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        items.forEachIndexed { i, (label, n, click) ->
-            QinblyProfileStat(label, n, click, Modifier.weight(1f))
-            if (i < items.lastIndex) Box(Modifier.width(1.dp).height(30.dp).background(divider))
-        }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        items.forEach { (label, n, click) -> QinblyProfileStat(label, n, click, Modifier.weight(1f)) }
     }
 }
 
