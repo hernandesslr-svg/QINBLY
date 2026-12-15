@@ -640,7 +640,8 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                 if (current.page == "story" && !isCollab) {
                     // Sem comentários no story: quem vê só envia mensagem (texto) no privado da pessoa.
                     if (!entry.mine) QinblyStoryMessageBar(entry.username, Color(0xFF1B1B1E), Color(0xCCFFFFFF), onNotice,
-                        onSent = { focusManager.clearFocus() }, onFocus = { replying = it }, liked = liked, onLike = { toggleLike() })
+                        onSent = { focusManager.clearFocus() }, onFocus = { replying = it }, liked = liked, onLike = { toggleLike() },
+                        storyPhoto = if (current.mediaType == "image") current.mediaUrl else "")
                 }
                 // Visualizações: só a dona do story vê. Avatares de quem viu por último; tocar ou arrastar pra cima abre a lista completa.
                 if (entry.mine && current.page == "story") {
@@ -856,7 +857,7 @@ internal fun QinblyStorySendPlane(tint: Color, iconSize: androidx.compose.ui.uni
 
 /** Mensagem de texto para o privado de quem postou o story (sem foto, áudio ou figurinha). */
 @Composable
-internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: Color, onNotice: (String) -> Unit, onSent: () -> Unit = {}, onFocus: (Boolean) -> Unit = {}, liked: Boolean = false, onLike: () -> Unit = {}) {
+internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: Color, onNotice: (String) -> Unit, onSent: () -> Unit = {}, onFocus: (Boolean) -> Unit = {}, liked: Boolean = false, onLike: () -> Unit = {}, storyPhoto: String = "") {
     val onNotice: (String) -> Unit = qinblyToast(onNotice)
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
@@ -869,12 +870,17 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
         if (ok) recording = true else onNotice("Permita o microfone para gravar áudio.")
     }
     LaunchedEffect(recording) { onFocus(recording) }
+    // A foto do story vai junto, como imagem, logo antes da resposta (só story de foto; vídeo e texto vão sem foto).
+    fun sendStoryPhoto() {
+        if (storyPhoto.contains("/post-media/")) QinblyApi.sendMessage(token.orEmpty(), username, "qinbly:img:" + storyPhoto.substringAfter("/post-media/"))
+    }
     fun sendVoice(file: java.io.File, secs: Int) {
         if (token.isNullOrBlank() || sending) { file.delete(); return }
         sending = true
         Thread {
             val main = android.os.Handler(android.os.Looper.getMainLooper())
             try {
+                sendStoryPhoto()
                 QinblyApi.sendVoiceMessage(context, token, username, file, secs)
                 main.post { sending = false; onNotice("Áudio enviado."); onSent() }
             } catch (e: Exception) { main.post { sending = false; onNotice(e.message ?: "Não foi possível enviar o áudio.") } }
@@ -888,6 +894,7 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
         Thread {
             val main = android.os.Handler(android.os.Looper.getMainLooper())
             try {
+                sendStoryPhoto()
                 QinblyApi.sendMessage(token, username, "Respondeu ao seu story: " + body.take(1000))
                 main.post { draft = ""; sending = false; onNotice("Mensagem enviada."); onSent() }
             } catch (e: Exception) { main.post { sending = false; onNotice(e.message ?: "Não foi possível enviar a mensagem.") } }
