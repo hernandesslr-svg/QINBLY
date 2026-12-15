@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.MusicNote
@@ -801,7 +802,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
 
 /** Aviãozinho de enviar do story: bico mais comprido, asas um pouco mais gordinhas e dobrinha maior (esboço aprovado, grade 24x24). */
 @Composable
-private fun QinblyStorySendPlane(tint: Color, iconSize: androidx.compose.ui.unit.Dp) {
+internal fun QinblyStorySendPlane(tint: Color, iconSize: androidx.compose.ui.unit.Dp) {
     androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize)) {
         val body = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M3.53 4.23L20.54 3.27Q22.53 3.37 22.54 5.82L12.86 20.34C11.96 22.38 9.93 21.70 9.27 19.45L7.30 13.40L2.05 7.76C1.22 6.79 1.43 4.47 3.53 4.23Z").toPath()
         val fold = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M7.30 13.40L14.05 9.22").toPath()
@@ -823,6 +824,24 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
     val token = remember { prefs.getString("token", null) }
     var draft by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    // Responder por áudio: o microfone fica dentro do campo quando ele está vazio; ao gravar, a barra vira a mesma do chat.
+    var recording by remember { mutableStateOf(false) }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) recording = true else onNotice("Permita o microfone para gravar áudio.")
+    }
+    LaunchedEffect(recording) { onFocus(recording) }
+    fun sendVoice(file: java.io.File, secs: Int) {
+        if (token.isNullOrBlank() || sending) { file.delete(); return }
+        sending = true
+        Thread {
+            val main = android.os.Handler(android.os.Looper.getMainLooper())
+            try {
+                QinblyApi.sendVoiceMessage(context, token, username, file, secs)
+                main.post { sending = false; onNotice("Áudio enviado."); onSent() }
+            } catch (e: Exception) { main.post { sending = false; onNotice(e.message ?: "Não foi possível enviar o áudio.") } }
+            finally { file.delete() }
+        }.start()
+    }
     fun send() {
         val body = draft.trim()
         if (body.isBlank() || token.isNullOrBlank() || sending) return
@@ -835,6 +854,14 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
             } catch (e: Exception) { main.post { sending = false; onNotice(e.message ?: "Não foi possível enviar a mensagem.") } }
         }.start()
     }
+    if (recording) QinblyVoiceBar(
+        accent = QinblyBrand.ChatBlue, textColor = Color.White, barColor = fieldBg,
+        onCancel = { recording = false },
+        onTooShort = { recording = false; onNotice("Segure um pouco mais para gravar a mensagem.") },
+        onFailed = { recording = false; onNotice("Não foi possível gravar o áudio neste aparelho.") },
+        onSend = { file, secs -> recording = false; sendVoice(file, secs) },
+        modifier = Modifier.padding(horizontal = 0.dp)
+    ) else
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(fieldBg).border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(26.dp)).padding(horizontal = 18.dp, vertical = 14.dp)) {
             if (draft.isEmpty()) Text("Enviar mensagem…", color = hintColor, fontSize = 16.sp)
@@ -842,8 +869,15 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
                 draft, { draft = it.take(1000) },
                 textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White), maxLines = 3,
-                modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) }
+                modifier = Modifier.fillMaxWidth().padding(end = if (draft.isEmpty()) 40.dp else 0.dp).onFocusChanged { onFocus(it.isFocused) }
             )
+            if (draft.isEmpty()) Box(
+                Modifier.align(Alignment.CenterEnd).offset(x = 6.dp).size(40.dp).clip(CircleShape).clickable {
+                    if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) recording = true
+                    else micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                },
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Outlined.Mic, contentDescription = "Responder por áudio", tint = Color.White, modifier = Modifier.size(26.dp)) }
         }
         // Avião (só aparece quando a pessoa escreve algo, como no chat) e, no canto, o coração; sem círculo em volta (esboço aprovado).
         val ready = draft.isNotBlank() && !sending

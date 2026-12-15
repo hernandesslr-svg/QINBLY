@@ -137,7 +137,7 @@ internal fun QinblyVoiceBar(
     }
     DisposableEffect(Unit) { onDispose { if (!done) recorder.discard() } }
 
-    // Esboço aprovado: lixeira cinza, barra com tempo no começo + ondas azuis + pausar, e o botão azul de enviar.
+    // Esboço aprovado: lixeira cinza, barra com tempo no começo + ondas (cor do texto) + pausar, e o botão azul de enviar com o aviãozinho novo.
     Row(
         modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -160,7 +160,7 @@ internal fun QinblyVoiceBar(
                     if (i < levels.size) {
                         val h = size.height * (0.14f + 0.86f * levels[i])
                         drawRoundRect(
-                            accent,
+                            textColor,
                             Offset(cx - barW / 2f, (size.height - h) / 2f),
                             Size(barW, h),
                             CornerRadius(barW / 2f, barW / 2f)
@@ -194,7 +194,7 @@ internal fun QinblyVoiceBar(
             },
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Send, contentDescription = "Enviar mensagem de voz", tint = Color.White, modifier = Modifier.size(25.dp))
+            QinblyStorySendPlane(Color.White, 29.dp)
         }
     }
 }
