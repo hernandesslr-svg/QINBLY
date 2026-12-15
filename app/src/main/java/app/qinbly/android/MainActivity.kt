@@ -763,7 +763,7 @@ internal fun qinblyNotify(context: android.content.Context, title: String, text:
 /** Texto inicial para a próxima publicação (pergunta do dia, desafio da semana). */
 /** Pedido vindo de "Seu story" (tela Enviar para): abre a tela de criar story com a mídia da publicação já carregada. */
 private object QinblyStoryRequest { var pending by androidx.compose.runtime.mutableStateOf(false) }
-private object QinblyComposeSeed { var origin: String = ""; var text: String = ""; var story: Boolean = false; var contribTo: String = ""; var collabNew: Boolean = false; var pickedUri: Uri? = null; var pickedMore: List<Uri> = emptyList(); var pickedVideo: Boolean = false; var fromGallery: Boolean = false }
+private object QinblyComposeSeed { var origin: String = ""; var text: String = ""; var story: Boolean by androidx.compose.runtime.mutableStateOf(false); var contribTo: String = ""; var collabNew: Boolean = false; var pickedUri: Uri? = null; var pickedMore: List<Uri> = emptyList(); var pickedVideo: Boolean = false; var fromGallery: Boolean = false }
 /** Pedido para o Perfil abrir já numa aba (ex.: "Salvos", vindo da tela de atalhos); é lido uma vez. */
 internal object QinblyProfileJump { var tab: String? = null }
 /** A foto/story foi escolhida na tela "Criar": voltar do editor leva de volta pra ela (e não fecha tudo). Lido uma vez pelo editor. */
@@ -13156,6 +13156,10 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     val gallerySelection = remember { mutableStateListOf<Uri>() }
     var addMorePhotos by remember { mutableStateOf(false) }
     var openedFromHub by remember { mutableStateOf(false) }
+    // Aba Favoritos do editor (vindo da tela Criar) e a folha "Adicionar a".
+    var editorFav by remember { mutableStateOf(false) }
+    var favSheet by remember { mutableStateOf(false) }
+    var favUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
     // Depois da colagem: a colagem é a foto grande e as miniaturas mostram as fotos usadas nela (a publicação leva só a colagem).
     var collageSources by remember { mutableStateOf(false) }
     var collageState by remember { mutableStateOf<QinblyCollageState?>(null) }
@@ -13425,11 +13429,22 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     val newEditorChrome = initialMode == "gallery" || initialMode == "camera"
     // Tela nova só para o story comum: publica direto do editor (sem "Avançar"). Story coletivo e resposta continuam como eram.
     val storyDirect = onCaptured == null && QinblyComposeSeed.story && QinblyComposeSeed.contribTo.isBlank() && !QinblyComposeSeed.collabNew
+    // Abas do editor quando ele abre da tela Criar: 0 = Publicação, 1 = Story, 2 = Favoritos (esboço aprovado).
+    val editorKind = if (editorFav) 2 else if (QinblyComposeSeed.story) 1 else 0
+    fun pickKind(k: Int) {
+        if (k == editorKind || editorBusy || publishing) return
+        if (k == 2 && selectedType != "foto") { onNotice("Favoritos aceita só fotos."); return }
+        if (k == 1 && gallerySelection.size > 1) { val first = gallerySelection.first(); gallerySelection.clear(); gallerySelection.add(first); collageSources = false }
+        editorFav = k == 2
+        QinblyComposeSeed.story = k == 1
+        if (selectedType == "foto") { editorRatio = if (k == 1) "Tela" else "4:5"; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f }
+    }
     fun leaveEditor() {
         QinblyComposeSeed.origin = ""
         if (openedFromHub && onBackToCreate != null) {
             // Veio da tela "Criar": voltar leva de volta pra ela (com a galeria de sempre), sem fechar tudo.
             openedFromHub = false; collageSources = false; collageState = null
+            editorFav = false; favSheet = false
             publishSettings = false
             showComposer = false
             editorTool = "Filtros"
@@ -14869,6 +14884,9 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             val done = bakedUri ?: selectedUri ?: sourceUri
             showComposer = false; selectedUri = null; sourceUri = null; bakedUri = null
             if (done != null) back(done)
+        } else if (editorFav) {
+            favUris = if (gallerySelection.size > 1 && !collageSources) gallerySelection.toList() else listOfNotNull(bakedUri ?: selectedUri ?: sourceUri)
+            favSheet = true
         } else if (storyDirect) doPublish() else publishSettings = true
     }
     val advance: () -> Unit = advance@{
@@ -14913,7 +14931,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
  QinblySplit {
             val uri = selectedUri
             var editorSideExpanded by remember { mutableStateOf(false) }
-            val bottomTools = newEditorChrome && !storyDirect
+            val bottomTools = newEditorChrome
             // Medidas do esboço (feito em 390 de largura) ajustadas à largura real da tela: fica igual em qualquer celular.
             val ux = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 390f
             val railLabels = editorSideExpanded
@@ -15186,6 +15204,29 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     style = MaterialTheme.typography.headlineMedium.copy(shadow = androidx.compose.ui.graphics.Shadow(if (editorTextColor == android.graphics.Color.BLACK || editorTextColor == 0xFF111111.toInt()) Color(0xCCFFFFFF) else Color(0xCC000000), blurRadius = 8f)),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
+            // Abas Publicação / Story / Favoritos na base da foto, quando o editor abriu da tela Criar (esboço aprovado).
+            if (newEditorChrome && openedFromHub && onCaptured == null && editorFrame.w > 0f) {
+                val pillsLift = with(androidx.compose.ui.platform.LocalDensity.current) { 46.dp.roundToPx() }
+                val frameWidthDp = with(androidx.compose.ui.platform.LocalDensity.current) { editorFrame.w.toDp() }
+                Row(
+                    Modifier.offset { androidx.compose.ui.unit.IntOffset(editorFrame.left.toInt(), (editorFrame.top + editorFrame.h).toInt() - pillsLift) }.width(frameWidthDp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                ) {
+                    listOf("Publicação", "Story", "Favoritos").forEachIndexed { i, label ->
+                        val on = editorKind == i
+                        Box(
+                            Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Color.White else Color(0x73000000))
+                                .clickable { pickKind(i) }.padding(horizontal = 14.dp),
+                            contentAlignment = Alignment.Center
+                        ) { Text(label, color = if (on) Color(0xFF1E1A16) else Color.White, fontSize = 13.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
+                    }
+                }
+            }
+            if (favSheet) QinblyFavoriteAddLayer(
+                prefs = prefs, username = prefs.getString("username", "").orEmpty().removePrefix("@"), uris = favUris, onNotice = onNotice,
+                onDone = { favSheet = false; editorFav = false; leaveEditor() },
+                onDismiss = { favSheet = false }
+            )
             // Adesivos/emotes: toque seleciona (moldura + X para remover), arraste move, dois dedos ampliam e giram, toque duas vezes apaga.
             if (editorTool != "Ajustar") editorStickers.forEach { st ->
                 val half = with(androidx.compose.ui.platform.LocalDensity.current) { 60.dp.roundToPx() }
@@ -15614,7 +15655,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         modifier = Modifier.height(if (bottomTools) (44f * ux).dp else 40.dp),
                         shape = RoundedCornerShape(if (bottomTools) (22f * ux).dp else 20.dp),
                         contentPadding = PaddingValues(horizontal = if (bottomTools) (21f * ux).dp else 18.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.ChatBlue, contentColor = Color.White)
                     ) {
                         Text(if (editorBusy) "Aplicando…" else if (onCaptured != null) "Pronto" else "Avançar", fontWeight = if (bottomTools) FontWeight.Medium else FontWeight.Bold, color = Color.White, fontSize = if (bottomTools) (15f * ux).sp else 15.sp)
                         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(if (bottomTools) (18f * ux).dp else 20.dp))
@@ -15805,7 +15846,7 @@ private fun QinblyStoryPublishBar(
         Triple("near", "Perto de você", "Quem está na sua cidade")
     )
     val audienceLabel = when (audience) { "favorites" -> "Favoritos"; "friends" -> "Amigos"; "followers" -> "Seguidores"; "near" -> "Perto"; else -> "Todos" }
-    val storyBrush = Brush.horizontalGradient(listOf(Color(0xFF7D50FA), Color(0xFF3E6CDE)))
+    val storyBrush = Brush.horizontalGradient(listOf(QinblyBrand.ChatBlue, QinblyBrand.ChatBlue))
     Box(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable { audienceOpen = true }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {

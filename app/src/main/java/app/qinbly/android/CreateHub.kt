@@ -83,9 +83,8 @@ import coil.compose.AsyncImage
 private const val NEW_FAVORITE = "\u0000novo"
 
 /**
- * Tela "Criar": prévia grande, abas (Publicação, Story, Favoritos) com câmera / recorte / ajustes na mesma linha,
- * "Galeria" + "Selecionar" e a grade de fotos. O botão roxo "Avançar" (ou "Adicionar") flutua sobre as fotos.
- * Em Favoritos, "Adicionar" abre uma folha "Adicionar a" com "Novo" e os favoritos que a pessoa já tem.
+ * Tela "Criar": prévia grande, linha fininha, "Galeria" + "Selecionar" + filtro e a grade de fotos. O botão azul "Avançar" flutua sobre as fotos.
+ * As abas Publicação / Story / Favoritos ficam no editor (que abre depois do "Avançar").
  */
 @Composable
 internal fun QinblyCreateHub(
@@ -102,7 +101,7 @@ internal fun QinblyCreateHub(
     val context = LocalContext.current
     val textColor = RemoteAppearance.screenTextColor
     val soft = RemoteAppearance.screenSecondaryTextColor
-    var tab by remember { mutableIntStateOf(0) }
+    val tab = 0 // as abas Publicação / Story / Favoritos agora ficam no editor (esboço aprovado)
     var multi by remember { mutableStateOf(false) }
     var granted by remember { mutableStateOf(hasGalleryPermission(context)) }
     var items by remember { mutableStateOf<List<GalleryItem>>(emptyList()) }
@@ -128,21 +127,6 @@ internal fun QinblyCreateHub(
         onDispose { owner?.lifecycle?.removeObserver(obs) }
     }
     LaunchedEffect(Unit) { if (!granted) permissionLauncher.launch(perms) }
-
-    // Favoritos
-    var favorites by remember { mutableStateOf<List<Pair<String, QinblyApi.Highlight>>>(emptyList()) }
-    var favReload by remember { mutableIntStateOf(0) }
-    var favChoice by remember { mutableStateOf("") }
-    var sheetOpen by remember { mutableStateOf(false) }
-    var nameDialog by remember { mutableStateOf(false) }
-    var newName by remember { mutableStateOf("") }
-    LaunchedEffect(username, favReload) {
-        if (username.isBlank()) return@LaunchedEffect
-        try {
-            val list = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getHighlights(username, prefs.getString("token", null)) }
-            favorites = list.groupBy { it.title }.map { it.key to it.value.first() }
-        } catch (_: Exception) { }
-    }
 
     val shown = items.filter {
         when {
@@ -182,17 +166,11 @@ internal fun QinblyCreateHub(
         else if (selected.size < limit) selected.add(g)
         else onNotice(if (tab == 0) "O limite é de 6 fotos por publicação." else "O limite é de 20 fotos por vez.")
     }
-    fun addToFavorite(title: String) {
-        qinblyUploadFavorite(context, prefs, title, selected.map { it.uri }, onNotice) { favReload++ }
-        sheetOpen = false; nameDialog = false; newName = ""; favChoice = ""
-        selected.clear(); multi = false
-    }
     fun go() {
         if (selected.isEmpty()) { onNotice("Escolha uma foto ou vídeo."); return }
         when (tab) {
             0 -> onPostMedia(selected.map { it.uri }, selected.first().video)
-            1 -> onStoryMedia(selected.first().uri, selected.first().video)
-            else -> sheetOpen = true
+            else -> onStoryMedia(selected.first().uri, selected.first().video)
         }
     }
 
@@ -241,36 +219,8 @@ internal fun QinblyCreateHub(
                         }
                         }
                     }
-                    // Abas e ajustes na mesma linha
-                    run {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            listOf("Publicação", "Story", "Favoritos").forEachIndexed { i, label ->
-                                val on = tab == i
-                                Box(
-                                    Modifier.padding(end = 5.dp).height(30.dp).clip(RoundedCornerShape(50))
-                                        .background(if (on) textColor else QiblyTheme.soft)
-                                        .clickable { if (tab != i) { tab = i; selected.clear(); multi = false } }
-                                        .padding(horizontal = 10.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(label, color = if (on) QiblyTheme.background else textColor.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
-                                }
-                            }
-                            Spacer(Modifier.weight(1f))
-                            Box {
-                                Box(Modifier.size(40.dp).clip(CircleShape).clickable { menuOpen = true }, contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Outlined.Tune, contentDescription = "Ajustes", tint = textColor, modifier = Modifier.size(28.dp))
-                                }
-                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                    if (tab == 0) listOf("Todos", "Fotos", "Vídeos").forEach { f ->
-                                        DropdownMenuItem(text = { Text(if (filter == f) "✓ $f" else f) }, onClick = { filter = f; menuOpen = false })
-                                    }
-                                    DropdownMenuItem(text = { Text("Escrever um texto") }, onClick = { menuOpen = false; onText() })
-                                    DropdownMenuItem(text = { Text("Criar uma enquete") }, onClick = { menuOpen = false; onPoll() })
-                                }
-                            }
-                        }
-                    }
+                    // Linha fininha separando a prévia da galeria (esboço aprovado)
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(textColor.copy(alpha = 0.16f)))
                     // "Galeria" (só o nome) e "Selecionar"
                     run {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -290,18 +240,30 @@ internal fun QinblyCreateHub(
                                 Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = textColor, modifier = Modifier.size(15.dp))
                                 Text("Selecionar", color = textColor, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
                             }
+                            Box {
+                                Box(Modifier.size(40.dp).clip(CircleShape).clickable { menuOpen = true }, contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Outlined.Tune, contentDescription = "Ajustes", tint = textColor, modifier = Modifier.size(28.dp))
+                                }
+                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    if (tab == 0) listOf("Todos", "Fotos", "Vídeos").forEach { f ->
+                                        DropdownMenuItem(text = { Text(if (filter == f) "✓ $f" else f) }, onClick = { filter = f; menuOpen = false })
+                                    }
+                                    DropdownMenuItem(text = { Text("Escrever um texto") }, onClick = { menuOpen = false; onText() })
+                                    DropdownMenuItem(text = { Text("Criar uma enquete") }, onClick = { menuOpen = false; onPoll() })
+                                }
+                            }
                         }
                     }
                 LazyVerticalGrid(
                     state = gridState, columns = GridCells.Fixed(4), modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(start = 3.dp, end = 3.dp, top = 8.dp, bottom = qinblyNavBarPadding(floor = 0.dp, ignoreHandled = true) + 84.dp),
+                    contentPadding = PaddingValues(start = 3.dp, end = 3.dp, top = 8.dp, bottom = maxOf(qinblyNavBarPadding(floor = 0.dp, ignoreHandled = true), 48.dp) + 96.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     if (!granted) item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("Permita o acesso às suas fotos e vídeos para escolher daqui.", color = textColor, fontSize = 15.sp, textAlign = TextAlign.Center)
                             Text("Permitir acesso", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                                modifier = Modifier.clip(RoundedCornerShape(50)).background(QinblyBrand.Action).clickable { permissionLauncher.launch(perms) }.padding(horizontal = 20.dp, vertical = 9.dp))
+                                modifier = Modifier.clip(RoundedCornerShape(50)).background(QinblyBrand.ChatBlue).clickable { permissionLauncher.launch(perms) }.padding(horizontal = 20.dp, vertical = 9.dp))
                         }
                     }
                     // Só algumas fotos liberadas (Android 14+): avisa e leva às configurações para liberar todas.
@@ -345,22 +307,63 @@ internal fun QinblyCreateHub(
                 }
             }
 
-            // Faixa sólida onde ficam os botões do celular: a galeria não aparece mais por trás deles.
-            val systemBar = qinblyNavBarPadding(floor = 0.dp, ignoreHandled = true)
+            // Faixa sólida onde ficam os botões do celular: a galeria não aparece mais por trás deles (no mínimo 48dp, a altura da barra de 3 botões).
+            val systemBar = maxOf(qinblyNavBarPadding(floor = 0.dp, ignoreHandled = true), 48.dp)
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(systemBar).background(QiblyTheme.background))
 
-            // Botão roxo flutuando sobre as fotos
+            // Botão azul "Avançar" flutuando sobre as fotos, acima dos botões do celular
             Text(
-                if (tab == 2) "Adicionar" else "Avançar", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = systemBar + 20.dp)
+                "Avançar", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = systemBar + 24.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(QinblyBrand.Action.copy(alpha = if (selected.isNotEmpty()) 1f else 0.45f))
-                    .clickable { go() }.padding(horizontal = 22.dp, vertical = 11.dp)
+                    .background(QinblyBrand.ChatBlue.copy(alpha = if (selected.isNotEmpty()) 1f else 0.45f))
+                    .clickable { go() }.padding(horizontal = 32.dp, vertical = 15.dp)
             )
 
+        }
+    }
+}
+
+/** Folha "Adicionar a" (Favoritos): "Novo" e os favoritos que a pessoa já tem. O editor abre isto quando a aba Favoritos está ligada. */
+@Composable
+internal fun QinblyFavoriteAddLayer(
+    prefs: android.content.SharedPreferences,
+    username: String,
+    uris: List<Uri>,
+    onNotice: (String) -> Unit,
+    onDone: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val textColor = RemoteAppearance.screenTextColor
+    val soft = RemoteAppearance.screenSecondaryTextColor
+    var favorites by remember { mutableStateOf<List<Pair<String, QinblyApi.Highlight>>>(emptyList()) }
+    var favReload by remember { mutableIntStateOf(0) }
+    var favChoice by remember { mutableStateOf("") }
+    var nameDialog by remember { mutableStateOf(false) }
+    var newName by remember { mutableStateOf("") }
+    val sheetOpen = true
+    LaunchedEffect(username, favReload) {
+        if (username.isBlank()) return@LaunchedEffect
+        try {
+            val list = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getHighlights(username, prefs.getString("token", null)) }
+            favorites = list.groupBy { it.title }.map { it.key to it.value.first() }
+        } catch (_: Exception) { }
+    }
+    fun addToFavorite(title: String) {
+        qinblyUploadFavorite(context, prefs, title, uris, onNotice) { favReload++ }
+        nameDialog = false; newName = ""; favChoice = ""
+        onDone()
+    }
+    QinblyDialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false),
+        lift = false
+    ) {
+        Box(Modifier.fillMaxSize()) {
             // Folha "Adicionar a" (Favoritos)
             if (sheetOpen) {
-                Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { sheetOpen = false })
+                Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onDismiss() })
                 Column(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                         .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(QiblyTheme.background)
@@ -373,7 +376,7 @@ internal fun QinblyCreateHub(
                         Text(
                             "Adicionar", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clip(RoundedCornerShape(50))
-                                .background(QinblyBrand.Action.copy(alpha = if (favChoice.isNotBlank()) 1f else 0.45f))
+                                .background(QinblyBrand.ChatBlue.copy(alpha = if (favChoice.isNotBlank()) 1f else 0.45f))
                                 .clickable {
                                     when {
                                         favChoice.isBlank() -> onNotice("Escolha um favorito.")
@@ -422,7 +425,7 @@ internal fun QinblyCreateHub(
                     onValueChange = { newName = it.replace("\n", "").take(12) },
                     singleLine = true,
                     textStyle = TextStyle(color = textColor, fontSize = 18.sp),
-                    cursorBrush = SolidColor(QinblyBrand.Action),
+                    cursorBrush = SolidColor(QinblyBrand.ChatBlue),
                     modifier = Modifier.fillMaxWidth(),
                     decorationBox = { inner ->
                         Box(Modifier.fillMaxWidth().border(BorderStroke(1.dp, soft.copy(alpha = 0.5f)), RoundedCornerShape(10.dp)).padding(12.dp)) {
@@ -434,7 +437,7 @@ internal fun QinblyCreateHub(
             },
             confirmButton = {
                 Text(
-                    "Salvar", color = if (newName.isNotBlank()) QinblyBrand.Action else soft, fontWeight = FontWeight.Bold,
+                    "Salvar", color = if (newName.isNotBlank()) QinblyBrand.ChatBlue else soft, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable(enabled = newName.isNotBlank()) { addToFavorite(newName.trim()) }.padding(10.dp)
                 )
             },
