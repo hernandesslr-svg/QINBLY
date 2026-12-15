@@ -13494,7 +13494,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
     LaunchedEffect(sourceUri) {
         bakedUri = null
         // Foto: o quadro do editor é preenchido por inteiro ("Tela"). Vídeo continua como era.
-        editorRatio = if (selectedType == "foto") "Tela" else "Original"; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
+        editorRatio = if (selectedType == "foto") (if (QinblyComposeSeed.story) "Tela" else "4:5") else "Original"; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
         editorBrightness = 0f; editorContrast = 0f
     }
     LaunchedEffect(selectedUri, selectedType) {
@@ -14931,7 +14931,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 QinblyRailItem(QinblyCameraIcons.format, "Formato", railLabels) {
                     editorTool = "Ajustar"
                     // Vídeo: só 2 formatos, como no TikTok (9:16 tela cheia e 3:4). Foto continua com todos.
-                    val ratioList = if (selectedType == "foto") QINBLY_FORMATS else listOf("9:16", "3:4")
+                    val ratioList = if (selectedType == "foto") (if (QinblyComposeSeed.story) QINBLY_STORY_FORMATS else QINBLY_FORMATS) else listOf("9:16", "3:4")
                     val nextRatio = ratioList[(ratioList.indexOf(editorRatio) + 1) % ratioList.size]
                     editorRatio = nextRatio; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
                     val u = selectedUri
@@ -14978,7 +14978,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 if (withExtras && railLabels && !bottomTools) railExtras()
                 // Proporção direto na barra (no lugar do Recortar): cada toque troca o formato da foto na hora.
                 if (bottomTools && selectedType == "foto") QinblyRailItem(QinblyCameraIcons.format, editorRatio, railLabels) {
-                    val nextRatio = QINBLY_FORMATS[(QINBLY_FORMATS.indexOf(editorRatio) + 1) % QINBLY_FORMATS.size]
+                    val fmts = if (QinblyComposeSeed.story) QINBLY_STORY_FORMATS else QINBLY_FORMATS
+                    val nextRatio = fmts[(fmts.indexOf(editorRatio) + 1) % fmts.size]
                     editorRatio = nextRatio; editorZoom = 1f; editorPanX = 0f; editorPanY = 0f
                     val u = selectedUri
                     if (u != null) formatScope.launch { editorPanY = qinblyFacePanY(context, u, editorImageRatio, qinblyRatioValue(nextRatio, editorImageRatio)) }
