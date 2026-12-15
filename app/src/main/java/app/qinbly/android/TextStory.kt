@@ -135,7 +135,7 @@ internal fun QinblyTextStoryComposer(onDismiss: () -> Unit, onPublished: () -> U
     val dxMil = if (screenW > 0) (textOffX / screenW * 1000f).toInt() else 0
     val dyMil = if (screenH > 0) (textOffY / screenH * 1000f).toInt() else 0
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { try { focus.requestFocus() } catch (_: Exception) { } }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(450); try { focus.requestFocus() } catch (_: Exception) { } }
     fun tryExit() { if (text.isBlank()) onDismiss() else confirmExit = true }
     BackHandler { tryExit() }
     fun doPublish() {
@@ -159,6 +159,9 @@ internal fun QinblyTextStoryComposer(onDismiss: () -> Unit, onPublished: () -> U
         }.start()
     }
     QinblyDialog(onDismissRequest = { tryExit() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnBackPress = false), lift = false) {
+        val kbPx = qinblyKeyboardHeightPx()
+        val kbDp = with(androidx.compose.ui.platform.LocalDensity.current) { kbPx.toDp() }
+        val kbOpenNow = kbPx > 0
         Box(Modifier.fillMaxSize().onSizeChanged { screenW = it.width; screenH = it.height }.background(Brush.verticalGradient(qinblyTextBgs[bg]))) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x33000000)).clickable { tryExit() }, contentAlignment = Alignment.Center) { QinblyCloseIcon(Color.White, 22.dp) }
@@ -178,7 +181,7 @@ internal fun QinblyTextStoryComposer(onDismiss: () -> Unit, onPublished: () -> U
                 Tool(false, { align = (align + 1) % 3 }) { QinblyIconOf(when (align) { 0 -> QinblyIcon.FormatAlignLeft; 2 -> QinblyIcon.FormatAlignRight; else -> QinblyIcon.FormatAlignCenter }, Color.White, 22.dp) }
                 Tool(showEmojis, { showEmojis = !showEmojis; if (showEmojis) showFonts = false }) { QinblyIconOf(QinblyIcon.EmojiEmotions, Color.White, 22.dp) }
             }
-            Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 60.dp, bottom = 190.dp).padding(start = 24.dp, end = 64.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 60.dp, bottom = if (kbOpenNow) kbDp + 120.dp else 190.dp).padding(start = 24.dp, end = 64.dp), contentAlignment = Alignment.Center) {
                 // Texto móvel (padrão do app): arrasta com o dedo para onde quiser.
                 Column(Modifier.fillMaxWidth().offset { androidx.compose.ui.unit.IntOffset(textOffX.toInt(), textOffY.toInt()) }
                     .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); textOffX += drag.x; textOffY += drag.y } }
@@ -197,9 +200,7 @@ internal fun QinblyTextStoryComposer(onDismiss: () -> Unit, onPublished: () -> U
                     )
                 }
             }
-            // Teclado aberto: fontes e cores sobem junto e ficam um pouquinho acima dele (lido DENTRO da janela do Dialog, que é quem recebe o teclado).
-            val imeOpenNow = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(bottom = if (showEmojis) 0.dp else qinblyInputBottomPadding(12.dp) + (if (imeOpenNow) 10.dp else 0.dp)), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = if (showEmojis) 0.dp else if (kbOpenNow) kbDp + 14.dp else qinblyInputBottomPadding(12.dp)), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (showFonts) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     qinblyFontNames.forEachIndexed { i, name ->
                         Text(name, color = if (font == i) Color(0xFF26215C) else Color.White, fontFamily = qinblyTextFonts[i].second, fontWeight = qinblyFontWeight(i), fontSize = 14.sp,

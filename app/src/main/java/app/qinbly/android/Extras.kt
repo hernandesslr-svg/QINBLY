@@ -199,6 +199,31 @@ internal fun qinblyInputBottomPadding(closedExtra: androidx.compose.ui.unit.Dp =
     return if (imeOpen) QinblyKeyboardGap else nav + closedExtra
 }
 
+/**
+ * Quanto o teclado ocupa a partir do FUNDO da janela do Dialog (px), 0 se fechado. Soma duas leituras e vale a maior:
+ * a inserção do teclado do Compose e a área visível da janela (que continua certa mesmo quando a inserção não chega ao Dialog).
+ * Precisa ser chamada DENTRO do Dialog. O teclado só deve abrir depois da primeira medida (a medida de "fechado" vira a base).
+ */
+@Composable
+internal fun qinblyKeyboardHeightPx(): Int {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val imePx = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
+    var openGap by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.DisposableEffect(view) {
+        val rect = android.graphics.Rect()
+        var baseline = -1
+        val listener = android.view.ViewTreeObserver.OnGlobalLayoutListener {
+            view.getWindowVisibleDisplayFrame(rect)
+            val gap = view.rootView.height - rect.bottom
+            if (baseline < 0 || gap < baseline) baseline = gap
+            openGap = if (gap - baseline > view.rootView.height / 7) gap else 0
+        }
+        view.viewTreeObserver.addOnGlobalLayoutListener(listener)
+        onDispose { view.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
+    }
+    return maxOf(imePx, openGap)
+}
+
 /** Letras menores só dentro do conteúdo informado (usado nas telas de story). */
 @Composable
 internal fun QinblySmallText(content: @Composable () -> Unit) {
