@@ -328,7 +328,7 @@ internal fun QinblyCreateHub(
                         val on = idx >= 0
                         Box(
                             Modifier.aspectRatio(0.8f).clip(RoundedCornerShape(8.dp))
-                                .then(if (on) Modifier.border(BorderStroke(3.dp, Color(0xFF4F7CF0)), RoundedCornerShape(8.dp)) else Modifier)
+                                .then(if (on) Modifier.border(BorderStroke(3.dp, Color(0xFF8E8E93)), RoundedCornerShape(8.dp)) else Modifier)
                                 .clickable { toggle(g) }
                         ) {
                             MediaThumb(g.uri, g.video, Modifier.fillMaxSize(), size = 320)
