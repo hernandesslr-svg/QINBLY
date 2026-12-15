@@ -9592,6 +9592,21 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             LazyColumn(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures(onLongPress = { showConversationMenu = true }) }, state = chatListState, verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 14.dp)) {
                 items(visibleMessages.size, key = { visibleMessages[it].id }) { index ->
                     val message = visibleMessages[index]
+                    if (message.body.startsWith("qinbly:story:")) {
+                        // Miniaturinha do story respondido (foto ou vídeo), logo acima da resposta.
+                        val byMeStory = (ownUserId.isNotBlank() && message.senderId == ownUserId) || message.senderId.equals(prefs.getString("username", "") ?: "", ignoreCase = true)
+                        val parts = message.body.removePrefix("qinbly:story:").split(":", limit = 2)
+                        val storyVideo = parts.getOrNull(0) == "video"
+                        val storyUrl = QinblyApi.publicMediaUrl(parts.getOrNull(1).orEmpty())
+                        Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = if (byMeStory) Alignment.CenterEnd else Alignment.CenterStart) {
+                            Box(Modifier.size(width = 54.dp, height = 84.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x33808080))) {
+                                if (storyVideo) QinblyVideoPoster(storyUrl, Modifier.fillMaxSize(), ContentScale.Crop)
+                                else coil.compose.AsyncImage(model = storyUrl, contentDescription = "Story", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                if (storyVideo) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.42f)))
+                            }
+                        }
+                        return@items
+                    }
                     if (message.body.startsWith(QinblyChatBackgrounds.PREFIX)) {
                         val byMe = (ownUserId.isNotBlank() && message.senderId == ownUserId) || message.senderId.equals(prefs.getString("username", "") ?: "", ignoreCase = true)
                         val who = if (byMe) "Você" else recipientUsername.removePrefix("@")
