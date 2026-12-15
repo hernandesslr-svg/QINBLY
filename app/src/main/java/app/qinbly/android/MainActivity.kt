@@ -1931,6 +1931,8 @@ internal const val QINBLY_TEXT_SCALE = 1.0f
 /** Aba Vídeos: barras de cima e de baixo ficam pretas (tela de vídeo), sem logo/ícones no topo. */
 /** Quando uma conversa com fundo próprio está aberta: true = fundo claro, false = fundo escuro, null = sem fundo. A barra de baixo acompanha. */
 internal object QinblyChatChrome {
+    /** Conversa aberta: a barra de baixo (Início, Vídeos, Criar…) some. */
+    var open by androidx.compose.runtime.mutableStateOf(false)
     var light by androidx.compose.runtime.mutableStateOf<Boolean?>(null)
     var color by androidx.compose.runtime.mutableStateOf<Color?>(null)
 }
@@ -2490,7 +2492,7 @@ private fun QinblyApp() {
         val videoChrome = QinblyVideoChrome.on && tab == 0 && !showSettings && !showEditProfile && !showEditProfilePhoto && !showNotifications && !showAuth && publicProfileUsername.isBlank()
         SideEffect { QinblyVideoChrome.active = videoChrome }
         Scaffold(containerColor = if (videoChrome) Color.Black else QiblyTheme.background, bottomBar = {
-            if (tab != 2 && !keyboardOpen) {
+            if (tab != 2 && !keyboardOpen && !QinblyChatChrome.open) {
             Column {
                 if (false) {
                     Button(
@@ -9349,6 +9351,11 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
 
     val chatBg = if (recipientUsername.isNotBlank()) (QinblyChatBackgrounds.byKey(savedBg) ?: if (!QiblyTheme.dark) QinblyChatBackgrounds.byKey("c_branco") else null) else null
     val chatBgRes = chatBg?.res
+    val chatIsOpen = recipientUsername.isNotBlank()
+    androidx.compose.runtime.DisposableEffect(chatIsOpen) {
+        QinblyChatChrome.open = chatIsOpen
+        onDispose { QinblyChatChrome.open = false }
+    }
     androidx.compose.runtime.DisposableEffect(chatBg?.key) {
         QinblyChatChrome.light = chatBg?.light
         QinblyChatChrome.color = chatBg?.let { QinblyChatBackgrounds.barColor(it) }
@@ -9951,10 +9958,10 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             }.start()
                         }
                     },
-                    modifier = Modifier.padding(bottom = if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0) QinblyKeyboardGap else 2.dp, top = 8.dp)
+                    modifier = Modifier.padding(bottom = if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0) QinblyKeyboardGap else 10.dp, top = 8.dp)
                 )
             } else
-            Row(Modifier.fillMaxWidth().padding(bottom = if (showEmojiPicker) 0.dp else if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0) QinblyKeyboardGap else 2.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = if (showEmojiPicker) 0.dp else if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0) QinblyKeyboardGap else 10.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.TextField(
                     value = draft,
                     onValueChange = { draft = it.take(2000) },
