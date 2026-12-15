@@ -49,8 +49,8 @@ import coil.compose.AsyncImage
  */
 /** Publicações: só 3 tamanhos fixos (16:9, 1:1 e 4:5). */
 internal val QINBLY_FORMATS = listOf("16:9", "1:1", "4:5")
-/** Stories continuam com todos os formatos de antes. */
-internal val QINBLY_STORY_FORMATS = listOf("Tela", "Original", "1:1", "4:5", "3:4", "4:3", "9:16", "16:9")
+/** Stories: só 2 formatos, o maior (Tela) e o médio (3:4). */
+internal val QINBLY_STORY_FORMATS = listOf("Tela", "3:4")
 
 internal data class QinblyFrameRect(val left: Float, val top: Float, val w: Float, val h: Float)
 
