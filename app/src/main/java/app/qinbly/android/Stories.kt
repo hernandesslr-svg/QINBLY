@@ -826,7 +826,7 @@ internal fun QinblyRisingHeart(x: Float, y: Float, onDone: () -> Unit) {
         onDone()
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val sizeDp = 88.dp
+    val sizeDp = 72.dp
     val half = with(density) { (sizeDp / 2).toPx() }
     val rise = with(density) { 150.dp.toPx() } * t
     // Entra "pulando" (0 a 15%): cresce um pouco além do tamanho e assenta; depois vai diminuindo e some.

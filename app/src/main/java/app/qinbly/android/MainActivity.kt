@@ -4187,26 +4187,17 @@ private fun QinblyLoadingSpinner(modifier: Modifier = Modifier, tint: Color = Co
     }
 }
 
-/** Coração que aparece e some no centro quando a pessoa curte com dois toques. `trigger` sobe a cada duplo toque. */
+/** Corações que sobem do ponto onde a pessoa deu o duplo toque (um por toque). */
+internal class QinblyTapHearts {
+    val items = mutableStateListOf<QinblyFloatHeart>()
+    private var seq = 0
+    fun add(pos: androidx.compose.ui.geometry.Offset) { seq++; items.add(QinblyFloatHeart(seq, pos.x, pos.y)) }
+}
+
 @Composable
-private fun QinblyHeartBurst(trigger: Int, modifier: Modifier = Modifier) {
-    val progress = remember { androidx.compose.animation.core.Animatable(1f) }
-    LaunchedEffect(trigger) {
-        if (trigger > 0) {
-            progress.snapTo(0f)
-            progress.animateTo(1f, androidx.compose.animation.core.tween(if (QiblyTheme.reduceMotion) 250 else 750))
-        }
-    }
-    val p = progress.value
-    if (trigger > 0 && p < 1f) {
-        Icon(
-            Icons.Default.Favorite, contentDescription = null, tint = QinblyBrand.Liked,
-            modifier = modifier.size(96.dp).graphicsLayer {
-                val sc = if (QiblyTheme.reduceMotion) 1f else 0.6f + 0.6f * minOf(p * 3f, 1f)
-                scaleX = sc; scaleY = sc
-                alpha = if (p < 0.6f) 1f else 1f - (p - 0.6f) / 0.4f
-            }
-        )
+internal fun QinblyTapHeartLayer(h: QinblyTapHearts, modifier: Modifier = Modifier) {
+    Box(modifier) {
+        h.items.toList().forEach { f -> key(f.id) { QinblyRisingHeart(f.x, f.y) { h.items.remove(f) } } }
     }
 }
 
@@ -4282,7 +4273,7 @@ private fun QinblyFullscreenVideo(url: String, modifier: Modifier = Modifier, sh
     LaunchedEffect(speed) { player.setPlaybackSpeed(speed) }
     LaunchedEffect(autoNext) { player.repeatMode = if (autoNext) androidx.media3.common.Player.REPEAT_MODE_OFF else androidx.media3.common.Player.REPEAT_MODE_ONE }
     var playing by remember(url) { mutableStateOf(true) }
-    var likeBurst by remember(url) { mutableIntStateOf(0) }
+    val tapHearts = remember(url) { QinblyTapHearts() }
     DisposableEffect(Unit) {
         QinblyVideoFocus.fullscreenCount += 1
         onDispose { QinblyVideoFocus.fullscreenCount = (QinblyVideoFocus.fullscreenCount - 1).coerceAtLeast(0) }
@@ -4313,7 +4304,7 @@ private fun QinblyFullscreenVideo(url: String, modifier: Modifier = Modifier, sh
         Box(Modifier.fillMaxSize().pointerInput(url) {
             detectTapGestures(
                 onTap = { if (player.isPlaying) { player.pause(); playing = false } else { player.play(); playing = true } },
-                onDoubleTap = { doubleTapAction?.let { it(); likeBurst++ } },
+                onDoubleTap = { pos -> doubleTapAction?.let { it(); tapHearts.add(pos) } },
                 onLongPress = { longPressAction?.invoke() }
             )
         }, contentAlignment = Alignment.Center) {
@@ -4321,7 +4312,7 @@ private fun QinblyFullscreenVideo(url: String, modifier: Modifier = Modifier, sh
                 Icon(Icons.Default.PlayArrow, contentDescription = "Continuar vídeo", tint = Color.White, modifier = Modifier.size(52.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.42f)).padding(12.dp))
             }
         }
-        QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
+        QinblyTapHeartLayer(tapHearts, Modifier.matchParentSize())
         if (thinProgress) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(position.coerceIn(0f, 1f)).background(Color.White))
         }
@@ -5283,14 +5274,14 @@ private fun QinblyFollowButton(
 @Composable
 private fun QinblyViewerImages(images: List<String>, post: QinblyApi.PostSummary, prefs: android.content.SharedPreferences, onNotice: (String) -> Unit) {
     val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { images.size.coerceAtLeast(1) })
-    var likeBurst by remember(post.id) { mutableIntStateOf(0) }
+    val tapHearts = remember(post.id) { QinblyTapHearts() }
     Box(Modifier.fillMaxSize()) {
         androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
             Box(
                 Modifier.fillMaxSize().pointerInput(post.id) {
-                    detectTapGestures(onDoubleTap = {
+                    detectTapGestures(onDoubleTap = { pos ->
                         if (!QinblyEngagement.isLiked(post)) QinblyEngagement.toggleLike(prefs, post, onNotice)
-                        likeBurst++
+                        tapHearts.add(pos)
                     })
                 },
                 contentAlignment = Alignment.Center
@@ -5304,7 +5295,7 @@ private fun QinblyViewerImages(images: List<String>, post: QinblyApi.PostSummary
                 )
             }
         }
-        QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
+        QinblyTapHeartLayer(tapHearts, Modifier.matchParentSize())
         if (images.size > 1) {
             Text(
                 "${pager.currentPage + 1}/${images.size}",
@@ -5369,7 +5360,7 @@ private fun QinblyPhotoViewerDialog(
         lift = true
     ) {
         val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { images.size.coerceAtLeast(1) })
-        var likeBurst by remember { mutableIntStateOf(0) }
+        val tapHearts = remember { QinblyTapHearts() }
         val ratios = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
         val bg = QiblyTheme.background
         val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
@@ -5428,9 +5419,9 @@ private fun QinblyPhotoViewerDialog(
                 androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
                     Box(
                         Modifier.fillMaxSize().clipToBounds().pointerInput(post.id) {
-                            detectTapGestures(onDoubleTap = {
+                            detectTapGestures(onDoubleTap = { pos ->
                                 if (!QinblyEngagement.isLiked(post)) QinblyEngagement.toggleLike(prefs, post, onNotice)
-                                likeBurst++
+                                tapHearts.add(pos)
                             })
                         },
                         contentAlignment = Alignment.Center
@@ -5456,7 +5447,7 @@ private fun QinblyPhotoViewerDialog(
                         )
                     }
                 }
-                QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
+                QinblyTapHeartLayer(tapHearts, Modifier.matchParentSize())
                 if (images.size > 1) {
                     if (pager.currentPage > 0) Box(
                         Modifier.align(Alignment.CenterStart).padding(start = 10.dp).size(36.dp).clip(CircleShape).background(Color(0xB30E0E12))
@@ -6479,7 +6470,7 @@ private fun QinblyPostCard(
                 val shownPhoto = demoGallery[photoIndex.coerceIn(0, demoGallery.lastIndex)]
                 var imageAspectRatio by remember(shownPhoto) { mutableFloatStateOf(QinblyImageRatioCache.map[shownPhoto] ?: 0.8f) }
                 var dragDistance by remember(post.id) { mutableFloatStateOf(0f) }
-                var likeBurst by remember(post.id) { mutableIntStateOf(0) }
+                val tapHearts = remember(post.id) { QinblyTapHearts() }
                 // O corte do quadro acompanha o rosto (a cabeça nunca fica de fora); a foto inteira abre ao tocar.
                 val faceAlignment = rememberQinblyFaceAlignment(shownPhoto, imageAspectRatio, feedRatio)
                 Box(
@@ -6529,16 +6520,16 @@ private fun QinblyPostCard(
                             .pointerInput(post.id) {
                                 detectTapGestures(
                                     onTap = { onOpenViewer(post) },
-                                    onDoubleTap = {
+                                    onDoubleTap = { pos ->
                                         if (!QinblyEngagement.isLiked(post)) QinblyEngagement.toggleLike(prefs, post, onNotice)
-                                        likeBurst++
+                                        tapHearts.add(pos)
                                     }
                                 )
                             },
                         alignment = faceAlignment,
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
-                    QinblyHeartBurst(likeBurst, Modifier.align(Alignment.Center))
+                    QinblyTapHeartLayer(tapHearts, Modifier.matchParentSize())
                     // Foto com música: toca sozinha (sem som) quando está em foco; o botão liga o som, igual ao vídeo.
                     if (QINBLY_MUSIC_ENABLED && post.musicUrl.isNotBlank()) QinblyPhotoMusicSound(post.musicUrl, Modifier.matchParentSize())
                     if (demoGallery.size > 1) {
@@ -6568,18 +6559,18 @@ private fun QinblyPostCard(
                             fontSize = 12.sp, fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
                     }
-                    var videoBurst by remember(post.id) { mutableIntStateOf(0) }
+                    val videoHearts = remember(post.id) { QinblyTapHearts() }
                     Box(Modifier.fillMaxSize().pointerInput(post.id) {
                         detectTapGestures(
                             onTap = { onOpenViewer(post) },
-                            onDoubleTap = {
+                            onDoubleTap = { pos ->
                                 if (!QinblyEngagement.isLiked(post)) QinblyEngagement.toggleLike(prefs, post, onNotice)
-                                videoBurst++
+                                videoHearts.add(pos)
                             }
                         )
                     }) {
                         QiblyPublicationVideo(url = post.mediaUrl, modifier = Modifier.fillMaxSize(), fitPoster = smallVideo, square = true)
-                        QinblyHeartBurst(videoBurst, Modifier.align(Alignment.Center))
+                        QinblyTapHeartLayer(videoHearts, Modifier.matchParentSize())
                     }
                 }
             }
