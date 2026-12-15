@@ -196,7 +196,9 @@ internal fun QinblyTextStoryComposer(onDismiss: () -> Unit, onPublished: () -> U
                     )
                 }
             }
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(bottom = if (showEmojis) 0.dp else qinblyInputBottomPadding(12.dp)), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Teclado aberto: fontes e cores sobem junto e ficam um pouquinho acima dele (lido DENTRO da janela do Dialog, que é quem recebe o teclado).
+            val imeOpenNow = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(bottom = if (showEmojis) 0.dp else qinblyInputBottomPadding(12.dp) + (if (imeOpenNow) 10.dp else 0.dp)), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (showFonts) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     qinblyFontNames.forEachIndexed { i, name ->
                         Text(name, color = if (font == i) Color(0xFF26215C) else Color.White, fontFamily = qinblyTextFonts[i].second, fontWeight = qinblyFontWeight(i), fontSize = 14.sp,
@@ -205,7 +207,7 @@ internal fun QinblyTextStoryComposer(onDismiss: () -> Unit, onPublished: () -> U
                 }
                 if (showBgs) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     qinblyTextBgs.forEachIndexed { i, c ->
-                        Box(Modifier.size(26.dp).clip(CircleShape).background(c[0]).border(if (bg == i) 3.dp else 1.5.dp, Color.White, CircleShape).clickable { bg = i })
+                        Box(Modifier.size(36.dp).clip(CircleShape).background(c[0]).border(if (bg == i) 3.dp else 1.5.dp, Color.White, CircleShape).clickable { bg = i })
                     }
                 }
                 if (showEmojis) QinblyEmojiPanel(Modifier.padding(bottom = qinblyNavBarPadding()), Color(0xEE1E1830)) { e -> text += e }
