@@ -10718,7 +10718,7 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
         })
         QinblyProfileLinks(ownParts.links)
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QinblyGrayButton("Editar perfil", Modifier.weight(1f), filled = true) { if (username.isBlank()) onAuth() else onEdit() }
+            QinblyGrayButton("Editar perfil", Modifier.weight(1f)) { if (username.isBlank()) onAuth() else onEdit() }
             QinblyGrayButton("Compartilhar perfil", Modifier.weight(1f)) {
                 if (username.isBlank()) onAuth() else try {
                     val share = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "Conheça meu perfil no ${QinblyBrand.Name}: @${username.removePrefix("@")}") }
