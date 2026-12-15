@@ -165,7 +165,7 @@ internal fun QinblyCreateHub(
         if (at >= 0 && !items[at].video) {
             selected.clear(); selected.add(items[at])
             val row = (at + 1) / 4 // +1: a câmera ocupa o primeiro quadradinho
-            try { gridState.scrollToItem(maxOf(0, row - 2) * 4) // só a grade rola: câmera é o item 0 } catch (_: Exception) { }
+            try { gridState.scrollToItem(maxOf(0, row - 2) * 4) } catch (_: Exception) { } // só a grade rola: a câmera é o item 0
         }
     }
     // A primeira foto já vem escolhida, para a prévia nunca ficar vazia.
