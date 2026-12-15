@@ -137,7 +137,7 @@ internal fun QinblyVoiceBar(
     }
     DisposableEffect(Unit) { onDispose { if (!done) recorder.discard() } }
 
-    // Esboço aprovado: lixeira cinza, barra com tempo no começo + ondas (cor do texto) + pausar, e o botão azul de enviar com o aviãozinho novo.
+    // Esboço aprovado: lixeira cinza, barra com tempo no começo + ondas (cor do texto) + pausar, e o aviãozinho novo de enviar (sem círculo, igual ao da barra de mensagem).
     Row(
         modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -186,7 +186,7 @@ internal fun QinblyVoiceBar(
             }
         }
         Box(
-            Modifier.size(50.dp).clip(CircleShape).background(accent).clickable {
+            Modifier.size(50.dp).clip(CircleShape).clickable {
                 if (done || !started) return@clickable
                 if (seconds < 1) { done = true; recorder.discard(); onTooShort(); return@clickable }
                 done = true
@@ -194,7 +194,7 @@ internal fun QinblyVoiceBar(
             },
             contentAlignment = Alignment.Center
         ) {
-            QinblyStorySendPlane(Color.White, 29.dp)
+            QinblyStorySendPlane(textColor, 29.dp)
         }
     }
 }
