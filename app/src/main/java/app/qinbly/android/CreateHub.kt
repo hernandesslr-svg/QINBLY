@@ -165,7 +165,7 @@ internal fun QinblyCreateHub(
         if (at >= 0 && !items[at].video) {
             selected.clear(); selected.add(items[at])
             val row = (at + 1) / 4 // +1: a câmera ocupa o primeiro quadradinho
-            try { gridState.scrollToItem(4 + maxOf(0, row - 2) * 4) } catch (_: Exception) { }
+            try { gridState.scrollToItem(maxOf(0, row - 2) * 4) // só a grade rola: câmera é o item 0 } catch (_: Exception) { }
         }
     }
     // A primeira foto já vem escolhida, para a prévia nunca ficar vazia.
@@ -210,16 +210,14 @@ internal fun QinblyCreateHub(
                     }
                     Text("Criar", color = textColor, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
                 }
-                LazyVerticalGrid(
-                    state = gridState, columns = GridCells.Fixed(4), modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(start = 3.dp, end = 3.dp, top = 8.dp, bottom = qinblyNavBarPadding() + 84.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
                     // Prévia grande
-                    item(span = { GridItemSpan(maxLineSpan) }) {
+                    run {
                         val previewItem = selected.lastOrNull() ?: shown.firstOrNull()
                         // Igual ao Instagram: quadro de ponta a ponta; abre no formato da foto (inteira, sem cortar), dá para mover e dar zoom, e o botão do canto alterna com o quadrado preenchido.
-                        Box(Modifier.fillMaxWidth().aspectRatio(if (previewFill) 1f else previewRatio.coerceIn(0.8f, 1.91f)).background(QiblyTheme.background)) {
+                        val previewMaxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.47f).dp
+                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val previewH = if (previewFill) maxWidth else minOf(maxWidth / previewRatio.coerceIn(0.8f, 1.91f), previewMaxH)
+                        Box(Modifier.fillMaxWidth().height(previewH).background(QiblyTheme.background)) {
                             if (previewItem != null) QinblyPanZoomPreview(previewItem.uri, previewItem.video, previewFill) { previewRatio = it }
                             if (previewItem != null && !previewItem.video) Box(
                                 Modifier.align(Alignment.BottomStart).padding(10.dp).size(34.dp).clip(CircleShape).background(Color(0x99000000)).clickable { previewFill = !previewFill },
@@ -241,9 +239,10 @@ internal fun QinblyCreateHub(
                                 Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
                             }
                         }
+                        }
                     }
                     // Abas e ajustes na mesma linha
-                    item(span = { GridItemSpan(maxLineSpan) }) {
+                    run {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             listOf("Publicação", "Story", "Favoritos").forEachIndexed { i, label ->
                                 val on = tab == i
@@ -273,7 +272,7 @@ internal fun QinblyCreateHub(
                         }
                     }
                     // "Galeria" (só o nome) e "Selecionar"
-                    item(span = { GridItemSpan(maxLineSpan) }) {
+                    run {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 if (tab == 0 && filter != "Todos") filter else "Galeria",
@@ -293,6 +292,11 @@ internal fun QinblyCreateHub(
                             }
                         }
                     }
+                LazyVerticalGrid(
+                    state = gridState, columns = GridCells.Fixed(4), modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(start = 3.dp, end = 3.dp, top = 8.dp, bottom = qinblyNavBarPadding() + 84.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
                     if (!granted) item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("Permita o acesso às suas fotos e vídeos para escolher daqui.", color = textColor, fontSize = 15.sp, textAlign = TextAlign.Center)
