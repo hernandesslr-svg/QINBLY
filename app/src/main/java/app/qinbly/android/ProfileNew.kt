@@ -132,6 +132,11 @@ private fun qinblyStatText(n: Int): String = when {
     else -> n.toString()
 }
 
+/** Poppins Medium (licença OFL em licenses/Poppins-OFL.txt): nome e números do topo do perfil. */
+private val QinblyPoppins = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(R.font.poppins_medium, FontWeight.Medium)
+)
+
 // ───────── Topo do perfil: foto à esquerda; ao lado nome, @ · país e os números ─────────
 
 @Composable
@@ -145,13 +150,14 @@ internal fun QinblyProfileTop(
     handle: String = "",
     below: @Composable () -> Unit = {}
 ) {
+    Column(Modifier.fillMaxWidth()) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         avatar()
         Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f).heightIn(min = qinblyAvatarDp()), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f).heightIn(min = qinblyAvatarDp()), verticalArrangement = Arrangement.Top) {
             Column {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(name, color = RemoteAppearance.screenTextColor, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(name, color = RemoteAppearance.screenTextColor, fontSize = 24.sp, fontWeight = FontWeight.Medium, fontFamily = QinblyPoppins, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (verified) QinblyVerifiedBadge(20.dp)
                 if (arrow) Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Trocar de conta", tint = RemoteAppearance.screenTextColor,
                     modifier = Modifier.size(24.dp).then(if (onHandle != null) Modifier.clickable(onClick = onHandle) else Modifier))
@@ -160,26 +166,36 @@ internal fun QinblyProfileTop(
             }
             if (handle.isNotBlank()) Text(handle, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            below()
         }
+    }
+    below()
     }
 }
 
 /** Publicações, Seguindo, Seguidores e Curtidas: quatro colunas centradas, na base da foto (esboço aprovado). */
 @Composable
 internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int, onFollowing: () -> Unit, onFollowers: () -> Unit, onLikes: (() -> Unit)? = null, posts: Int = -1, onPosts: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        if (posts >= 0) QinblyProfileStat("Publicações", posts, onPosts, Modifier.weight(1f))
-        QinblyProfileStat("Seguidores", followers, onFollowers, Modifier.weight(1f))
-        QinblyProfileStat("Seguindo", following, onFollowing, Modifier.weight(1f))
-        QinblyProfileStat("Curtidas", likes, onLikes, Modifier.weight(1f))
+    // Esboço aprovado: os números ficam juntos num cartão cinza arredondado, com um tracinho entre eles.
+    val cardBg = if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF2F2F4)
+    val divider = if (QiblyTheme.dark) Color(0x26FFFFFF) else Color(0xFFDCDCE1)
+    val items = buildList<Triple<String, Int, (() -> Unit)?>> {
+        if (posts >= 0) add(Triple("Publicações", posts, onPosts))
+        add(Triple("Seguidores", followers, onFollowers))
+        add(Triple("Seguindo", following, onFollowing))
+        add(Triple("Curtidas", likes, onLikes))
+    }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp).clip(RoundedCornerShape(16.dp)).background(cardBg).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        items.forEachIndexed { i, (label, n, click) ->
+            QinblyProfileStat(label, n, click, Modifier.weight(1f))
+            if (i < items.lastIndex) Box(Modifier.width(1.dp).height(30.dp).background(divider))
+        }
     }
 }
 
 @Composable
 private fun QinblyProfileStat(label: String, n: Int, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     Column(modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-        Text(qinblyStatText(n), color = RemoteAppearance.screenTextColor, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif)
+        Text(qinblyStatText(n), color = RemoteAppearance.screenTextColor, fontSize = 18.sp, fontWeight = FontWeight.Medium, fontFamily = QinblyPoppins)
         Text(label, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 11.sp, maxLines = 1, softWrap = false)
     }
 }
@@ -786,4 +802,4 @@ internal fun qinblyAvatarDp(): androidx.compose.ui.unit.Dp =
 
 @Composable
 internal fun qinblyFavDp(): androidx.compose.ui.unit.Dp =
-    (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.15f).dp.coerceIn(70.dp, 90.dp)
+    (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.14f).dp.coerceIn(64.dp, 84.dp)
