@@ -6434,13 +6434,13 @@ private fun QinblyPostCard(
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             post.displayName.ifBlank { post.username }.ifBlank { QinblyBrand.Name },
-                            color = RemoteAppearance.feedTextColor, fontSize = 15.sp,
+                            color = RemoteAppearance.feedTextColor, fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold, fontFamily = nameFontFamily(nameFontStyle),
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false).clickable { if (post.username.isNotBlank()) onOpenProfile(post.username) }
                         )
                         if (post.verified) { Spacer(Modifier.width(4.dp)); QinblyVerifiedBadge(14.dp) }
-                        if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(7.dp)); LivePostTime(post.createdAt, headSecondary, short = true, fontSizeSp = 15f) }
+                        if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(7.dp)); LivePostTime(post.createdAt, headSecondary, short = true, fontSizeSp = 14f) }
                         }
                         if (post.username.isNotBlank() && !post.username.equals(myUser, ignoreCase = true) && !followingAuthor) Box(
                             Modifier.padding(end = 4.dp).height(34.dp).clip(RoundedCornerShape(10.dp)).background(Color.White)
@@ -6464,7 +6464,7 @@ private fun QinblyPostCard(
                     val plainText = post.mediaType != "image" && post.mediaType != "video" && post.mediaType != "poll" && !(post.mediaType == "text" && qinblyTextBgBrush(post.textBg) != null)
                     val topCaption = if (plainText) qinblySplitCaption(post.caption).first.ifBlank { post.caption } else legendText
                     if (topCaption.isNotBlank() && post.mediaType != "poll" && !(post.mediaType == "text" && !plainText)) {
-                        QinblyCollapsibleText(topCaption, RemoteAppearance.feedTextColor, fontSize = 15.sp, lineHeight = 21.sp, collapsedLines = if (plainText) Int.MAX_VALUE else 6,
+                        QinblyCollapsibleText(topCaption, RemoteAppearance.feedTextColor, fontSize = 14.sp, lineHeight = 20.sp, collapsedLines = if (plainText) Int.MAX_VALUE else 6,
                             moreColor = headSecondary, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                     }
             // Pessoas marcadas (@) ficam em cima, logo depois da legenda e antes da foto/vídeo.
