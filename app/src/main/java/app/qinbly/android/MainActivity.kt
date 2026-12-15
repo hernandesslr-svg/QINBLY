@@ -13510,6 +13510,8 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     if (bw > 0 && bh > 0) bw.toFloat() / bh else 1f
                 } catch (_: Exception) { 1f }
             }
+            // Já abre com o rosto enquadrado no formato escolhido (cabeça nunca de fora).
+            try { editorPanY = qinblyFacePanY(context, current, editorImageRatio, qinblyRatioValue(editorRatio, editorImageRatio)) } catch (_: Exception) { }
         }
     }
     LaunchedEffect(sourceUri) {
