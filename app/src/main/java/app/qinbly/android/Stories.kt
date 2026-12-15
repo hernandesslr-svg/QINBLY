@@ -902,7 +902,7 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
         modifier = Modifier.padding(horizontal = 0.dp)
     ) else
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(fieldBg).border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(26.dp)).padding(horizontal = 18.dp, vertical = 14.dp)) {
+        Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(26.dp)).background(fieldBg).border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(26.dp)).padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 4.dp), contentAlignment = Alignment.CenterStart) {
             if (draft.isEmpty()) Text("Enviar mensagem…", color = hintColor, fontSize = 16.sp)
             androidx.compose.foundation.text.BasicTextField(
                 draft, { draft = it.take(1000) },
