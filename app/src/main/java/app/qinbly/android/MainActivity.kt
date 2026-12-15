@@ -14061,7 +14061,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                         enabled = !publishing && caption.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(28.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.ChatBlue, contentColor = Color.White)
                     ) { Text(if (publishing) "Publicando…" else if (scheduledAtMs > 0L) "Agendar" else "Publicar", fontWeight = FontWeight.Medium) }
                 }
             }
@@ -14176,7 +14176,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 enabled = !publishing && caption.isNotBlank() && (initialMode != "poll" || pollOptions.count { it.isNotBlank() } >= 2),
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.ChatBlue, contentColor = Color.White)
             ) { Text(if (publishing) "Publicando…" else "Publicar", fontWeight = FontWeight.Medium) }
          }
 }
@@ -15737,7 +15737,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     onClick = { coverBitmap = frames.getOrNull(coverIndex); coverPicker = false },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.ChatBlue, contentColor = Color.White)
                 ) { Text("Usar esta capa", fontWeight = FontWeight.Medium, color = Color.White) }
             }
         }
@@ -15833,7 +15833,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 enabled = !publishing,
                 shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.Action, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = QinblyBrand.ChatBlue, contentColor = Color.White)
             ) {
                 if (publishing) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp, color = Color.White)
                 else Icon(Icons.Default.Send, contentDescription = null, tint = Color.White)
