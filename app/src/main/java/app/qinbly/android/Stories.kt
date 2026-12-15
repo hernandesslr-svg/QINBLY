@@ -90,6 +90,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -798,6 +799,21 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
 }
 
 
+/** Aviãozinho de enviar do story: bico mais comprido, asas um pouco mais gordinhas e dobrinha maior (esboço aprovado, grade 24x24). */
+@Composable
+private fun QinblyStorySendPlane(tint: Color, iconSize: androidx.compose.ui.unit.Dp) {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(iconSize)) {
+        val body = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M3.53 4.23L20.54 3.27Q22.53 3.37 22.54 5.82L12.86 20.34C11.96 22.38 9.93 21.70 9.27 19.45L7.30 13.40L2.05 7.76C1.22 6.79 1.43 4.47 3.53 4.23Z").toPath()
+        val fold = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M7.30 13.40L14.05 9.22").toPath()
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val k = size.width / 24f
+        this.withTransform({ scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
+            drawPath(body, tint, style = st)
+            drawPath(fold, tint, style = st)
+        }
+    }
+}
+
 /** Mensagem de texto para o privado de quem postou o story (sem foto, áudio ou figurinha). */
 @Composable
 internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: Color, onNotice: (String) -> Unit, onSent: () -> Unit = {}, onFocus: (Boolean) -> Unit = {}, liked: Boolean = false, onLike: () -> Unit = {}) {
@@ -836,7 +852,7 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
             else androidx.compose.material3.Icon(Icons.Default.FavoriteBorder, contentDescription = "Curtir", tint = Color.White, modifier = Modifier.size(36.dp))
         }
         val ready = draft.isNotBlank() && !sending
-        Box(Modifier.size(width = 44.dp, height = 48.dp).alpha(if (ready) 1f else 0.6f).clip(CircleShape).clickable(enabled = ready) { send() }, contentAlignment = Alignment.Center) { QinblySendIcon(Color.White, 30.dp) }
+        Box(Modifier.size(50.dp).alpha(if (ready) 1f else 0.6f).clip(CircleShape).clickable(enabled = ready) { send() }, contentAlignment = Alignment.Center) { QinblyStorySendPlane(Color.White, 29.dp) }
     }
 }
 
