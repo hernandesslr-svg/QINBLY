@@ -1957,7 +1957,7 @@ internal object QiblyTheme {
     var reduceMotion by androidx.compose.runtime.mutableStateOf(false)
     // Tema escuro "azul-noite": fundo azul bem escuro, cartões um tom mais claros e texto sempre legível.
     // Claro: fundo branco único em todas as abas; cartões cinza bem claro; diálogos/folhas brancos; texto de apoio legível.
-    val background: Color get() = QinblyChatChrome.color ?: if (dark) Color(0xFF101010) else Color(0xFFFFFFFF)
+    val background: Color get() = QinblyChatChrome.color ?: if (dark) Color(0xFF111113) else Color(0xFFFFFFFF)
     val card: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.06f) else mix(it, Color.Black, 0.035f) } ?: if (dark) Color(0xFF171717) else Color(0xFFFFFFFF)
     val dialog: Color get() = QinblyChatChrome.color?.let { if (dark) mix(it, Color.White, 0.10f) else mix(it, Color.White, 0.55f) } ?: if (dark) Color(0xFF171717) else Color(0xFFFFFFFF)
     val hint: Color get() = if (dark) Color(0xFF8E8E8E) else Color(0xFF777777)
@@ -6465,7 +6465,7 @@ private fun QinblyPostCard(
                     val topCaption = if (plainText) qinblySplitCaption(post.caption).first.ifBlank { post.caption } else legendText
                     if (topCaption.isNotBlank() && post.mediaType != "poll" && !(post.mediaType == "text" && !plainText)) {
                         QinblyCollapsibleText(topCaption, RemoteAppearance.feedTextColor, fontSize = 14.sp, lineHeight = 20.sp, collapsedLines = if (plainText) Int.MAX_VALUE else 6,
-                            moreColor = headSecondary, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                            moreColor = headSecondary, fontFamily = QinblySans, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                     }
             // Pessoas marcadas (@) ficam em cima, logo depois da legenda e antes da foto/vídeo.
             if (isMediaCard) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
@@ -11640,7 +11640,7 @@ private fun nameFontFamily(style: String): androidx.compose.ui.text.font.FontFam
         "Máquina de escrever" -> "serif-monospace"
         "Monoespaçada" -> "monospace"
         "Negrito" -> "sans-serif-black"
-        else -> return androidx.compose.ui.text.font.FontFamily.SansSerif
+        else -> return QinblySans
     }
     return androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.create(system, android.graphics.Typeface.NORMAL))
 }
