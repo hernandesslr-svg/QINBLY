@@ -6564,11 +6564,14 @@ private fun QinblyPostCard(
                             .background(Color(0x99030711)).padding(horizontal = 8.dp, vertical = 4.dp)) {
                             Text("${photoIndex + 1}/${demoGallery.size}", color = RemoteAppearance.feedTextColor, fontSize = 11.sp)
                         }
-                        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        // Pontinhos: a foto atual vira uma pílula comprida (branca) e as outras ficam bolinhas pequenas, num fundo escuro suave.
+                        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).clip(RoundedCornerShape(12.dp))
+                            .background(Color(0x73030711)).padding(horizontal = 8.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                             demoGallery.indices.forEach { idx ->
-                                Box(Modifier.size(5.dp).clip(CircleShape)
-                                    .background(if (idx == photoIndex) Pink else Color(0xFF777982)))
+                                val dotW by androidx.compose.animation.core.animateDpAsState(if (idx == photoIndex) 18.dp else 6.dp, label = "dotW")
+                                Box(Modifier.width(dotW).height(6.dp).clip(RoundedCornerShape(3.dp))
+                                    .background(if (idx == photoIndex) Color.White else Color(0x73FFFFFF)))
                             }
                         }
                     }
