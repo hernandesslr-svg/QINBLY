@@ -9507,8 +9507,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             }
         } else {
             val peerOnline = inbox.firstOrNull { it.username.equals(recipientUsername, true) }?.online == true
-            // Cabeçalho da conversa: cor própria (mais clara que o fundo) e uma linha fina embaixo, para ele aparecer.
-            val headerLine = QiblyTheme.border
+            // Cabeçalho da conversa: fica parado no topo (só as mensagens rolam), na cor do fundo e sem linha embaixo.
             Row(Modifier
                 // Esboço aprovado: a barra vai de ponta a ponta e encosta no topo (sai da margem de 16 dp dos lados e de 10 dp em cima da tela).
                 .layout { m, c ->
@@ -9516,7 +9515,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     val pl = m.measure(c.copy(minWidth = c.maxWidth + 2 * ex, maxWidth = c.maxWidth + 2 * ex))
                     layout(c.maxWidth, pl.height - tp) { pl.place(-ex, -tp) }
                 }
-                .background(QiblyTheme.soft).drawBehind { drawLine(headerLine, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), strokeWidth = 1.dp.toPx()) }
+                .background(if (chatBg != null) QinblyChatBackgrounds.barColor(chatBg) else QiblyTheme.background)
                 .padding(start = 16.dp, end = 16.dp, top = 10.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 IconButton(onClick = { onOpenConversation("") }, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = chatText)
