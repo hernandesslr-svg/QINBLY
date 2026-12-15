@@ -342,6 +342,9 @@ internal object QinblyBrand {
     val AccentDeep: Color get() = if (QiblyTheme.dark) Color(0xFFD8D8DA) else Color(0xFF2A241E)
     /** Roxo-azulado original: ficou só nos balões do chat (e nos seletores de cor do chat). */
     val ChatAccent = Color(0xFF565BF0)
+    /** Azul dos botões de áudio/enviar da conversa e azul clarinho dos balões que eu mando. */
+    val ChatBlue = Color(0xFF4F7CF0)
+    val ChatOwnBubble = Color(0xFFBFDDFF)
     /** Azul de notificação: bolinha de mensagem não lida e contador de notificações. */
     val Notify = Color(0xFFD9461F)
     /** Cor dos botões de ação (Salvar, Avançar): roxo do esboço aprovado. */
@@ -9633,9 +9636,12 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     }
                     val isOwn = (ownUserId.isNotBlank() && message.senderId == ownUserId) ||
                         message.senderId.equals(prefs.getString("username", "") ?: "", ignoreCase = true)
-                    val sameSenderAsPrev = index > 0 && visibleMessages[index - 1].senderId == message.senderId && (day == null || dayOf(visibleMessages[index - 1]) == day)
+                    // Mensagens do mesmo lado em até 5 minutos formam um grupo: ficam coladas e a hora aparece só embaixo da última.
+                    val groupMs = 5 * 60 * 1000L
+                    fun within(a: java.time.Instant?, b: java.time.Instant?) = a != null && b != null && kotlin.math.abs(java.time.Duration.between(a, b).toMillis()) <= groupMs
+                    val sameSenderAsPrev = index > 0 && visibleMessages[index - 1].senderId == message.senderId && (day == null || dayOf(visibleMessages[index - 1]) == day) && within(prevAt, thisAt)
                     val nextMessage = visibleMessages.getOrNull(index + 1)
-                    val lastOfSequence = nextMessage == null || nextMessage.senderId != message.senderId || dayOf(nextMessage) != day
+                    val lastOfSequence = nextMessage == null || nextMessage.senderId != message.senderId || dayOf(nextMessage) != day || !within(thisAt, instOf(nextMessage))
                     val msgTime = qinblyMsgTime(message.createdAt)
                     val msgSeen = message.readAt.isNotBlank()
                     fun doubleLike() {
@@ -9660,7 +9666,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             .background(if (chatBg?.light == true) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) { Icon(Icons.Default.Reply, contentDescription = null, tint = QinblyBrand.Accent, modifier = Modifier.size(22.dp).graphicsLayer(scaleX = if (swipeX.value < 0f) 1f else -1f)) }
-                    Row(Modifier.fillMaxWidth().padding(top = if (sameSenderAsPrev) 0.dp else 10.dp)
+                    Row(Modifier.fillMaxWidth().padding(top = if (sameSenderAsPrev) 3.dp else 10.dp)
                         .offset { androidx.compose.ui.unit.IntOffset(swipeX.value.toInt(), 0) }
                         .pointerInput(message.id) {
                             detectHorizontalDragGestures(
@@ -9693,8 +9699,8 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         val sharedPostForPad = remember(message.body) { Regex("post/([0-9a-fA-F-]{36})").find(message.body)?.groupValues?.get(1) }
                         // Publicação compartilhada (só mídia/texto): sem balão em volta; hora e check ficam do lado de fora.
                         val sharedBare = sharedPostForPad != null && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank() && message.imageUrl.isBlank() && message.audioUrl.isBlank() && QinblyStickers.idOf(message.body) == null
-                        val bubbleColor = if (isOwn) QinblyBrand.ChatAccent else if (chatBg != null) (if (chatBg.light) (if (chatBg.key == "c_branco") Color(0xFFEDEFF4) else Color.White) else Color(0xFF272A3D)) else if (QiblyTheme.dark) QiblyTheme.soft else Color(0xFFE9ECF1)
-                        val textColor = if (sharedBare) (if (chatBg != null) chatText else QiblyTheme.text) else if (isOwn) Color.White else if (chatBg != null) (if (chatBg.light) Color(0xFF111827) else Color.White) else if (QiblyTheme.dark) Color.White else Color(0xFF111827)
+                        val bubbleColor = if (isOwn) QinblyBrand.ChatOwnBubble else if (chatBg != null) (if (chatBg.light) (if (chatBg.key == "c_branco") Color(0xFFEDEFF4) else Color.White) else Color(0xFF272A3D)) else if (QiblyTheme.dark) QiblyTheme.soft else Color(0xFFE9ECF1)
+                        val textColor = if (sharedBare) (if (chatBg != null) chatText else QiblyTheme.text) else if (isOwn) Color(0xFF1E1A16) else if (chatBg != null) (if (chatBg.light) Color(0xFF111827) else Color.White) else if (QiblyTheme.dark) Color.White else Color(0xFF111827)
                         val styledStyle = QinblyChatBubbles.byKey(if (isOwn) myBubble else peerBubble)
                         val styledText = styledStyle != null && message.poll == null && message.fileUrl.isBlank() && message.stickerUrl.isBlank() && message.imageUrl.isBlank() && message.audioUrl.isBlank() && QinblyStickers.idOf(message.body) == null && sharedPostForPad == null
                         if (styledStyle != null && styledText) {
@@ -9708,7 +9714,6 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                     val bubbleTextColor = styledStyle.textColor(chatText)
                                     Row(verticalAlignment = Alignment.Bottom) {
                                         QinblyStyledBubbleText(message.body, bubbleTextColor)
-                                        QinblyBubbleMeta(msgTime, isOwn, msgSeen, bubbleTextColor.copy(alpha = if (isOwn) 0.82f else 0.6f), Modifier.padding(start = 10.dp))
                                     }
                                   } else
                                   Column {
@@ -9719,7 +9724,6 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                             QinblyStyledBubbleText(message.body.substringAfter("\n"), bubbleTextColor)
                                         }
                                     } else QinblyStyledBubbleText(message.body, bubbleTextColor)
-                                    QinblyBubbleMeta(msgTime, isOwn, msgSeen, bubbleTextColor.copy(alpha = if (isOwn) 0.82f else 0.6f), Modifier.fillMaxWidth())
                                   }
                                 }
                             }
@@ -9739,7 +9743,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                 } else if (message.imageUrl.isNotBlank()) {
                                     coil.compose.AsyncImage(model = message.imageUrl, contentDescription = "Foto enviada", modifier = Modifier.width(294.dp).heightIn(min = 160.dp, max = 400.dp).clip(RoundedCornerShape(15.dp)).then(if (pendingRequest && message.id !in revealedMedia) Modifier.blur(32.dp) else Modifier), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                                 } else if (message.audioUrl.isNotBlank()) {
-                                    QinblyAudioBubble(message.audioUrl, message.audioSeconds, QinblyBrand.Accent, isOwn, textColor, message.id)
+                                    QinblyAudioBubble(message.audioUrl, message.audioSeconds, if (isOwn) QinblyBrand.ChatBlue else QinblyBrand.Accent, isOwn, textColor, message.id)
                                 } else if (stickerId != null) {
                                     QinblyStickerView(stickerId)
                                 } else if (sharedPostId == null) {
@@ -9747,7 +9751,6 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                         // Mensagem curta: texto e hora na mesma linha, balão do tamanho do conteúdo.
                                         Row(verticalAlignment = Alignment.Bottom) {
                                             Text(message.body, color = textColor, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp))
-                                            QinblyBubbleMeta(msgTime, isOwn, msgSeen, textColor.copy(alpha = if (isOwn) 0.82f else 0.6f), Modifier.padding(start = 10.dp))
                                         }
                                     } else if (message.body.startsWith("> ") && message.body.contains("\n")) {
                                         Column(Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.18f)).padding(horizontal = 8.dp, vertical = 5.dp)) {
@@ -9810,7 +9813,6 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                     if (isOwn) reactChip()
                                     if (!isOwn) reactChip()
                                 }
-                                if (!sharedBare && !inlineMeta && message.stickerUrl.isBlank() && stickerId == null) QinblyBubbleMeta(msgTime, isOwn, msgSeen, textColor.copy(alpha = if (isOwn) 0.82f else 0.6f), Modifier.align(Alignment.End))
                             }
                         }
                     }
@@ -9819,6 +9821,10 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         enter = androidx.compose.animation.scaleIn(initialScale = 0.3f) + androidx.compose.animation.fadeIn(),
                         exit = androidx.compose.animation.fadeOut()
                     ) { Icon(Icons.Default.Favorite, contentDescription = null, tint = Color(0xFFFF3B5C), modifier = Modifier.size(64.dp)) }
+                    }
+                    // Hora só embaixo da última mensagem do grupo (mensagens em até 5 minutos), do lado de quem mandou.
+                    if (lastOfSequence) Row(Modifier.fillMaxWidth().padding(start = if (isOwn) 0.dp else 46.dp, end = 4.dp, top = 1.dp), horizontalArrangement = if (isOwn) Arrangement.End else Arrangement.Start) {
+                        QinblyBubbleMeta(msgTime, isOwn, msgSeen, chatSecondary)
                     }
                     }
                 }
@@ -9882,7 +9888,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                 }
             } else if (recordingVoice) {
                 QinblyVoiceBar(
-                    accent = QinblyBrand.Accent, textColor = QiblyTheme.text, barColor = QiblyTheme.soft,
+                    accent = QinblyBrand.ChatBlue, textColor = QiblyTheme.text, barColor = QiblyTheme.soft,
                     onCancel = { recordingVoice = false },
                     onTooShort = { recordingVoice = false; onNotice("Segure um pouco mais para gravar a mensagem.") },
                     onFailed = { recordingVoice = false; onNotice("Não foi possível gravar o áudio neste aparelho.") },
@@ -9982,7 +9988,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                             }
                         }
                     },
-                    modifier = Modifier.size(50.dp).background(QinblyBrand.Action, CircleShape),
+                    modifier = Modifier.size(50.dp).background(QinblyBrand.ChatBlue, CircleShape),
                     enabled = !sending
                 ) {
                     if (draft.isBlank()) Icon(Icons.Outlined.Mic, contentDescription = "Gravar áudio", tint = Color.White, modifier = Modifier.size(26.dp))

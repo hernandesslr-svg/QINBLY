@@ -95,7 +95,7 @@ internal class QinblyVoiceRecorder(private val context: android.content.Context)
 }
 
 /**
- * Barra de gravação (no lugar da barra de texto): lixeira, ponto vermelho, tempo, ondas e seta de enviar.
+ * Barra de gravação (no lugar da barra de texto): lixeira, tempo, ondas, pausar e seta de enviar.
  * Começa a gravar assim que aparece. [onSend] recebe o arquivo e a duração em segundos.
  */
 @Composable
@@ -137,54 +137,52 @@ internal fun QinblyVoiceBar(
     }
     DisposableEffect(Unit) { onDispose { if (!done) recorder.discard() } }
 
+    // Esboço aprovado: lixeira cinza, barra com tempo no começo + ondas azuis + pausar, e o botão azul de enviar.
     Row(
         modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).clickable { done = true; recorder.discard(); onCancel() }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Delete, contentDescription = "Cancelar gravação", tint = Color(0xFFE24B4A), modifier = Modifier.size(27.dp))
+        Box(Modifier.size(50.dp).clip(CircleShape).background(barColor).clickable { done = true; recorder.discard(); onCancel() }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Delete, contentDescription = "Cancelar gravação", tint = textColor.copy(alpha = 0.6f), modifier = Modifier.size(26.dp))
         }
-        Box(
-            Modifier.size(40.dp).clip(CircleShape).clickable {
-                if (done || !started) return@clickable
-                if (paused) { recorder.resume(); paused = false } else { recorder.pause(); paused = true }
-            },
-            contentAlignment = Alignment.Center
+        Row(
+            Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(25.dp)).background(barColor).padding(start = 18.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                if (paused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                contentDescription = if (paused) "Continuar gravação" else "Pausar gravação",
-                tint = textColor.copy(alpha = 0.85f),
-                modifier = Modifier.size(27.dp)
-            )
-        }
-        val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "rec").animateFloat(
-            initialValue = 1f, targetValue = 0.3f,
-            animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(800), androidx.compose.animation.core.RepeatMode.Reverse),
-            label = "recDot"
-        )
-        Box(Modifier.size(11.dp).clip(CircleShape).background(if (paused) textColor.copy(alpha = 0.35f) else Color(0xFFE24B4A).copy(alpha = pulse.value)))
-        Text("%d:%02d".format(seconds / 60, seconds % 60), color = textColor, fontSize = 16.sp)
-        Canvas(Modifier.weight(1f).height(24.dp)) {
-            val gap = size.width / slots
-            val barW = gap * 0.5f
-            val brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                listOf(Color(0xFF2F8CFF), Color(0xFF7B3DFF), Color(0xFFE0368C)), startX = 0f, endX = size.width
-            )
-            for (i in 0 until slots) {
-                val cx = i * gap + gap / 2f
-                if (i < levels.size) {
-                    val h = size.height * (0.14f + 0.86f * levels[i])
-                    drawRoundRect(
-                        brush,
-                        Offset(cx - barW / 2f, (size.height - h) / 2f),
-                        Size(barW, h),
-                        CornerRadius(barW / 2f, barW / 2f)
-                    )
-                } else {
-                    drawCircle(textColor.copy(alpha = 0.3f), radius = barW / 2.2f, center = Offset(cx, size.height / 2f))
+            Text("%d:%02d".format(seconds / 60, seconds % 60), color = textColor, fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            Canvas(Modifier.weight(1f).height(26.dp)) {
+                val gap = size.width / slots
+                val barW = gap * 0.5f
+                for (i in 0 until slots) {
+                    val cx = i * gap + gap / 2f
+                    if (i < levels.size) {
+                        val h = size.height * (0.14f + 0.86f * levels[i])
+                        drawRoundRect(
+                            accent,
+                            Offset(cx - barW / 2f, (size.height - h) / 2f),
+                            Size(barW, h),
+                            CornerRadius(barW / 2f, barW / 2f)
+                        )
+                    } else {
+                        drawCircle(textColor.copy(alpha = 0.3f), radius = barW / 2.2f, center = Offset(cx, size.height / 2f))
+                    }
                 }
+            }
+            Box(
+                Modifier.size(34.dp).clip(CircleShape).background(Color.White).clickable {
+                    if (done || !started) return@clickable
+                    if (paused) { recorder.resume(); paused = false } else { recorder.pause(); paused = true }
+                },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    if (paused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                    contentDescription = if (paused) "Continuar gravação" else "Pausar gravação",
+                    tint = Color(0xFF1E1A16),
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
         Box(
@@ -242,10 +240,10 @@ internal fun QinblyAudioBubble(url: String, seconds: Int, accent: Color, own: Bo
         }
     }
 
-    val circleColor = if (own) Color.White else accent
-    val iconColor = if (own) accent else Color.White
-    val activeBar = if (own) Color.White else accent
-    val idleBar = if (own) Color.White.copy(alpha = 0.45f) else textColor.copy(alpha = 0.3f)
+    val circleColor = accent
+    val iconColor = Color.White
+    val activeBar = accent
+    val idleBar = if (own) accent.copy(alpha = 0.35f) else textColor.copy(alpha = 0.3f)
 
     Row(Modifier.width(230.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
