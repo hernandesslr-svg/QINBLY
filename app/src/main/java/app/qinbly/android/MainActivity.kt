@@ -6425,12 +6425,12 @@ private fun QinblyPostCard(
                         if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(7.dp)); LivePostTime(post.createdAt, headSecondary, short = true, fontSizeSp = 15f) }
                         }
                         if (post.username.isNotBlank() && !post.username.equals(myUser, ignoreCase = true) && !followingAuthor) Box(
-                            Modifier.padding(end = 4.dp).height(26.dp).clip(RoundedCornerShape(13.dp)).background(Color.White)
-                                .border(1.dp, Color(0xFFD0D0D4), RoundedCornerShape(13.dp))
+                            Modifier.padding(end = 4.dp).height(34.dp).clip(RoundedCornerShape(10.dp)).background(Color.White)
+                                .border(1.dp, Color(0xFFD0D0D4), RoundedCornerShape(10.dp))
                                 .clickable(enabled = !QinblyEngagement.isFollowBusy(post.username)) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = 18.dp),
                             contentAlignment = Alignment.Center
-                        ) { Text("Seguir", color = Color(0xFF1E1A16), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                        ) { Text("Seguir", color = Color(0xFF1E1A16), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
                         Box(Modifier.size(width = 36.dp, height = 24.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.wrapContentSize(unbounded = true)) {
                                 QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = headSecondary, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
@@ -6449,6 +6449,8 @@ private fun QinblyPostCard(
                         QinblyCollapsibleText(topCaption, RemoteAppearance.feedTextColor, fontSize = 15.sp, lineHeight = 21.sp, collapsedLines = if (plainText) Int.MAX_VALUE else 6,
                             moreColor = headSecondary, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                     }
+            // Pessoas marcadas (@) ficam em cima, logo depois da legenda e antes da foto/vídeo.
+            if (isMediaCard) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
             if (post.mediaUrl.isNotBlank() && post.mediaType == "image") {
                 val demoGallery = remember(post.id) {
                     when (post.id) {
@@ -6679,9 +6681,6 @@ private fun QinblyPostCard(
                 }
             }
             if (!(post.mediaUrl.isNotBlank() && (post.mediaType == "image" || post.mediaType == "video")) && !(post.mediaType == "text" && post.caption.isNotBlank() && qinblyTextBgBrush(post.textBg) != null)) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
-            // Pessoas marcadas ficam logo embaixo da foto/vídeo, antes dos botões (a legenda fica em cima da foto).
-            // Legenda entre a foto/vídeo e os botões de reação (padronização): 14 sp, até 2 linhas, 6 dp de cada lado.
-            if (isMediaCard) QinblyTaggedUsersRow(post.taggedUsers, onOpenProfile)
             if (post.mediaType != "poll") { // Enquetes exibem apenas votação e total de votos
                 QinblyPostActionBar(
                     post = post,
