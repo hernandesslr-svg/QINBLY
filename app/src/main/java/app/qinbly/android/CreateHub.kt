@@ -294,7 +294,7 @@ internal fun QinblyCreateHub(
                     }
                 LazyVerticalGrid(
                     state = gridState, columns = GridCells.Fixed(4), modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(start = 3.dp, end = 3.dp, top = 8.dp, bottom = qinblyNavBarPadding() + 84.dp),
+                    contentPadding = PaddingValues(start = 3.dp, end = 3.dp, top = 8.dp, bottom = qinblyNavBarPadding(floor = 0.dp, ignoreHandled = true) + 84.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     if (!granted) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -345,10 +345,14 @@ internal fun QinblyCreateHub(
                 }
             }
 
+            // Faixa sólida onde ficam os botões do celular: a galeria não aparece mais por trás deles.
+            val systemBar = qinblyNavBarPadding(floor = 0.dp, ignoreHandled = true)
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(systemBar).background(QiblyTheme.background))
+
             // Botão roxo flutuando sobre as fotos
             Text(
                 if (tab == 2) "Adicionar" else "Avançar", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = qinblyNavBarPadding() + 20.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = systemBar + 20.dp)
                     .clip(RoundedCornerShape(50))
                     .background(QinblyBrand.Action.copy(alpha = if (selected.isNotEmpty()) 1f else 0.45f))
                     .clickable { go() }.padding(horizontal = 22.dp, vertical = 11.dp)
