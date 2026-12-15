@@ -3092,11 +3092,11 @@ private fun NotificationsPage(
                 val olderShown = older
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
                     if (freshShown.isNotEmpty()) {
-                        item(key = "h_new") { Text("Novas", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontSize = 19.sp, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)) }
+                        item(key = "h_new") { Text("Novas", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontSize = 19.sp, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)) }
                         items(freshShown, key = { it.id }) { NotificationRow(it) }
                     }
                     if (olderShown.isNotEmpty()) {
-                        item(key = "h_old") { Text(if (fresh.isEmpty()) "Recentes" else "Anteriores", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontSize = 19.sp, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
+                        item(key = "h_old") { Text(if (fresh.isEmpty()) "Recentes" else "Anteriores", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontSize = 19.sp, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
                         items(olderShown, key = { it.id }) { NotificationRow(it) }
                     }
                     if (selectedFilter == "Todas" && followBackList.isNotEmpty()) {
@@ -9347,7 +9347,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
         if (recipientUsername.isBlank()) {
             // Faixa de cima: "Criar" (story ou nota), quem você segue com story/nota e atalhos para quem você conversa.
             // Título e busca (esboço).
-            Text("Mensagens", modifier = Modifier.fillMaxWidth().padding(start = 4.dp), color = RemoteAppearance.screenTextColor, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 28.sp)
+            Text("Mensagens", modifier = Modifier.fillMaxWidth().padding(start = 4.dp), color = RemoteAppearance.screenTextColor, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 28.sp)
             Row(
                 Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(21.dp)).background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(21.dp)).clickable { onSearch() }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
