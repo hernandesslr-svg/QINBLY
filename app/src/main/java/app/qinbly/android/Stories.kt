@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -447,9 +448,9 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
     var zoom by remember(current.id) { mutableFloatStateOf(1f) }
     var panX by remember(current.id) { mutableFloatStateOf(0f) }
     var panY by remember(current.id) { mutableFloatStateOf(0f) }
-    var heartTick by remember { mutableIntStateOf(0) }
-    var heartShown by remember { mutableStateOf(false) }
-    LaunchedEffect(heartTick) { if (heartTick > 0) { heartShown = true; kotlinx.coroutines.delay(750); heartShown = false } }
+    // Coraçõezinhos dos dois toques: cada um aparece onde a pessoa tocou e sobe sumindo.
+    val floatHearts = remember { mutableStateListOf<QinblyFloatHeart>() }
+    var heartSeq by remember { mutableIntStateOf(0) }
     // O story pausa enquanto o menu, a lista de visualizações ou qualquer janela está aberta.
     val holding = pressing || zoom > 1.01f || showViewers || showComments || replying || contribTarget.isNotBlank() || menuOpen || confirmDelete || highlightAsk || confirmBlock || reportOpen
     LaunchedEffect(current.id, holding) {
@@ -505,6 +506,12 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
 
     // Print e gravação de tela liberados no story (sem FLAG_SECURE).
     QinblyDialog(onDismissRequest = { closeSafe() }, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false), lift = false) {
+        // A janela passa por baixo dos botões do celular: a tela sobe (mesma folga das outras telas) para a barra ficar rente aos botões; com o teclado aberto não sobe.
+        val navLift = qinblyNavBarPadding(ignoreHandled = true)
+        val imeUp = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.fillMaxSize().padding(bottom = if (imeUp) 0.dp else navLift)) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalQinblyNavHandled provides true) {
         Box(
             Modifier.fillMaxSize().background(Color.Black).pointerInput(current.id, entry.mine) {
                 // Dona do story: arrastar pra cima na parte de baixo da tela abre a lista de visualizações.
@@ -514,7 +521,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
             val textStory = if (current.mediaType == "text") qinblyParseTextStory(current.caption) else null
             // Story normal: a mídia termina onde começa a faixa preta de baixo (mensagem ou visualizações), sem passar por baixo dela.
             val storyZone = current.page == "story" && !QinblyApi.isCollabCaption(current.caption)
-            val mediaBottom = if (!storyZone) 0.dp else if (entry.mine) 84.dp else 62.dp
+            val mediaBottom = if (!storyZone) 0.dp else if (entry.mine) 84.dp else 60.dp
             Box(Modifier.fillMaxSize().padding(bottom = mediaBottom).clipToBounds().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = panX; translationY = panY }) {
                 if (textStory != null) QinblyTextStoryContent(textStory, Modifier.fillMaxSize())
                 else if (current.mediaType == "video") StoryVideo(current.mediaUrl, paused = holding, onProgress = { progress.snapTo(it) }) { next() }
@@ -546,10 +553,11 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                         var heldMs = 0L
                         detectTapGestures(
                             onPress = { pressStart = android.os.SystemClock.elapsedRealtime(); heldMs = 0L; pressing = true; tryAwaitRelease(); heldMs = android.os.SystemClock.elapsedRealtime() - pressStart; pressing = false },
-                            onDoubleTap = {
+                            onDoubleTap = { pos ->
                                 if (!entry.mine && current.page == "story") {
                                     if (!liked) toggleLike()
-                                    heartTick++
+                                    heartSeq++
+                                    floatHearts.add(QinblyFloatHeart(heartSeq, pos.x, pos.y))
                                 }
                             },
                             onTap = { pos ->
@@ -561,10 +569,8 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                         )
                     }
             )
-            // Coração grande no meio da tela quando curte com dois toques.
-            if (heartShown) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                QinblyIconOf(QinblyIcon.Favorite, Color(0xFFE5484D), 104.dp)
-            }
+            // Coração que sobe do ponto onde a pessoa deu os dois toques (esquerda, meio, direita: onde tocar, ali ele aparece).
+            floatHearts.toList().forEach { h -> androidx.compose.runtime.key(h.id) { QinblyRisingHeart(h.x, h.y) { floatHearts.remove(h) } } }
 
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -626,7 +632,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                 }
             }
 
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = qinblyInputBottomPadding(if (storyZone) (if (entry.mine) 12.dp else 8.dp) else 16.dp)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = qinblyInputBottomPadding(if (storyZone) (if (entry.mine) 12.dp else 6.dp) else 16.dp)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (qinblyDisplayCaption(current.caption).isNotBlank() && current.mediaType != "text") {
                     Text(qinblyDisplayCaption(current.caption), color = Color.White, fontSize = 16.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x88000000)).padding(horizontal = 12.dp, vertical = 8.dp))
                 }
@@ -681,6 +687,9 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                     }
                 }
             }
+        }
+        }
+        }
         }
     }
 
@@ -799,6 +808,36 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
     }
 }
 
+
+/** Um coraçãozinho dos dois toques: onde foi tocado (px, dentro da tela do story). */
+internal class QinblyFloatHeart(val id: Int, val x: Float, val y: Float)
+
+/** Coração vermelho que nasce onde a pessoa tocou, sobe devagar, diminui um pouco e some (cerca de 1 segundo; esboço aprovado). */
+@Composable
+internal fun QinblyRisingHeart(x: Float, y: Float, onDone: () -> Unit) {
+    var t by remember { mutableFloatStateOf(0f) }
+    // Relógio feito à mão (tempo real): com "animações desligadas" no celular o animateTo terminaria na hora e o coração nem apareceria.
+    LaunchedEffect(Unit) {
+        val start = android.os.SystemClock.elapsedRealtime()
+        while (t < 1f) {
+            t = ((android.os.SystemClock.elapsedRealtime() - start) / 1000f).coerceAtMost(1f)
+            kotlinx.coroutines.delay(16)
+        }
+        onDone()
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val sizeDp = 88.dp
+    val half = with(density) { (sizeDp / 2).toPx() }
+    val rise = with(density) { 150.dp.toPx() } * t
+    // Entra "pulando" (0 a 15%): cresce um pouco além do tamanho e assenta; depois vai diminuindo e some.
+    val scale = if (t < 0.15f) 0.5f + 0.7f * (t / 0.15f) else if (t < 0.25f) 1.2f - 0.2f * ((t - 0.15f) / 0.10f) else 1f - 0.4f * ((t - 0.25f) / 0.75f)
+    val alpha = if (t < 0.5f) 1f else 1f - ((t - 0.5f) / 0.5f)
+    QinblyIconOf(
+        QinblyIcon.Favorite, Color(0xFFE5484D), sizeDp,
+        Modifier.offset { androidx.compose.ui.unit.IntOffset((x - half).toInt(), (y - half - rise).toInt()) }
+            .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha.coerceIn(0f, 1f) }
+    )
+}
 
 /** Aviãozinho de enviar do story: bico mais comprido, asas um pouco mais gordinhas e dobrinha maior (esboço aprovado, grade 24x24). */
 @Composable
