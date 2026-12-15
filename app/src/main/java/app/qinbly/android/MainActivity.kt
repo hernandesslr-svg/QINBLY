@@ -6421,6 +6421,7 @@ private fun QinblyPostCard(
                 Column(Modifier.weight(1f)) {
                     // Linha do nome: nome em negrito + selo + "4 h" em cinza; três pontinhos na ponta.
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(24.dp)) {
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             post.displayName.ifBlank { post.username }.ifBlank { QinblyBrand.Name },
                             color = RemoteAppearance.feedTextColor, fontSize = 15.sp,
@@ -6430,7 +6431,7 @@ private fun QinblyPostCard(
                         )
                         if (post.verified) { Spacer(Modifier.width(4.dp)); QinblyVerifiedBadge(14.dp) }
                         if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(7.dp)); LivePostTime(post.createdAt, headSecondary, short = true, fontSizeSp = 15f) }
-                        Spacer(Modifier.weight(1f))
+                        }
                         if (post.username.isNotBlank() && !post.username.equals(myUser, ignoreCase = true) && !followingAuthor) Box(
                             Modifier.padding(end = 4.dp).height(26.dp).clip(RoundedCornerShape(13.dp)).background(Color.White)
                                 .border(1.dp, Color(0xFFD0D0D4), RoundedCornerShape(13.dp))
