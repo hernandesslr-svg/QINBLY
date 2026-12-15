@@ -2527,7 +2527,7 @@ private fun QinblyApp() {
                             QinblyNavRequest.kind = ""
                             QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; showAuth = false
                             when (k) {
-                                "home" -> { showSearchDialog = false; publicProfileUsername = ""; messageRecipient = ""; if (tab == 0) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Descobrir"; tab = 0 }
+                                "home" -> { showSearchDialog = false; publicProfileUsername = ""; messageRecipient = ""; showCreateOptions = false; createFromHub = false; if (tab == 0) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Descobrir"; tab = 0 }
                                 "search" -> { searchFromNav = true; showSearchDialog = true }
                                 "videos" -> { showSearchDialog = false; publicProfileUsername = ""; messageRecipient = ""; QinblyKeep.state("feed.tab", "Descobrir").value = "Vídeos"; tab = 0 }
                                 "create" -> { showSearchDialog = false; publicProfileUsername = ""; showCreateOptions = true }
@@ -7876,6 +7876,8 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
     val loadGate = remember { booleanArrayOf(true) }
     // Ao abrir o app já com o feed salvo, adianta fotos, rostos e começo dos vídeos em segundo plano (antes mesmo da rede responder).
     LaunchedEffect(Unit) { val start = posts; if (start.isNotEmpty()) Thread { qinblyWarmFeedImages(context, start) }.start() }
+    // Terminou de publicar em segundo plano: busca o feed de novo para a publicação aparecer.
+    LaunchedEffect(QinblyPublishQueue.doneTick) { if (QinblyPublishQueue.doneTick > 0) silentKey++ }
     LaunchedEffect(refreshKey, silentKey, photoRefreshKey) {
         val force = refreshingFeed || photoRefreshKey != firstPhotoKey
         val isFirst = loadGate[0]; loadGate[0] = false
@@ -8067,6 +8069,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 contentPadding = PaddingValues(top = 0.dp, bottom = 18.dp)
             ) {
+                item(key = "publish-bar") { QinblyPublishBar() }
                 if (selectedFeedTab == "Descobrir") item(key = "home-stories") {
                     Column {
                         QinblyStoriesRow(onNotice, onOpenProfile, onOpenConversation, onAddStory)
@@ -14040,22 +14043,15 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                                 publishing = true
                                 QinblyHashtagStore.record(context, caption)
                                 val scheduledIso = if (scheduledAtMs > 0L) java.time.Instant.ofEpochMilli(scheduledAtMs).toString() else ""
-                                Thread {
-                                    try {
-                                        QinblyApi.createTextPost(token, caption.trim(), if (postVisibility == "Só eu") "private" else "public", taggedPeople.toList(), textBg, scheduledIso)
-                                        android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                            publishing = false
-                                            prefs.edit().remove("draft_text").remove("draft_text_bg").apply()
-                                            onNotice(if (scheduledIso.isNotBlank()) "Publicação agendada!" else "Texto publicado com sucesso!")
-                                            onCameraCancelled()
-                                        }
-                                    } catch (e: Exception) {
-                                        android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                            publishing = false
-                                            onNotice(e.message ?: "Falha ao publicar.")
-                                        }
-                                    }
-                                }.start()
+                                val textNow = caption.trim(); val visNow = if (postVisibility == "Só eu") "private" else "public"; val taggedNow = taggedPeople.toList(); val bgNow = textBg
+                                // Publicar fecha a tela na hora: o texto sobe em segundo plano e o Início mostra a barrinha carregando.
+                                QinblyPublishQueue.start("publicação", null, false, if (scheduledIso.isNotBlank()) "Publicação agendada!" else "Texto publicado com sucesso!", onNotice) {
+                                    QinblyApi.createTextPost(token, textNow, visNow, taggedNow, bgNow, scheduledIso)
+                                }
+                                publishing = false
+                                prefs.edit().remove("draft_text").remove("draft_text_bg").apply()
+                                onCameraCancelled()
+                                QinblyNavRequest.kind = "home"
                             }
                         },
                         enabled = !publishing && caption.isNotBlank(),
@@ -14150,27 +14146,17 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                     } else if (!publishing) {
                         publishing = true
                         QinblyHashtagStore.record(context, caption)
-                        Thread {
-                            try {
-                                if (initialMode == "poll") {
-                                    // A API atual não expõe votação; preserva pergunta e opções como publicação textual.
-                                    val options = pollOptions.filter { it.isNotBlank() }
-                                    QinblyApi.createPollPost(token, caption.trim(), options, pollDurationHours, pollMultipleAnswers, pollShowResults)
-                                } else {
-                                    QinblyApi.createTextPost(token, caption.trim(), if (postVisibility == "Só eu") "private" else "public", taggedPeople.toList())
-                                }
-                                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                    publishing = false
-                                    onNotice(if (initialMode == "poll") "Enquete publicada!" else "Texto publicado com sucesso!")
-                                    onCameraCancelled()
-                                }
-                            } catch (e: Exception) {
-                                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                    publishing = false
-                                    onNotice(e.message ?: "Falha ao publicar.")
-                                }
-                            }
-                        }.start()
+                        val pollNow = initialMode == "poll"; val textNow = caption.trim()
+                        val optionsNow = pollOptions.filter { it.isNotBlank() }; val hoursNow = pollDurationHours; val multiNow = pollMultipleAnswers; val showNow = pollShowResults
+                        val visNow = if (postVisibility == "Só eu") "private" else "public"; val taggedNow = taggedPeople.toList()
+                        // Publicar fecha a tela na hora: sobe em segundo plano e o Início mostra a barrinha carregando.
+                        QinblyPublishQueue.start(if (pollNow) "enquete" else "publicação", null, false, if (pollNow) "Enquete publicada!" else "Texto publicado com sucesso!", onNotice) {
+                            if (pollNow) QinblyApi.createPollPost(token, textNow, optionsNow, hoursNow, multiNow, showNow)
+                            else QinblyApi.createTextPost(token, textNow, visNow, taggedNow)
+                        }
+                        publishing = false
+                        onCameraCancelled()
+                        QinblyNavRequest.kind = "home"
                     }
                 },
                 enabled = !publishing && caption.isNotBlank() && (initialMode != "poll" || pollOptions.count { it.isNotBlank() } >= 2),
@@ -14799,100 +14785,96 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
                             val scheduledIsoMedia = if (mediaScheduledMs > 0L && !QinblyComposeSeed.story) java.time.Instant.ofEpochMilli(mediaScheduledMs).toString() else ""
                             val wasScheduled = scheduledIsoMedia.isNotBlank()
                             QinblyHashtagStore.record(context, caption)
-                            Thread {
-                                try {
-                                    if (selectedUri == null && sourceUri == null) throw IllegalStateException("Selecione uma foto ou vídeo antes de publicar.")
-                                    else {
-                                        val selectedMediaUri = bakedUri ?: selectedUri ?: sourceUri ?: throw IllegalStateException("Mídia não selecionada.")
-                                        val mime = context.contentResolver.getType(selectedMediaUri)?.takeIf { it.startsWith("image/") || it.startsWith("video/") } ?: if (selectedType == "vídeo") "video/mp4" else "image/jpeg"
-                                        // Copia a mídia para cache para garantir tamanho exato no upload,
-                                        // inclusive para URIs de câmera, galeria e provedores de nuvem.
-                                        val tempUploadFile = java.io.File.createTempFile("qinbly-upload-", if (selectedType == "vídeo") ".mp4" else ".jpg", context.cacheDir)
-                                        val uploadUri = Uri.fromFile(tempUploadFile)
-                                        val size = try {
-                                            context.contentResolver.openInputStream(selectedMediaUri)?.use { input ->
-                                                tempUploadFile.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
-                                            } ?: throw IllegalStateException("Não foi possível ler a foto ou vídeo selecionado.")
-                                            tempUploadFile.length()
-                                        } catch (e: Exception) {
-                                            tempUploadFile.delete()
-                                            throw e
-                                        }
-                                        if (saveToDevice) {
-                                            val saved = qinblySaveMediaCopy(context, selectedMediaUri, selectedType == "vídeo")
-                                            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                                onNotice(if (saved) "Cópia salva no celular." else "Não foi possível salvar a cópia no celular.")
-                                            }
-                                        }
-                                        try {
-                                            if (size <= 0L) throw IllegalStateException("O arquivo selecionado está vazio ou não pôde ser lido.")
-                                            val extension = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: if (mime.startsWith("video/")) "mp4" else "jpg"
-                                            val fileName = "qinbly-${System.currentTimeMillis()}.$extension"
-                                            val storyMode = QinblyComposeSeed.story
-                                            val fileId = QinblyApi.uploadPostMedia(context, token, uploadUri, fileName, mime, size, if (storyMode) "story_media" else "post_media")
-                                            if (storyMode) {
-                                                val contribTo = QinblyComposeSeed.contribTo
-                                                if (contribTo.isNotBlank()) QinblyApi.addContribution(token, contribTo, fileId, if (mime.startsWith("video/")) "video" else "image", qinblyAttachMusic(caption, musicToSend))
-                                                else if (directNow) {
-                                                    QinblyApi.createStoryCustom(token, fileId, mime.startsWith("video/"), qinblyAttachMusic((if (QinblyComposeSeed.origin.isNotBlank()) QinblyComposeSeed.origin + "\n" else "") + caption, musicToSend), hoursNow, audienceNow, cityNow)
-                                                    if (feedNow) {
-                                                        // "+ Feed": publica também como publicação (precisa de uma cópia no lugar das publicações).
-                                                        val feedFileId = QinblyApi.uploadPostMedia(context, token, uploadUri, fileName, mime, size, "post_media")
-                                                        QinblyApi.createMediaPost(token, caption, feedFileId, if (mime.startsWith("video/")) "video" else "image", "public", emptyList())
-                                                    }
-                                                }
-                                                else QinblyApi.createStoryFromFile(token, fileId, mime.startsWith("video/"), qinblyAttachMusic((if (QinblyComposeSeed.origin.isNotBlank()) QinblyComposeSeed.origin + "\n" else "") + (if (QinblyComposeSeed.collabNew) qinblyCollabCaption(caption) else caption), musicToSend))
-                                            } else if (selectedType == "foto" && gallerySelection.size > 1 && !collageSources) {
-                                                val uploadedIds = mutableListOf(fileId)
-                                                for ((index, extraUri) in gallerySelection.drop(1).withIndex()) {
-                                                    val extraMime = context.contentResolver.getType(extraUri)?.takeIf { it.startsWith("image/") } ?: "image/jpeg"
-                                                    val extraFile = java.io.File.createTempFile("qinbly-album-", ".jpg", context.cacheDir)
-                                                    try {
-                                                        val extraSize = context.contentResolver.openInputStream(extraUri)?.use { input ->
-                                                            extraFile.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
-                                                            extraFile.length()
-                                                        } ?: throw IllegalStateException("Não foi possível ler uma das fotos.")
-                                                        val extraExt = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(extraMime) ?: "jpg"
-                                                        uploadedIds.add(QinblyApi.uploadPostMedia(context, token, Uri.fromFile(extraFile),
-                                                            "qinbly-album-${System.currentTimeMillis()}-${index}.${extraExt}", extraMime, extraSize))
-                                                    } finally { extraFile.delete() }
-                                                }
-                                                QinblyApi.createPhotoAlbum(token, postCaption, uploadedIds, if (postVisibility == "Só eu") "private" else "public", taggedPeople.toList(), scheduledIsoMedia)
-                                            } else {
-                                                QinblyApi.createMediaPost(token, postCaption, fileId, if (mime.startsWith("video/")) "video" else "image", if (postVisibility == "Só eu") "private" else "public", taggedPeople.toList(), scheduledIsoMedia)
-                                            }
-                                        } finally {
-                                            tempUploadFile?.delete()
-                                        }
-                                    }
-                                    android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                        publishing = false
-                                        caption = ""
-                                        storyMusic = null
-                                        mediaScheduledMs = 0L
-                                        selectedUri = null
-                                        gallerySelection.clear()
-                                        selectedType = ""
-                                        publishSettings = false
-                                        showComposer = false
-                                        sourceUri = null
-                                        coverBitmap = null
-                                        onNotice(if (QinblyComposeSeed.collabNew) "Story coletivo publicado. Fica no ar por 24 horas." else if (QinblyComposeSeed.contribTo.isNotBlank()) "Resposta enviada." else if (QinblyComposeSeed.story) (if (directNow) "Story publicado. Fica no ar por $hoursNow horas." + (if (feedNow) " Também foi para o feed." else "") else "Story publicado. Fica no ar por 24 horas.") else if (wasScheduled) "Publicação agendada. Aparece no horário escolhido." else "Publicado")
-                                        QinblyComposeSeed.story = false
-                                        QinblyComposeSeed.origin = ""
-                                        QinblyComposeSeed.contribTo = ""
-                                        QinblyComposeSeed.collabNew = false
-                                        QinblyComposeSeed.fromGallery = false
-                                        onCameraCancelled()
-                                    }
+                            val mediaNow = bakedUri ?: selectedUri ?: sourceUri
+                            val typeNow = selectedType; val saveNow = saveToDevice; val galleryNow = gallerySelection.toList(); val collageNow = collageSources
+                            val visNow = postVisibility; val taggedNow = taggedPeople.toList(); val captionNow = caption
+                            val storyNow = QinblyComposeSeed.story; val contribNow = QinblyComposeSeed.contribTo; val originNow = QinblyComposeSeed.origin; val collabNow = QinblyComposeSeed.collabNew
+                            val doneMsg = if (collabNow) "Story coletivo publicado. Fica no ar por 24 horas." else if (contribNow.isNotBlank()) "Resposta enviada." else if (storyNow) (if (directNow) "Story publicado. Fica no ar por $hoursNow horas." + (if (feedNow) " Também foi para o feed." else "") else "Story publicado. Fica no ar por 24 horas.") else if (wasScheduled) "Publicação agendada. Aparece no horário escolhido." else "Publicado"
+                            // Publicar fecha a tela na hora: o envio continua em segundo plano e o Início mostra a barrinha carregando.
+                            QinblyPublishQueue.start(if (storyNow) "story" else "publicação", mediaNow, typeNow == "vídeo", doneMsg, onNotice) {
+                            if (mediaNow == null) throw IllegalStateException("Selecione uma foto ou vídeo antes de publicar.")
+                            else {
+                                val selectedMediaUri = mediaNow ?: throw IllegalStateException("Mídia não selecionada.")
+                                val mime = context.contentResolver.getType(selectedMediaUri)?.takeIf { it.startsWith("image/") || it.startsWith("video/") } ?: if (typeNow == "vídeo") "video/mp4" else "image/jpeg"
+                                // Copia a mídia para cache para garantir tamanho exato no upload,
+                                // inclusive para URIs de câmera, galeria e provedores de nuvem.
+                                val tempUploadFile = java.io.File.createTempFile("qinbly-upload-", if (typeNow == "vídeo") ".mp4" else ".jpg", context.cacheDir)
+                                val uploadUri = Uri.fromFile(tempUploadFile)
+                                val size = try {
+                                    context.contentResolver.openInputStream(selectedMediaUri)?.use { input ->
+                                        tempUploadFile.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
+                                    } ?: throw IllegalStateException("Não foi possível ler a foto ou vídeo selecionado.")
+                                    tempUploadFile.length()
                                 } catch (e: Exception) {
+                                    tempUploadFile.delete()
+                                    throw e
+                                }
+                                if (saveNow) {
+                                    val saved = qinblySaveMediaCopy(context, selectedMediaUri, typeNow == "vídeo")
                                     android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                        publishing = false
-                                        publishError = e.message?.takeIf { it.isNotBlank() } ?: "Não foi possível publicar. Verifique a conexão e tente novamente."
-                                        onNotice(publishError)
+                                        onNotice(if (saved) "Cópia salva no celular." else "Não foi possível salvar a cópia no celular.")
                                     }
                                 }
-                            }.start()
+                                try {
+                                    if (size <= 0L) throw IllegalStateException("O arquivo selecionado está vazio ou não pôde ser lido.")
+                                    val extension = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: if (mime.startsWith("video/")) "mp4" else "jpg"
+                                    val fileName = "qinbly-${System.currentTimeMillis()}.$extension"
+                                    val storyMode = storyNow
+                                    val fileId = QinblyApi.uploadPostMedia(context, token, uploadUri, fileName, mime, size, if (storyMode) "story_media" else "post_media")
+                                    if (storyMode) {
+                                        val contribTo = contribNow
+                                        if (contribTo.isNotBlank()) QinblyApi.addContribution(token, contribTo, fileId, if (mime.startsWith("video/")) "video" else "image", qinblyAttachMusic(captionNow, musicToSend))
+                                        else if (directNow) {
+                                            QinblyApi.createStoryCustom(token, fileId, mime.startsWith("video/"), qinblyAttachMusic((if (originNow.isNotBlank()) originNow + "\n" else "") + captionNow, musicToSend), hoursNow, audienceNow, cityNow)
+                                            if (feedNow) {
+                                                // "+ Feed": publica também como publicação (precisa de uma cópia no lugar das publicações).
+                                                val feedFileId = QinblyApi.uploadPostMedia(context, token, uploadUri, fileName, mime, size, "post_media")
+                                                QinblyApi.createMediaPost(token, captionNow, feedFileId, if (mime.startsWith("video/")) "video" else "image", "public", emptyList())
+                                            }
+                                        }
+                                        else QinblyApi.createStoryFromFile(token, fileId, mime.startsWith("video/"), qinblyAttachMusic((if (originNow.isNotBlank()) originNow + "\n" else "") + (if (collabNow) qinblyCollabCaption(captionNow) else captionNow), musicToSend))
+                                    } else if (typeNow == "foto" && galleryNow.size > 1 && !collageNow) {
+                                        val uploadedIds = mutableListOf(fileId)
+                                        for ((index, extraUri) in galleryNow.drop(1).withIndex()) {
+                                            val extraMime = context.contentResolver.getType(extraUri)?.takeIf { it.startsWith("image/") } ?: "image/jpeg"
+                                            val extraFile = java.io.File.createTempFile("qinbly-album-", ".jpg", context.cacheDir)
+                                            try {
+                                                val extraSize = context.contentResolver.openInputStream(extraUri)?.use { input ->
+                                                    extraFile.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
+                                                    extraFile.length()
+                                                } ?: throw IllegalStateException("Não foi possível ler uma das fotos.")
+                                                val extraExt = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(extraMime) ?: "jpg"
+                                                uploadedIds.add(QinblyApi.uploadPostMedia(context, token, Uri.fromFile(extraFile),
+                                                    "qinbly-album-${System.currentTimeMillis()}-${index}.${extraExt}", extraMime, extraSize))
+                                            } finally { extraFile.delete() }
+                                        }
+                                        QinblyApi.createPhotoAlbum(token, postCaption, uploadedIds, if (visNow == "Só eu") "private" else "public", taggedNow, scheduledIsoMedia)
+                                    } else {
+                                        QinblyApi.createMediaPost(token, postCaption, fileId, if (mime.startsWith("video/")) "video" else "image", if (visNow == "Só eu") "private" else "public", taggedNow, scheduledIsoMedia)
+                                    }
+                                } finally {
+                                    tempUploadFile?.delete()
+                                }
+                            }
+                            }
+                            publishing = false
+                            caption = ""
+                            storyMusic = null
+                            mediaScheduledMs = 0L
+                            selectedUri = null
+                            gallerySelection.clear()
+                            selectedType = ""
+                            publishSettings = false
+                            showComposer = false
+                            sourceUri = null
+                            coverBitmap = null
+                            QinblyComposeSeed.story = false
+                            QinblyComposeSeed.origin = ""
+                            QinblyComposeSeed.contribTo = ""
+                            QinblyComposeSeed.collabNew = false
+                            QinblyComposeSeed.fromGallery = false
+                            onCameraCancelled()
+                            QinblyNavRequest.kind = "home"
                         }
                     }
     }
