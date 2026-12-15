@@ -508,7 +508,10 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
     QinblyDialog(onDismissRequest = { closeSafe() }, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false), lift = false) {
         // A janela passa por baixo dos botões do celular: a tela sobe (mesma folga das outras telas) para a barra ficar rente aos botões; com o teclado aberto não sobe.
         val navLift = qinblyNavBarPadding(ignoreHandled = true)
-        val imeUp = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+        // Teclado medido dentro da janela do Dialog (a inserção do teclado nem sempre chega aqui): a barra de mensagem sobe junto.
+        val kbPx = qinblyKeyboardHeightPx()
+        val kbDp = with(androidx.compose.ui.platform.LocalDensity.current) { kbPx.toDp() }
+        val imeUp = kbPx > 0
         Box(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize().padding(bottom = if (imeUp) 0.dp else navLift)) {
         androidx.compose.runtime.CompositionLocalProvider(LocalQinblyNavHandled provides true) {
@@ -632,7 +635,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                 }
             }
 
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = qinblyInputBottomPadding(if (storyZone) (if (entry.mine) 12.dp else 6.dp) else 16.dp)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (imeUp) kbDp + QinblyKeyboardGap else qinblyInputBottomPadding(if (storyZone) (if (entry.mine) 12.dp else 6.dp) else 16.dp)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (qinblyDisplayCaption(current.caption).isNotBlank() && current.mediaType != "text") {
                     Text(qinblyDisplayCaption(current.caption), color = Color.White, fontSize = 16.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x88000000)).padding(horizontal = 12.dp, vertical = 8.dp))
                 }
