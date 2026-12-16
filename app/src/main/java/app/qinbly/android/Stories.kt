@@ -515,12 +515,15 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
     }
 
     // Print e gravação de tela liberados no story (sem FLAG_SECURE).
-    QinblyDialog(onDismissRequest = { closeSafe() }, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false), lift = false) {
+    // Camada na janela principal (não mais um Dialog): ali o teclado sobe o campo de mensagem igual ao chat, comentários e pesquisa.
+    QinblyOverlayLayer {
+        androidx.activity.compose.BackHandler { closeSafe() }
         // A janela passa por baixo dos botões do celular: a tela sobe (mesma folga das outras telas) para a barra ficar rente aos botões; com o teclado aberto não sobe.
         val navLift = qinblyNavBarPadding(ignoreHandled = true)
         QinblyDialogKeyboardResize()
         // Teclado medido dentro da janela do Dialog (a inserção do teclado nem sempre chega aqui): a barra de mensagem sobe junto.
-        val kbPx = qinblyKeyboardHeightPx()
+        // Agora o story está na janela principal: a altura do teclado vem direto da inserção do teclado (como o chat faz).
+        val kbPx = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
         val kbDp = with(androidx.compose.ui.platform.LocalDensity.current) { kbPx.toDp() }
         val imeUp = kbPx > 0
         Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -656,8 +659,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                     // Sem comentários no story: quem vê só envia mensagem (texto) no privado da pessoa.
                     if (!entry.mine) QinblyStoryMessageBar(entry.username, Color(0xFF1B1B1E), Color(0xCCFFFFFF), onNotice,
                         onSent = { focusManager.clearFocus() }, onFocus = { replying = it }, liked = liked, onLike = { toggleLike() },
-                        storyPhoto = if (current.mediaType == "image" || current.mediaType == "video") current.mediaUrl else "", storyIsVideo = current.mediaType == "video",
-                        onOpenCompose = { composeOpen = true })
+                        storyPhoto = if (current.mediaType == "image" || current.mediaType == "video") current.mediaUrl else "", storyIsVideo = current.mediaType == "video")
                 }
                 // Visualizações: só a dona do story vê. Avatares de quem viu por último; tocar ou arrastar pra cima abre a lista completa.
                 if (entry.mine && current.page == "story") {

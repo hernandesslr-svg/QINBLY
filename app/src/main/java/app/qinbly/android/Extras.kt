@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -467,4 +468,37 @@ internal fun qinblyToastNow(context: Context, message: String) {
     // Cancelamentos internos (a tela fechou no meio de uma tarefa) não são erro para o usuário.
     if (message.contains("left the composition", ignoreCase = true) || message.contains("was cancelled", ignoreCase = true) || message.contains("JobCancellation", ignoreCase = true)) return
     android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+}
+
+
+/**
+ * Tela cheia "por cima do app" SEM abrir outra janela: fica na janela principal, onde o teclado sobe o campo (igual chat, comentários e pesquisa).
+ * Quem chama usa QinblyOverlayLayer { ... }; o conteúdo é desenhado pelo QinblyOverlayHost, no topo do app.
+ */
+internal object QinblyOverlay {
+    class Layer(val content: @androidx.compose.runtime.Composable () -> Unit)
+    val layers = androidx.compose.runtime.mutableStateListOf<Layer>()
+}
+
+@androidx.compose.runtime.Composable
+internal fun QinblyOverlayLayer(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val latest by androidx.compose.runtime.rememberUpdatedState(content)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val layer = QinblyOverlay.Layer { latest() }
+        QinblyOverlay.layers.add(layer)
+        onDispose { QinblyOverlay.layers.remove(layer) }
+    }
+}
+
+@androidx.compose.runtime.Composable
+internal fun QinblyOverlayHost() {
+    val layers = QinblyOverlay.layers
+    if (layers.isNotEmpty()) {
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.fillMaxSize().zIndex(1000f)
+                .pointerInput(Unit) { androidx.compose.foundation.gestures.detectTapGestures { } }
+        ) {
+            layers.toList().forEach { layer -> androidx.compose.runtime.key(layer) { layer.content() } }
+        }
+    }
 }

@@ -522,7 +522,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Ícones da barra de cima/de baixo (hora, bateria, sinal) escuros quando o fundo do app é claro, claros quando é escuro.
             val barView = androidx.compose.ui.platform.LocalView.current
-            val lightBackground = QiblyTheme.background.luminance() > 0.5f && !QinblyVideoChrome.active
+            val lightBackground = QiblyTheme.background.luminance() > 0.5f && !QinblyVideoChrome.active && QinblyOverlay.layers.isEmpty()
             val chatBarLight = QinblyChatChrome.light
             SideEffect {
                 val controller = androidx.core.view.WindowCompat.getInsetsController(window, barView)
@@ -2491,6 +2491,7 @@ private fun QinblyApp() {
         }
         val videoChrome = QinblyVideoChrome.on && tab == 0 && !showSettings && !showEditProfile && !showEditProfilePhoto && !showNotifications && !showAuth && publicProfileUsername.isBlank()
         SideEffect { QinblyVideoChrome.active = videoChrome }
+        QinblyOverlayHost()
         Scaffold(containerColor = if (videoChrome) Color.Black else QiblyTheme.background, bottomBar = {
             if (tab != 2 && !keyboardOpen && !QinblyChatChrome.open) {
             Column {
