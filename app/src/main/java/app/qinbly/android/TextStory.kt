@@ -159,6 +159,7 @@ internal fun QinblyTextStoryComposer(onDismiss: () -> Unit, onPublished: () -> U
         }.start()
     }
     QinblyDialog(onDismissRequest = { tryExit() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnBackPress = false), lift = false) {
+        QinblyDialogKeyboardResize()
         val kbPx = qinblyKeyboardHeightPx()
         val kbDp = with(androidx.compose.ui.platform.LocalDensity.current) { kbPx.toDp() }
         val kbOpenNow = kbPx > 0
