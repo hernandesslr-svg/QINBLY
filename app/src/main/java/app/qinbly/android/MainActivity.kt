@@ -1825,6 +1825,43 @@ private fun savedQinblyAccounts(prefs: android.content.SharedPreferences): List<
  val a=JSONArray(prefs.getString("qinbly_accounts","[]") ?: "[]")
  (0 until a.length()).mapNotNull { i -> val o=a.optJSONObject(i) ?: return@mapNotNull null; val u=o.optString("username"); val t=o.optString("token"); if(u.isBlank()||t.isBlank()) null else SavedQinblyAccount(u,t,o.optString("displayName"),o.optString("bio"),o.optString("refreshToken")) }.distinctBy { it.username.lowercase() }
 } catch (_:Exception) { emptyList() }
+/** Menu de baixo ao tocar em "Sair": conta atual, Mudar de conta, Sair e Cancelar. */
+@Composable
+private fun QinblyLogoutSheet(username: String, displayName: String, onDismiss: () -> Unit, onSwitch: () -> Unit, onLogout: () -> Unit) {
+ val cleanUser = username.removePrefix("@")
+ QinblyDialog(
+  onDismissRequest = onDismiss,
+  properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+ ) {
+  var sheetNav = 0.dp
+  androidx.compose.runtime.CompositionLocalProvider(LocalQinblyNavHandled provides false) { sheetNav = qinblyNavBarPadding() }
+  Box(Modifier.fillMaxSize().background(Color(0x73000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { onDismiss() }, contentAlignment = Alignment.BottomCenter) {
+   Column(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(QiblyTheme.card)
+     .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { }
+     .padding(top = 10.dp, bottom = 6.dp + sheetNav),
+    horizontalAlignment = Alignment.CenterHorizontally
+   ) {
+    Box(Modifier.width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(QiblyTheme.border))
+    Spacer(Modifier.height(18.dp))
+    QiblyAccountAvatar(cleanUser, "", 60.dp, displayName = displayName) { }
+    Text(displayName.ifBlank { cleanUser }, color = QiblyTheme.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+    Text("@" + cleanUser, color = QiblyTheme.hint, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp, bottom = 14.dp))
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(0.5.dp).background(QiblyTheme.border))
+    Box(Modifier.fillMaxWidth().height(58.dp).clickable { onSwitch() }, contentAlignment = Alignment.Center) {
+     Text("Mudar de conta", color = QiblyTheme.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+    Box(Modifier.fillMaxWidth().height(58.dp).clickable { onLogout() }, contentAlignment = Alignment.Center) {
+     Text("Sair", color = Color(0xFFF26D6D), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+    Box(Modifier.fillMaxWidth().height(58.dp).clickable { onDismiss() }, contentAlignment = Alignment.Center) {
+     Text("Cancelar", color = QiblyTheme.hint, fontSize = 16.sp)
+    }
+    Text("Deseja mesmo sair?", color = QiblyTheme.hint, fontSize = 12.5.sp, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+   }
+  }
+ }
+}
 /** Tira a conta da lista "Trocar de conta" deste aparelho (usado quando a conta é excluída de vez). */
 private fun forgetQinblyAccount(prefs: android.content.SharedPreferences, username: String) {
  val u = username.removePrefix("@").trim()
@@ -1886,8 +1923,6 @@ private fun AccountSwitcherDialog(
        Column(Modifier.weight(1f)) {
         Text(account.displayName.ifBlank { account.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 1)
        }
-       if (active) Icon(Icons.Default.CheckCircle, "Conta atual", tint = blue)
-       else Icon(Icons.Default.RadioButtonUnchecked, "Trocar para esta conta", tint = QiblyTheme.hint)
       }
       Box(Modifier.fillMaxWidth().height(0.5.dp).background(QiblyTheme.border))
      }
@@ -11731,6 +11766,16 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, username: Str
         if (section == "font_names" || section == "font_app") section = "appearance" else if (section != "home") section = "home" else onBack()
     }
     var search by remember { mutableStateOf("") }
+    var showLogoutSheet by remember { mutableStateOf(false) }
+    if (showLogoutSheet) {
+        QinblyLogoutSheet(
+            username = username,
+            displayName = prefs.getString("display_name", "").orEmpty(),
+            onDismiss = { showLogoutSheet = false },
+            onSwitch = { showLogoutSheet = false; onSwitchAccounts() },
+            onLogout = { showLogoutSheet = false; onLogout() }
+        )
+    }
     var notifications by remember { mutableStateOf(prefs.getBoolean("setting_notifications", true)) }
     var autoplay by remember { mutableStateOf(prefs.getBoolean("setting_autoplay", true)) }
     var allowComments by remember { mutableStateOf(prefs.getBoolean("setting_comments", true)) }
@@ -11985,7 +12030,7 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, username: Str
                 if (loggedIn && (search.isBlank() || "Alternar entre suas contas".contains(search, true))) {
                 }
                 if (loggedIn && (search.isBlank() || "Sair".contains(search, true) || "Encerrar sessão".contains(search, true))) {
-                    item { SettingsLink("Sair", "Encerrar a sessão neste dispositivo", Icons.Outlined.Logout) { onLogout() } }
+                    item { SettingsLink("Sair", "Encerrar a sessão neste dispositivo", Icons.Outlined.Logout) { showLogoutSheet = true } }
                 }
                 if (!loggedIn && accountActionMatches) {
                     item {
