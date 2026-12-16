@@ -77,19 +77,21 @@ fun QinblyTesteApp() {
                     when {
                         o == Overlay.Notifications -> NotificationsScreen(onBack = { overlay = null })
                         o == Overlay.Settings -> SettingsScreen(onBack = { overlay = null })
-                        tab == Tab.Home -> HomeScreen(onSearch = { go(Tab.Search) }, onBell = { overlay = Overlay.Notifications })
+                        tab == Tab.Home -> HomeScreen()
                         tab == Tab.Search -> SearchScreen()
-                        tab == Tab.Messages -> MessagesScreen(onOpen = { n, i -> chatName = n; chatIdx = i; overlay = Overlay.Chat })
+                        tab == Tab.Messages -> MessagesScreen(
+                            onOpen = { n, i -> chatName = n; chatIdx = i; overlay = Overlay.Chat },
+                            onNotifications = { overlay = Overlay.Notifications }
+                        )
                         else -> ProfileScreen(
                             profile,
                             onEdit = { overlay = Overlay.EditProfile },
-                            onMenu = { overlay = Overlay.Settings },
-                            onBell = { overlay = Overlay.Notifications }
+                            onMenu = { overlay = Overlay.Settings }
                         )
                     }
                 }
                 BottomNav(
-                    active = if (o == Overlay.Notifications) Tab.Home else if (o == Overlay.Settings) Tab.Profile else tab,
+                    active = if (o == Overlay.Notifications) Tab.Messages else if (o == Overlay.Settings) Tab.Profile else tab,
                     onTab = { go(it) },
                     onPlus = { overlay = Overlay.Create }
                 )

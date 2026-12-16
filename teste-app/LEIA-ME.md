@@ -9,6 +9,6 @@ App de teste, separado do app de verdade.
   Não cria release, então não interfere na atualização automática do app de verdade.
 - Visual: esboço "app de vídeos e publicações" (tema escuro, roxo como destaque).
 - Barra de baixo: Início · Buscar · Criar · Mensagens · Perfil.
-- Telas: Início (feed em tela cheia com Seguindo/Novos/Mix, "Ver menos disso"), Comentários, Buscar,
-  Mensagens, Conversa, Perfil, Notificações (sino), Configurações (menu do Perfil, com "Sair"),
+- Telas: Início ("Pra você" = publicações em lista com stories; "Mix" = vídeos em tela cheia), Comentários, Buscar,
+  Mensagens (com Notificações e Novos seguidores), Conversa, Perfil (publicações em lista), Notificações, Configurações (menu do Perfil, com "Sair"),
   Criar (com "Quem pode ver") e Privacidade do post.

@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +45,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 
 // Todos os nomes, textos e números abaixo são EXEMPLOS (app de teste, sem servidor).
@@ -58,37 +65,138 @@ private val POSTS = listOf(
     Post("usuario4", "Último exemplo de publicação.", "950", "12", 3)
 )
 
+private val NAMES = listOf("maria", "joao", "ana", "pedro")
+
 @Composable
-fun HomeScreen(onSearch: () -> Unit, onBell: () -> Unit) {
-    var seg by remember { mutableStateOf(2) }
+private fun FeedTabs(seg: Int, dark: Boolean, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Chip("Pra você", seg == 0, dark) { onSelect(0) }
+        Chip("Mix", seg == 1, dark) { onSelect(1) }
+    }
+}
+
+// "Pra você" = publicações em lista (foto e vídeo). "Mix" = vídeos em tela cheia.
+@Composable
+fun HomeScreen() {
+    var seg by remember { mutableStateOf(0) }
     var commentsOpen by remember { mutableStateOf(false) }
-    val pager = rememberPagerState(pageCount = { POSTS.size })
     BackHandler(enabled = commentsOpen) { commentsOpen = false }
     Box(modifier = Modifier.fillMaxSize()) {
-        VerticalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-            PostPage(POSTS[page]) { commentsOpen = true }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().statusBarsPadding().height(52.dp).padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Seguindo", "Novos", "Mix").forEachIndexed { i, t -> Chip(t, seg == i, true) { seg = i } }
+        if (seg == 1) {
+            val pager = rememberPagerState(pageCount = { POSTS.size })
+            VerticalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+                PostPage(POSTS[page]) { commentsOpen = true }
             }
-            RoundIcon(Ico.Search, onSearch)
-            Spacer(Modifier.width(8.dp))
-            RoundIcon(Ico.Bell, onBell)
+            Box(modifier = Modifier.statusBarsPadding()) { FeedTabs(seg, true) { seg = it } }
+        } else {
+            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                FeedTabs(seg, false) { seg = it }
+                LazyColumn(modifier = Modifier.weight(1f)) {
+                    item { StoriesRow() }
+                    item { Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Q.LN)) }
+                    items(POSTS) { p -> PostCard(p, if (p.idx % 2 == 0) "2 h · São Paulo" else "5 h", p.idx % 2 == 1) { commentsOpen = true } }
+                }
+            }
         }
         if (commentsOpen) CommentsSheet { commentsOpen = false }
     }
 }
 
 @Composable
-private fun RoundIcon(icon: ImageVector, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0x59000000)).clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) { Ic(icon, 24.dp, Color.White) }
+private fun StoriesRow() {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier.size(62.dp).clip(CircleShape).border(1.5.dp, Color(0xFF666666), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) { Ic(Ico.Plus, 26.dp) }
+                T("Seu story", 11f, false, Q.TX, Modifier.padding(top = 3.dp))
+            }
+        }
+        items(listOf(1, 2, 3, 4)) { i ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(modifier = Modifier.size(62.dp).clip(CircleShape).border(2.dp, Q.ACC, CircleShape), contentAlignment = Alignment.Center) {
+                    Avatar(i, 54.dp)
+                }
+                T(NAMES[i - 1], 11f, false, Q.TX, Modifier.padding(top = 3.dp))
+            }
+        }
+    }
+}
+
+// Publicação em lista (usada no Início e no Perfil): foto com 1/3 e bolinhas, ou vídeo com play e duração.
+@Composable
+fun PostCard(p: Post, time: String, video: Boolean, onComments: () -> Unit) {
+    var liked by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(p.idx, 38.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                T(p.user, 14.5f, true)
+                T(time, 12f, false, Q.MU)
+            }
+            Ic(Ico.More, 26.dp, Q.SOFT)
+        }
+        Box(modifier = Modifier.fillMaxWidth().height(290.dp)) {
+            VideoBox(p.idx, Modifier.fillMaxSize())
+            if (video) {
+                Box(
+                    modifier = Modifier.align(Alignment.Center).size(56.dp).clip(CircleShape).background(Color(0x73000000)),
+                    contentAlignment = Alignment.Center
+                ) { Ic(Ico.Play, 28.dp, Color.White) }
+                Box(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x8C000000)).padding(horizontal = 10.dp, vertical = 3.dp)
+                ) { T("0:24", 12f, true, Color.White) }
+            } else {
+                Box(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x8C000000)).padding(horizontal = 10.dp, vertical = 3.dp)
+                ) { T("1/3", 12f, true, Color.White) }
+                Row(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color.White))
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xB3FFFFFF)))
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xB3FFFFFF)))
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(modifier = Modifier.clickable { liked = !liked }) { Ic(if (liked) Ico.HeartF else Ico.Heart, 27.dp, if (liked) Q.HEART else Q.TX) }
+            Box(modifier = Modifier.clickable { onComments() }) { Ic(Ico.Comment, 26.dp) }
+            Ic(Ico.Send, 26.dp)
+            Spacer(Modifier.weight(1f))
+            Box(modifier = Modifier.clickable { saved = !saved }) { Ic(if (saved) Ico.SaveF else Ico.Save, 26.dp) }
+        }
+        Column(modifier = Modifier.padding(horizontal = 14.dp)) {
+            T("${p.likes} curtidas", 14f, true)
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(p.user) }
+                    append(" " + p.caption)
+                },
+                color = Q.TX,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            T("Ver todos os ${p.comments} comentários", 13f, false, Q.MU, Modifier.padding(top = 3.dp).clickable { onComments() })
+        }
+    }
 }
 
 @Composable
@@ -296,7 +404,28 @@ private val CONVS = listOf(
 )
 
 @Composable
-fun MessagesScreen(onOpen: (String, Int) -> Unit) {
+private fun InboxRow(icon: ImageVector, c1: Color, c2: Color, title: String, sub: String, badge: String, onClick: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier.size(50.dp).clip(CircleShape).background(Brush.linearGradient(listOf(c1, c2))),
+            contentAlignment = Alignment.Center
+        ) { Ic(icon, 26.dp, Color.White) }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            T(title, 15f, true)
+            T(sub, 13f, false, Q.MU, Modifier, 1)
+        }
+        Box(
+            modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(Q.ACC).padding(horizontal = 8.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center
+        ) { T(badge, 12f, true, Color.White) }
+        Spacer(Modifier.width(6.dp))
+        Ic(Ico.Chev, 18.dp, Color(0xFF666666))
+    }
+}
+
+@Composable
+fun MessagesScreen(onOpen: (String, Int) -> Unit, onNotifications: () -> Unit) {
     var q by remember { mutableStateOf("") }
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         item {
@@ -325,6 +454,11 @@ fun MessagesScreen(onOpen: (String, Int) -> Unit) {
                 }
             }
             Spacer(Modifier.height(10.dp))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Q.LN))
+            Spacer(Modifier.height(6.dp))
+            InboxRow(Ico.Bell, Color(0xFF7A5AF8), Color(0xFFD946EF), "Notificações", "Curtidas, comentários e menções", "5") { onNotifications() }
+            InboxRow(Ico.User, Color(0xFF0EA5E9), Color(0xFF6366F1), "Novos seguidores", "Maria e mais 2 seguiram você", "3") { onNotifications() }
+            Spacer(Modifier.height(4.dp))
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Q.LN))
         }
         items(CONVS) { c ->
@@ -421,63 +555,65 @@ fun ChatScreen(name: String, idx: Int, onBack: () -> Unit) {
 
 // ───────────── 6. Perfil ─────────────
 @Composable
-fun ProfileScreen(p: ProfileData, onEdit: () -> Unit, onMenu: () -> Unit, onBell: () -> Unit) {
+fun ProfileScreen(p: ProfileData, onEdit: () -> Unit, onMenu: () -> Unit) {
     var tab by remember { mutableStateOf(0) }
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
-            Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { onBell() }, contentAlignment = Alignment.Center) { Ic(Ico.Bell, 26.dp) }
-            Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { onMenu() }, contentAlignment = Alignment.Center) { Ic(Ico.Menu, 26.dp) }
-        }
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(90.dp).clip(CircleShape).border(3.dp, Q.ACC, CircleShape), contentAlignment = Alignment.Center) { Avatar(0, 80.dp) }
-            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceAround) {
-                Stat("48", "Posts")
-                Stat("1,2 mil", "Seguidores")
-                Stat("310", "Seguindo")
+    var commentsOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = commentsOpen) { commentsOpen = false }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
+                Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { onMenu() }, contentAlignment = Alignment.Center) { Ic(Ico.Menu, 26.dp) }
             }
-        }
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            T(p.name, 17f, true)
-            T("@${p.user}", 13f, false, Q.MU)
-            Spacer(Modifier.height(6.dp))
-            T(p.bio, 14f)
-        }
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                modifier = Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(21.dp)).background(Color(0xFF2A2A2E)).clickable { onEdit() },
-                contentAlignment = Alignment.Center
-            ) { T("Editar perfil", 14f, true) }
-            Box(
-                modifier = Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(21.dp)).border(1.dp, Color(0xFF3A3A40), RoundedCornerShape(21.dp)),
-                contentAlignment = Alignment.Center
-            ) { T("Compartilhar", 14f, true) }
-        }
-        Spacer(Modifier.height(14.dp))
-        Row(modifier = Modifier.padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (i in 0 until 4) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(modifier = Modifier.size(58.dp).clip(CircleShape).background(Color(0xFF2A2A30)).border(2.dp, Color(0xFF333333), CircleShape))
-                    T("Destaque", 11f, false, Q.TX, Modifier.padding(top = 3.dp))
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(90.dp).clip(CircleShape).border(3.dp, Q.ACC, CircleShape), contentAlignment = Alignment.Center) { Avatar(0, 80.dp) }
+                Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceAround) {
+                    Stat("48", "Posts")
+                    Stat("1,2 mil", "Seguidores")
+                    Stat("310", "Seguindo")
                 }
             }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            val icons = listOf(Ico.Grid, Ico.Play, Ico.Repost, Ico.Save)
-            icons.forEachIndexed { i, ic ->
-                Column(modifier = Modifier.weight(1f).clickable { tab = i }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(modifier = Modifier.height(42.dp), contentAlignment = Alignment.Center) { Ic(ic, 24.dp, if (tab == i) Q.TX else Q.MU) }
-                    Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(if (tab == i) Q.TX else Color.Transparent))
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                T(p.name, 17f, true)
+                T("@${p.user}", 13f, false, Q.MU)
+                Spacer(Modifier.height(6.dp))
+                T(p.bio, 14f)
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    modifier = Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(21.dp)).background(Color(0xFF2A2A2E)).clickable { onEdit() },
+                    contentAlignment = Alignment.Center
+                ) { T("Editar perfil", 14f, true) }
+                Box(
+                    modifier = Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(21.dp)).border(1.dp, Color(0xFF3A3A40), RoundedCornerShape(21.dp)),
+                    contentAlignment = Alignment.Center
+                ) { T("Compartilhar", 14f, true) }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(modifier = Modifier.padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (i in 0 until 4) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(modifier = Modifier.size(58.dp).clip(CircleShape).background(Color(0xFF2A2A30)).border(2.dp, Color(0xFF333333), CircleShape))
+                        T("Destaque", 11f, false, Q.TX, Modifier.padding(top = 3.dp))
+                    }
                 }
             }
-        }
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Q.LN))
-        for (r in 0 until 2) {
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                for (c in 0 until 3) VideoBox(r * 3 + c + tab, Modifier.weight(1f).height(130.dp))
+            Spacer(Modifier.height(12.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                val icons = listOf(Ico.Grid, Ico.Play, Ico.Repost, Ico.Save)
+                icons.forEachIndexed { i, ic ->
+                    Column(modifier = Modifier.weight(1f).clickable { tab = i }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(modifier = Modifier.height(42.dp), contentAlignment = Alignment.Center) { Ic(ic, 24.dp, if (tab == i) Q.TX else Q.MU) }
+                        Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(if (tab == i) Q.TX else Color.Transparent))
+                    }
+                }
             }
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Q.LN))
+            // Publicações do perfil em lista, igual ao feed.
+            PostCard(Post(p.user, "Legenda da publicação do perfil.", "1.248", "86", 0), "2 h · São Paulo", false) { commentsOpen = true }
+            PostCard(Post(p.user, "Um vídeo no meio das fotos.", "3.402", "214", 3), "1 d", true) { commentsOpen = true }
+            Spacer(Modifier.height(16.dp))
         }
-        Spacer(Modifier.height(16.dp))
+        if (commentsOpen) CommentsSheet { commentsOpen = false }
     }
 }
 

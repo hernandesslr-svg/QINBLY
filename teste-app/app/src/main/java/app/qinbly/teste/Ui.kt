@@ -99,8 +99,8 @@ object Ico {
     val Bell: ImageVector by lazy { line("bell", "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0", 1.7f) }
     val Heart: ImageVector by lazy { line("heart", P_HEART, 1.6f) }
     val HeartF: ImageVector by lazy { solid("heart_f", P_HEART) }
-    val Comment: ImageVector by lazy { line("comment", "M5.5 4.5h13A1.5 1.5 0 0 1 20 6v9.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17H5.5A1.5 1.5 0 0 1 4 15.5V6a1.5 1.5 0 0 1 1.5-1.5z", 1.6f) }
-    val Send: ImageVector by lazy { line("send", "M21 3L10 14M21 3l-7 18-4-7-7-4z", 1.6f) }
+    val Comment: ImageVector by lazy { line("comment", "M12 3.5a8.5 8.5 0 1 0 4.4 15.8L21 20.5l-1.4-4.4A8.5 8.5 0 0 0 12 3.5z", 1.6f) }
+    val Send: ImageVector by lazy { line("send", "M19.6 3.9c1.1-.4 2.1.6 1.7 1.7l-4.2 12.3c-.5 1.3-2.2 1.4-2.8.2l-2.2-4.6-4.6-2.2c-1.2-.6-1.1-2.3.2-2.8zM13.6 12.6l1.6-1.6", 1.6f) }
     val Save: ImageVector by lazy { line("save", P_SAVE, 1.6f) }
     val SaveF: ImageVector by lazy { solid("save_f", P_SAVE) }
     val Music: ImageVector by lazy { line("music", "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z", 1.6f) }
@@ -116,6 +116,7 @@ object Ico {
     val Play: ImageVector by lazy { line("play", "M8 5v14l11-7z", 1.6f) }
     val Grid: ImageVector by lazy { line("grid", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", 1.6f) }
     val Repost: ImageVector by lazy { line("repost", "M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4", 1.6f) }
+    val More: ImageVector by lazy { line("more", "M12 6h.01M12 12h.01M12 18h.01", 2.4f) }
     val Hide: ImageVector by lazy { line("hide", "M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.2 2.2-2.3 3.3M6.6 6.6C4.5 8 3 10 2 12c1 2.5 5 7 10 7 1.6 0 3-.4 4.3-1.1", 1.6f) }
     val Globe: ImageVector by lazy { line("globe", "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.4 3.8 5.4 3.8 9S14.5 18.6 12 21M12 3C9.5 5.4 8.2 8.4 8.2 12S9.5 18.6 12 21", 1.6f) }
 }
