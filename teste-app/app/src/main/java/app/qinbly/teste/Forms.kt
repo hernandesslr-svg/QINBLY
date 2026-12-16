@@ -1,5 +1,6 @@
 package app.qinbly.teste
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,17 +12,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,194 +31,151 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
-@Composable
-private fun Field(
-    label: String,
-    value: String,
-    onChange: (String) -> Unit,
-    hint: String = "",
-    tall: Boolean = false,
-    right: String = ""
-) {
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 6.dp)) {
-            Text(
-                text = label,
-                modifier = Modifier.weight(1f),
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                color = Q.MU
-            )
-            Text(text = right, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Q.MU)
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = if (tall) 90.dp else 48.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Q.CD)
-                .border(1.dp, Q.LN, RoundedCornerShape(16.dp))
-                .padding(horizontal = 16.dp, vertical = if (tall) 12.dp else 0.dp),
-            contentAlignment = if (tall) Alignment.TopStart else Alignment.CenterStart
-        ) {
-            if (value.isEmpty() && hint.isNotEmpty()) {
-                Text(text = hint, fontSize = 16.sp, color = Q.MU)
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onChange,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, color = Q.INK),
-                cursorBrush = SolidColor(Q.INK)
-            )
-        }
-    }
-}
+data class ProfileData(val name: String, val user: String, val bio: String)
 
-@Composable
-private fun ToggleRow(title: String, desc: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 10.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Q.CD)
-            .border(1.dp, Q.LN, RoundedCornerShape(18.dp))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, fontWeight = FontWeight.Bold, fontSize = 15.5.sp, color = Q.INK)
-            Text(text = desc, fontSize = 13.sp, lineHeight = 18.sp, color = Q.MU)
-        }
-        Switch(
-            checked = on,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = Q.INK,
-                checkedBorderColor = Color.Transparent,
-                uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Q.OFF,
-                uncheckedBorderColor = Color.Transparent
-            )
-        )
-    }
-}
-
+// ───────────── Editar perfil ─────────────
 @Composable
 fun EditProfileScreen(start: ProfileData, onCancel: () -> Unit, onSave: (ProfileData) -> Unit) {
     var name by remember { mutableStateOf(start.name) }
     var user by remember { mutableStateOf(start.user) }
     var bio by remember { mutableStateOf(start.bio) }
-    var link by remember { mutableStateOf(start.link) }
-    var priv by remember { mutableStateOf(start.priv) }
-    var likes by remember { mutableStateOf(start.showLikes) }
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Cancelar",
-                modifier = Modifier.weight(1f).clickable { onCancel() },
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-                color = Q.INK
-            )
-            Text(
-                text = "Editar perfil",
-                modifier = Modifier.weight(2f),
-                fontFamily = Serif,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-                textAlign = TextAlign.Center,
-                color = Q.INK
-            )
-            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                Pill("Salvar", true, height = 38.dp, hPad = 20.dp) {
-                    onSave(ProfileData(name, user, bio, link, priv, likes))
-                }
-            }
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
+        Header("Editar perfil", onCancel)
+        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) { Avatar(0, 90.dp) }
+            T("Nome", 13f, true, Q.MU, Modifier.padding(start = 4.dp, bottom = 6.dp))
+            TextBox(name, { name = it }, "Nome", radius = 14.dp)
+            Spacer(Modifier.height(14.dp))
+            T("Usuário", 13f, true, Q.MU, Modifier.padding(start = 4.dp, bottom = 6.dp))
+            TextBox(user, { user = it }, "usuario", radius = 14.dp)
+            Spacer(Modifier.height(14.dp))
+            T("Descrição", 13f, true, Q.MU, Modifier.padding(start = 4.dp, bottom = 6.dp))
+            TextBox(bio, { bio = it }, "Escreva algo sobre você...", height = 90.dp, radius = 14.dp, singleLine = false)
         }
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Avatar(name.ifEmpty { "V" }.take(1), 100.dp, ring = true)
-                Spacer(Modifier.height(8.dp))
-                Text(text = "Alterar foto", fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = Q.AC)
-            }
-            Field("Nome", name, { name = it })
-            Field("Usuário", user, { user = it.replace(" ", "") })
-            Field("Bio", bio, { if (it.length <= 150) bio = it }, tall = true, right = bio.length.toString() + " / 150")
-            Field("Link", link, { link = it }, hint = "Adicionar link")
-            Spacer(Modifier.height(6.dp))
-            ToggleRow("Perfil privado", "Só quem você aprovar vê seus posts.", priv) { priv = it }
-            ToggleRow("Mostrar curtidas", "Suas curtidas aparecem no seu perfil.", likes) { likes = it }
-            Spacer(Modifier.height(24.dp))
+        Column(modifier = Modifier.navigationBarsPadding().padding(16.dp)) {
+            Btn("Salvar") { onSave(ProfileData(name.trim(), user.trim(), bio.trim())) }
         }
     }
 }
 
+// ───────────── 9. Criar ─────────────
+private val WHO = listOf(
+    Triple("Todos", "Qualquer pessoa no QINBLY", 0),
+    Triple("Seguidores", "Só quem te segue", 1),
+    Triple("Amigos próximos", "Só a lista que você escolher", 2),
+    Triple("Só eu", "Fica salvo, ninguém vê", 3)
+)
+
+private fun whoIcon(i: Int): ImageVector = when (i) {
+    0 -> Ico.Globe
+    1 -> Ico.User
+    2 -> Ico.Heart
+    else -> Ico.Hide
+}
+
 @Composable
-fun NewPostScreen(onCancel: () -> Unit) {
-    var text by remember { mutableStateOf("") }
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Cancelar",
-                modifier = Modifier.weight(1f).clickable { onCancel() },
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-                color = Q.INK
-            )
-            // Teste: não publica nada, só fecha.
-            Pill("Publicar", true, height = 40.dp, hPad = 22.dp) { onCancel() }
-        }
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 180.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Q.CD)
-                    .border(1.dp, Q.LN, RoundedCornerShape(20.dp))
-                    .padding(16.dp)
-            ) {
-                Box(modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp)) {
-                    if (text.isEmpty()) {
-                        Text(text = "O que você quer compartilhar? (opcional)", fontSize = 16.sp, color = Q.MU)
+fun CreateScreen(onCancel: () -> Unit) {
+    var caption by remember { mutableStateOf("") }
+    var who by remember { mutableStateOf(0) }
+    var sheet by remember { mutableStateOf(false) }
+    val on = remember { mutableStateListOf(false, false, false, false) }
+    BackHandler(enabled = sheet) { sheet = false }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().imePadding()) {
+            Header("Nova publicação", onCancel)
+            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                Box(modifier = Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(14.dp))) {
+                    VideoBox(3, Modifier.fillMaxSize())
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(10.dp)
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x73000000))
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        for (i in 0 until 7) VideoBox(i, Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(3.dp)))
                     }
-                    BasicTextField(
-                        value = text,
-                        onValueChange = { if (it.length <= 280) text = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, color = Q.INK),
-                        cursorBrush = SolidColor(Q.INK)
-                    )
                 }
-                Text(
-                    text = text.length.toString() + "/280",
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End,
-                    fontSize = 13.sp,
-                    color = Q.MU
-                )
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    val tools = listOf(Ico.Scissors to "Cortar", Ico.Music to "Música", Ico.Text to "Texto", Ico.Smile to "Figurinha")
+                    tools.forEachIndexed { i, t ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { on[i] = !on[i] }) {
+                            Box(
+                                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(if (on[i]) Q.ACC else Q.FIELD),
+                                contentAlignment = Alignment.Center
+                            ) { Ic(t.first, 26.dp) }
+                            T(t.second, 12f, true, Q.TX, Modifier.padding(top = 5.dp))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                TextBox(caption, { caption = it }, "Escreva uma legenda...", height = 70.dp, radius = 12.dp, singleLine = false)
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { sheet = true }.padding(vertical = 14.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    T("Quem pode ver", 14f, true, Q.TX, Modifier.weight(1f))
+                    T(WHO[who].first, 14f, false, Q.SOFT)
+                    Ic(Ico.Chev, 18.dp, Q.SOFT)
+                }
             }
+            Column(modifier = Modifier.navigationBarsPadding().padding(16.dp)) {
+                Btn("Publicar") { onCancel() }
+            }
+        }
+        if (sheet) PrivacySheet(who, { who = it }) { sheet = false }
+    }
+}
+
+// ───────────── 10. Privacidade do post (folha de baixo) ─────────────
+@Composable
+fun PrivacySheet(selected: Int, onSelect: (Int) -> Unit, onClose: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize().background(Color(0x99000000)).tap { onClose() }) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                .background(Q.CARD)
+                .tap { }
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 12.dp)
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF555555)))
+            }
+            T("Quem pode ver este post", 17f, true, Q.TX, Modifier.padding(bottom = 8.dp))
+            WHO.forEach { w ->
+                val sel = selected == w.third
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF2A2A2E)))
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { onSelect(w.third) }.padding(vertical = 13.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Ic(whoIcon(w.third), 24.dp, Q.SOFT)
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        T(w.first, 15f, true)
+                        T(w.second, 12.5f, false, Q.MU)
+                    }
+                    Box(
+                        modifier = Modifier.size(22.dp).clip(CircleShape).border(2.dp, if (sel) Q.TX else Color(0xFF555555), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) { if (sel) Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(Q.TX)) }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Btn("Pronto") { onClose() }
+            Spacer(Modifier.height(10.dp))
         }
     }
 }

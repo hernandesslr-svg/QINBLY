@@ -1,5 +1,6 @@
 package app.qinbly.teste
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,35 +9,31 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Send
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,546 +42,543 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 // Todos os nomes, textos e números abaixo são EXEMPLOS (app de teste, sem servidor).
 
-// ───────────── Início ─────────────
-@Composable
-fun HomeScreen(onBell: () -> Unit) {
-    var seg by remember { mutableStateOf(1) }
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "qinbly",
-                modifier = Modifier.weight(1f),
-                fontFamily = Serif,
-                fontStyle = FontStyle.Italic,
-                fontWeight = FontWeight.Bold,
-                fontSize = 28.sp,
-                color = Q.INK
-            )
-            // Sino = Atividade (abre a tela Atividade, com seta de voltar)
-            Box(
-                modifier = Modifier.size(44.dp).clip(CircleShape).clickable { onBell() },
-                contentAlignment = Alignment.Center
-            ) {
-                Ic(Icons.Outlined.Notifications, 26.dp)
-                CountBadge("3", Modifier.align(Alignment.TopEnd).offset(x = (-2).dp, y = 4.dp))
-            }
-        }
-        Seg(listOf("Seguindo", "Para você", "Vídeos"), seg) { seg = it }
-        if (seg == 2) {
-            VideoExample()
-        } else {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                item { PhotoCard("ana", "@ana · 2 h", "Legenda da publicação, escrita do jeito que a pessoa quiser.") }
-                item { TextCard("bruno", "@bruno · 3 h", "Frase de exemplo para um post só de texto.") }
-                item { PhotoCard("carla", "@carla · 5 h", "Outro exemplo de legenda.") }
-            }
-        }
-    }
-}
+// ───────────── 1. Início (feed em tela cheia) ─────────────
+data class Post(val user: String, val caption: String, val likes: String, val comments: String, val idx: Int)
 
-@Composable
-private fun PhotoCard(name: String, sub: String, caption: String) {
-    var liked by remember { mutableStateOf(false) }
-    var following by remember { mutableStateOf(false) }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-            .height(500.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(Q.PH, Q.PH2)))
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xF0FAF6EF))
-                    .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Avatar(name, 34.dp)
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    Text(text = name, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = Q.INK)
-                    Text(text = sub, fontSize = 12.sp, color = Q.MU)
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .height(34.dp)
-                    .clip(RoundedCornerShape(17.dp))
-                    .background(Color(0xF0FAF6EF))
-                    .clickable { following = !following }
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = if (following) "Seguindo" else "Seguir",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.5.sp,
-                    color = Q.INK
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB8140E08))))
-                .padding(start = 16.dp, end = 16.dp, top = 70.dp, bottom = 76.dp)
-        ) {
-            Text(text = caption, color = Color.White, fontSize = 15.5.sp, lineHeight = 22.sp)
-        }
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(10.dp)
-                .fillMaxWidth()
-                .height(54.dp)
-                .clip(RoundedCornerShape(27.dp))
-                .background(Color(0xF5FAF6EF))
-                .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            Row(
-                modifier = Modifier.clickable { liked = !liked },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (liked) Ic(Icons.Filled.Favorite, 22.dp, Q.AC) else Ic(Icons.Outlined.FavoriteBorder, 22.dp)
-                Spacer(Modifier.width(6.dp))
-                Text(text = if (liked) "1,2 mil" else "1,2 mil", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Q.INK)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Ic(Icons.Outlined.ChatBubbleOutline, 22.dp)
-                Spacer(Modifier.width(6.dp))
-                Text(text = "84", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Q.INK)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Ic(Icons.Outlined.Repeat, 22.dp)
-                Spacer(Modifier.width(6.dp))
-                Text(text = "31", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Q.INK)
-            }
-            Ic(Icons.Outlined.Send, 22.dp)
-            Spacer(Modifier.weight(1f))
-            Ic(Icons.Outlined.BookmarkBorder, 22.dp)
-        }
-    }
-}
-
-@Composable
-private fun TextCard(name: String, sub: String, text: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(Q.SAND)
-            .padding(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(name, 34.dp)
-            Spacer(Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = name, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = Q.INK)
-                Text(text = sub, fontSize = 12.sp, color = Q.MU)
-            }
-            Pill("Seguir", true, height = 34.dp, hPad = 16.dp, fontSize = 13.5f)
-        }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = text,
-            fontFamily = Serif,
-            fontWeight = FontWeight.Bold,
-            fontSize = 25.sp,
-            lineHeight = 31.sp,
-            color = Q.INK
-        )
-    }
-}
-
-@Composable
-private fun VideoExample() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 12.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF6A5A48), Color(0xFF1D1710)))),
-        contentAlignment = Alignment.BottomStart
-    ) {
-        Text(
-            text = "@bruno\nLegenda do vídeo com um assunto. (exemplo)",
-            color = Color.White,
-            fontSize = 15.sp,
-            modifier = Modifier.padding(16.dp)
-        )
-    }
-}
-
-// ───────────── Explorar ─────────────
-@Composable
-fun ExploreScreen() {
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, top = 6.dp)
-                    .height(46.dp)
-                    .clip(RoundedCornerShape(23.dp))
-                    .background(Q.CD)
-                    .border(1.dp, Q.LN, RoundedCornerShape(23.dp))
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Ic(Icons.Outlined.Search, 21.dp, Q.MU)
-                Spacer(Modifier.width(10.dp))
-                Text(text = "Buscar pessoas e assuntos", color = Q.MU, fontSize = 15.sp)
-            }
-        }
-        item { SectionTitle("Em alta agora", 18.sp) }
-        val trends = listOf(
-            Triple("1", "Assunto de exemplo", "12,4 mil posts"),
-            Triple("2", "Outro assunto", "8,1 mil posts"),
-            Triple("3", "Mais um assunto", "5,6 mil posts"),
-            Triple("4", "Quarto assunto", "3,2 mil posts")
-        )
-        items(trends) { t ->
-            Row(
-                modifier = Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = t.first,
-                    modifier = Modifier.width(30.dp),
-                    fontFamily = Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    color = Color(0xFFBDB1A0)
-                )
-                Column {
-                    Text(text = t.second, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Q.INK)
-                    Text(text = t.third, fontSize = 13.sp, color = Q.MU)
-                }
-            }
-        }
-        item { SectionTitle("Pessoas para seguir", 22.sp) }
-        item {
-            LazyRow(
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(listOf("carla" to "Seguida por ana", "davi" to "Seguido por bruno", "eva" to "Seguida por ana")) { p ->
-                    var following by remember { mutableStateOf(false) }
-                    Column(
-                        modifier = Modifier
-                            .width(150.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(Q.CD)
-                            .border(1.dp, Q.LN, RoundedCornerShape(24.dp))
-                            .padding(14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Avatar(p.first, 64.dp)
-                        Spacer(Modifier.height(8.dp))
-                        Text(text = p.first, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Q.INK)
-                        Text(text = "@" + p.first, fontSize = 13.sp, color = Q.MU)
-                        Text(text = p.second, fontSize = 12.sp, color = Q.MU, textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(10.dp))
-                        Pill(
-                            text = if (following) "Seguindo" else "Seguir",
-                            filled = !following,
-                            modifier = Modifier.fillMaxWidth(),
-                            height = 36.dp,
-                            fontSize = 14f
-                        ) { following = !following }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(t: String, size: androidx.compose.ui.unit.TextUnit) {
-    Text(
-        text = t,
-        modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 8.dp),
-        fontFamily = Serif,
-        fontWeight = FontWeight.Bold,
-        fontSize = size,
-        color = Q.INK
-    )
-}
-
-// ───────────── Mensagens (aba da barra) ─────────────
-@Composable
-fun MessagesScreen() {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Header("Mensagens", null) { Ic(Icons.Outlined.Edit, 24.dp) }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, bottom = 8.dp)
-                .height(42.dp)
-                .clip(RoundedCornerShape(21.dp))
-                .background(Q.CD)
-                .border(1.dp, Q.LN, RoundedCornerShape(21.dp))
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Ic(Icons.Outlined.Search, 19.dp, Q.MU)
-            Spacer(Modifier.width(10.dp))
-            Text(text = "Buscar", color = Q.MU, fontSize = 15.sp)
-        }
-        val rows = listOf(
-            listOf("ana", "Vamos nessa então!", "agora", "2"),
-            listOf("bruno", "Você: te mando o link já já", "12 min", ""),
-            listOf("carla", "Foto", "1 h", "1"),
-            listOf("davi", "Você: fechado", "ontem", ""),
-            listOf("eva", "Ahaha verdade", "ontem", ""),
-            listOf("fabio", "Mandou um áudio", "seg", ""),
-            listOf("gabi", "Boa noite!", "dom", "")
-        )
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(rows) { r ->
-                val unread = r[3].isNotEmpty()
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Avatar(r[0], 52.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = r[0],
-                            fontSize = 16.sp,
-                            fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
-                            color = Q.INK
-                        )
-                        Text(
-                            text = r[1],
-                            fontSize = 14.sp,
-                            maxLines = 1,
-                            fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (unread) Q.INK else Q.MU
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(text = r[2], fontSize = 12.sp, color = Q.MU)
-                        if (unread) {
-                            Spacer(Modifier.height(6.dp))
-                            CountBadge(r[3])
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ───────────── Atividade (aberta pelo sino do Início) ─────────────
-@Composable
-fun ActivityScreen(onBack: () -> Unit) {
-    var tab by remember { mutableStateOf(0) }
-    Column(modifier = Modifier.fillMaxSize()) {
-        Header("Atividade", onBack)
-        UnderTabs(listOf("Tudo", "Menções", "Seguidores"), tab) { tab = it }
-        val rows = listOf(
-            Triple("ana", "ana começou a seguir você.  2 h", true),
-            Triple("bruno", "bruno curtiu seu post.  3 h", true),
-            Triple("carla", "carla e mais 12 pessoas repassaram seu post.  5 h", true),
-            Triple("davi", "davi respondeu: “Resposta de exemplo”  2 d", false),
-            Triple("eva", "eva mencionou você em um post.  3 d", false),
-            Triple("fabio", "fabio começou a seguir você.  4 d", false)
-        )
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(rows) { r ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(70.dp).padding(start = 8.dp, end = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (r.third) Q.AC else Color.Transparent)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Avatar(r.first, 46.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(text = r.second, fontSize = 14.5.sp, lineHeight = 20.sp, color = Q.INK)
-                }
-            }
-        }
-    }
-}
-
-// ───────────── Meu perfil ─────────────
-class ProfileData(
-    val name: String,
-    val user: String,
-    val bio: String,
-    val link: String,
-    val priv: Boolean,
-    val showLikes: Boolean
+private val POSTS = listOf(
+    Post("usuario1", "Legenda do vídeo e texto da publicação, tudo junto no mesmo post.", "12 mil", "340", 0),
+    Post("usuario2", "Outro exemplo de publicação, com vídeo e legenda.", "8,4 mil", "120", 1),
+    Post("usuario3", "Mais um exemplo para você rolar o feed.", "3 mil", "58", 2),
+    Post("usuario4", "Último exemplo de publicação.", "950", "12", 3)
 )
 
 @Composable
-fun ProfileScreen(p: ProfileData, onEdit: () -> Unit) {
-    var tab by remember { mutableStateOf(0) }
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "@" + p.user,
-                modifier = Modifier.weight(1f),
-                fontWeight = FontWeight.Bold,
-                fontSize = 19.sp,
-                color = Q.INK
-            )
-            Ic(Icons.Outlined.Menu, 26.dp)
+fun HomeScreen(onSearch: () -> Unit, onBell: () -> Unit) {
+    var seg by remember { mutableStateOf(2) }
+    var commentsOpen by remember { mutableStateOf(false) }
+    val pager = rememberPagerState(pageCount = { POSTS.size })
+    BackHandler(enabled = commentsOpen) { commentsOpen = false }
+    Box(modifier = Modifier.fillMaxSize()) {
+        VerticalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+            PostPage(POSTS[page]) { commentsOpen = true }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 10.dp),
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().height(52.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Avatar(p.name.ifEmpty { "V" }.take(1), 88.dp, ring = true)
-            Spacer(Modifier.width(16.dp))
-            Column {
-                Text(
-                    text = p.name,
-                    fontFamily = Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 28.sp,
-                    color = Q.INK
-                )
-                Text(text = "@" + p.user, fontSize = 14.5.sp, color = Q.MU)
+            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Seguindo", "Novos", "Mix").forEachIndexed { i, t -> Chip(t, seg == i, true) { seg = i } }
             }
+            RoundIcon(Ico.Search, onSearch)
+            Spacer(Modifier.width(8.dp))
+            RoundIcon(Ico.Bell, onBell)
         }
-        Text(
-            text = p.bio,
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 6.dp),
-            fontSize = 15.sp,
-            lineHeight = 21.sp,
-            color = Q.INK
+        if (commentsOpen) CommentsSheet { commentsOpen = false }
+    }
+}
+
+@Composable
+private fun RoundIcon(icon: ImageVector, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0x59000000)).clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) { Ic(icon, 24.dp, Color.White) }
+}
+
+@Composable
+private fun Action(icon: ImageVector, label: String, tint: Color = Color.White, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.padding(bottom = 16.dp).clickable { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Ic(icon, 32.dp, tint)
+        T(label, 11.5f, true, Color.White)
+    }
+}
+
+@Composable
+private fun PostPage(p: Post, onComments: () -> Unit) {
+    var liked by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
+    var follow by remember { mutableStateOf(false) }
+    var less by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxSize()) {
+        VideoBox(p.idx, Modifier.fillMaxSize())
+        Box(
+            modifier = Modifier.fillMaxWidth().height(140.dp).align(Alignment.TopCenter)
+                .background(Brush.verticalGradient(listOf(Color(0xAA000000), Color.Transparent)))
         )
-        if (p.link.isNotEmpty()) {
-            Text(
-                text = p.link,
-                modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp),
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = Q.AC
-            )
-        }
-        Row(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
-            Stat("24", "posts", Modifier.weight(1f))
-            Stat("1,2 mil", "seguidores", Modifier.weight(1f))
-            Stat("318", "seguindo", Modifier.weight(1f))
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Pill("Editar perfil", true, Modifier.weight(1f), 42.dp, 0.dp, 15f) { onEdit() }
-            Pill("Compartilhar perfil", false, Modifier.weight(1f), 42.dp, 0.dp, 15f)
-        }
-        // Só o dono vê este cartão
+        Box(
+            modifier = Modifier.fillMaxWidth().height(300.dp).align(Alignment.BottomCenter)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000))))
+        )
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 18.dp, end = 18.dp, bottom = 12.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(Q.CD)
-                .border(1.dp, Q.LN, RoundedCornerShape(20.dp))
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "Esta semana",
-                    modifier = Modifier.weight(1f),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.5.sp,
-                    color = Q.MU
-                )
-                Text(text = "Ver tudo", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Q.INK)
+            Action(if (liked) Ico.HeartF else Ico.Heart, p.likes, if (liked) Q.HEART else Color.White) { liked = !liked }
+            Action(Ico.Comment, p.comments) { onComments() }
+            Action(Ico.Send, "Enviar") { }
+            Action(if (saved) Ico.SaveF else Ico.Save, "Salvar") { saved = !saved }
+        }
+        Column(modifier = Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 84.dp, bottom = 22.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(p.idx, 38.dp)
+                Spacer(Modifier.width(10.dp))
+                T(p.user, 15f, true, Color.White)
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .border(1.dp, if (follow) Color(0x66FFFFFF) else Color(0xCCFFFFFF), RoundedCornerShape(14.dp))
+                        .clickable { follow = !follow }
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                ) { T(if (follow) "Seguindo" else "Seguir", 12.5f, true, Color.White) }
             }
             Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth()) {
-                WeekItem("+24", "seguidores", Q.AC, Modifier.weight(1f))
-                WeekItem("3,4 mil", "visitas ao perfil", Q.INK, Modifier.weight(1f))
-                WeekItem("186", "curtidas", Q.INK, Modifier.weight(1f))
-            }
-        }
-        UnderTabs(listOf("Posts", "Respostas", "Mídia", "Salvos"), tab) { tab = it }
-        if (tab == 3) {
-            Row(
-                modifier = Modifier.padding(start = 18.dp, top = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Ic(Icons.Outlined.Lock, 15.dp, Q.MU)
+            T(p.caption, 14f, false, Color.White, Modifier, 3)
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Ic(Ico.Music, 15.dp, Color.White)
                 Spacer(Modifier.width(6.dp))
-                Text(text = "Só você vê os posts salvos.", fontSize = 13.sp, color = Q.MU)
+                T("Som original · ${p.user}", 12.5f, false, Color.White)
             }
-        } else {
-            Text(
-                text = "Fixado",
-                modifier = Modifier.padding(start = 18.dp, top = 10.dp, bottom = 6.dp),
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.5.sp,
-                color = Q.MU
-            )
+            Spacer(Modifier.height(10.dp))
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 16.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Q.SAND)
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0x2EFFFFFF))
+                    .clickable { less = true }
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+            ) { T(if (less) "Vamos mostrar menos disso" else "Ver menos disso", 12.5f, true, Color.White) }
+        }
+    }
+}
+
+// ───────────── 3. Comentários (folha de baixo) ─────────────
+private data class Cm(val name: String, val text: String, val time: String, val idx: Int, val sub: Boolean = false, val pin: Boolean = false)
+
+@Composable
+fun CommentsSheet(onClose: () -> Unit) {
+    val list = remember {
+        mutableStateListOf(
+            Cm("Maria", "Comentário de exemplo, bem normal.", "2 h", 1, false, true),
+            Cm("usuario1", "Resposta ao comentário.", "1 h", 2, true),
+            Cm("João", "Outro comentário.", "45 min", 3),
+            Cm("Ana", "Mais um comentário aqui.", "30 min", 4)
+        )
+    }
+    var text by remember { mutableStateOf("") }
+    Box(modifier = Modifier.fillMaxSize().background(Color(0x99000000)).tap { onClose() }) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.72f)
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(Q.BG)
+                .tap { }
+                .imePadding()
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF555555)))
+            }
+            T("${340 + list.size - 4} comentários", 15f, true, Q.TX, Modifier.fillMaxWidth().padding(vertical = 14.dp), 1)
+            LazyColumn(modifier = Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                items(list) { c -> CommentRow(c) }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Texto do seu post fixado.",
-                    fontFamily = Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    color = Q.INK
-                )
+                Avatar(0, 36.dp)
+                Spacer(Modifier.width(8.dp))
+                Box(modifier = Modifier.weight(1f)) { TextBox(text, { text = it }, "Adicione um comentário...", height = 46.dp) }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier.size(38.dp).clip(CircleShape).clickable {
+                        if (text.isNotBlank()) {
+                            list.add(Cm("você", text.trim(), "agora", 0))
+                            text = ""
+                        }
+                    },
+                    contentAlignment = Alignment.Center
+                ) { Ic(if (text.isBlank()) Ico.Smile else Ico.Send, 24.dp, if (text.isBlank()) Q.SOFT else Q.ACC) }
             }
         }
     }
 }
 
 @Composable
-private fun Stat(n: String, label: String, modifier: Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = n, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Q.INK)
-        Text(text = label, fontSize = 12.5.sp, color = Q.MU)
+private fun CommentRow(c: Cm) {
+    var liked by remember { mutableStateOf(false) }
+    Row(modifier = Modifier.fillMaxWidth().padding(start = if (c.sub) 46.dp else 0.dp, bottom = 16.dp)) {
+        Avatar(c.idx, if (c.sub) 28.dp else 36.dp)
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row {
+                T(c.name, 13f, true)
+                T("  ${c.time}${if (c.pin) " · Fixado" else ""}", 13f, false, Q.MU)
+            }
+            T(c.text, 14f)
+            T("Responder", 12.5f, false, Q.MU, Modifier.padding(top = 4.dp))
+        }
+        Column(modifier = Modifier.clickable { liked = !liked }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Ic(if (liked) Ico.HeartF else Ico.Heart, 18.dp, if (liked) Q.HEART else Q.MU)
+            T(if (liked) "13" else "12", 11f, false, Q.MU)
+        }
+    }
+}
+
+// ───────────── 2. Buscar ─────────────
+@Composable
+fun SearchScreen() {
+    var q by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf(0) }
+    val follow = remember { mutableStateListOf(false, false) }
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
+        Spacer(Modifier.height(10.dp))
+        TextBox(q, { q = it }, "Buscar vídeo ou @usuário", lead = Ico.Search, height = 44.dp)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Publicações", "Pessoas", "Hashtags", "Sons").forEachIndexed { i, t -> Chip(t, kind == i) { kind = i } }
+        }
+        Spacer(Modifier.height(16.dp))
+        T("Em alta agora", 17f, true)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (i in 0 until 3) VideoBox(i, Modifier.weight(1f).height(150.dp).clip(RoundedCornerShape(6.dp)))
+        }
+        Spacer(Modifier.height(18.dp))
+        Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Q.CARD).padding(14.dp)) {
+            T("DESAFIO DA SEMANA", 11f, true, Q.MU)
+            T("#nomedodesafio", 16f, true)
+        }
+        Spacer(Modifier.height(16.dp))
+        T("Sugestões de pessoas", 17f, true)
+        Spacer(Modifier.height(10.dp))
+        for (i in 0 until 2) {
+            Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(i + 1, 44.dp)
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    T("usuario${i + 2}", 15f, true)
+                    T("@usuario${i + 2}", 12.5f, false, Q.MU)
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (follow[i]) Q.FIELD else Q.TX)
+                        .clickable { follow[i] = !follow[i] }
+                        .padding(horizontal = 18.dp, vertical = 7.dp)
+                ) { T(if (follow[i]) "Seguindo" else "Seguir", 13f, true, if (follow[i]) Q.TX else Q.BG) }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+// ───────────── 4. Mensagens ─────────────
+private data class Conv(val name: String, val last: String, val time: String, val idx: Int, val unread: Boolean)
+
+private val CONVS = listOf(
+    Conv("Maria", "Oi, tudo bem?", "agora", 1, true),
+    Conv("João", "Viu o vídeo?", "1 h", 2, true),
+    Conv("Ana", "Figurinha", "ontem", 3, false),
+    Conv("Pedro", "Áudio", "2 d", 4, false),
+    Conv("Lucas", "Beleza!", "3 d", 0, false)
+)
+
+@Composable
+fun MessagesScreen(onOpen: (String, Int) -> Unit) {
+    var q by remember { mutableStateOf("") }
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+        item {
+            Spacer(Modifier.height(8.dp))
+            T("Mensagens", 28f, true)
+            Spacer(Modifier.height(12.dp))
+            TextBox(q, { q = it }, "Buscar", lead = Ico.Search, height = 42.dp)
+            Spacer(Modifier.height(14.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                item {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            modifier = Modifier.size(62.dp).clip(CircleShape).border(1.5.dp, Color(0xFF666666), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) { Ic(Ico.Plus, 26.dp) }
+                        T("Criar", 11f, false, Q.TX, Modifier.padding(top = 3.dp))
+                    }
+                }
+                items(listOf(1, 2, 3)) { i ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(modifier = Modifier.size(62.dp).clip(CircleShape).border(2.dp, Q.ACC, CircleShape), contentAlignment = Alignment.Center) {
+                            Avatar(i, 54.dp)
+                        }
+                        T("user$i", 11f, false, Q.TX, Modifier.padding(top = 3.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Q.LN))
+        }
+        items(CONVS) { c ->
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { onOpen(c.name, c.idx) }.padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Avatar(c.idx, 54.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    T(c.name, 15f, c.unread)
+                    T("${c.last} · ${c.time}", 13f, false, if (c.unread) Q.TX else Q.MU, Modifier, 1)
+                }
+                if (c.unread) Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(Q.ACC))
+            }
+        }
+    }
+}
+
+// ───────────── 5. Conversa ─────────────
+private data class Msg(val text: String, val mine: Boolean, val video: Boolean = false)
+
+@Composable
+fun ChatScreen(name: String, idx: Int, onBack: () -> Unit) {
+    val msgs = remember {
+        mutableStateListOf(
+            Msg("Oi, tudo bem?", false),
+            Msg("Tudo! E você?", true),
+            Msg("", false, true),
+            Msg("Olha esse vídeo", true),
+            Msg("Muito bom 😂", false)
+        )
+    }
+    var text by remember { mutableStateOf("") }
+    val state = rememberLazyListState()
+    LaunchedEffect(msgs.size) { state.animateScrollToItem(msgs.size + 1) }
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { onBack() }, contentAlignment = Alignment.Center) { Ic(Ico.Back, 26.dp) }
+            Avatar(idx, 38.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                T(name, 15f, true)
+                T("@${name.lowercase()}", 12f, false, Q.MU)
+            }
+            Ic(Ico.Info, 26.dp)
+        }
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Q.LN))
+        LazyColumn(state = state, modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            item { Spacer(Modifier.height(12.dp)) }
+            items(msgs) { m ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start
+                ) {
+                    if (m.video) {
+                        VideoBox(2, Modifier.size(width = 150.dp, height = 200.dp).clip(RoundedCornerShape(14.dp)))
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .widthIn(max = 280.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(if (m.mine) Q.MINE else Q.FIELD)
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) { T(m.text, 15f) }
+                    }
+                }
+            }
+            item { T("Visto", 11f, false, Q.MU, Modifier.fillMaxWidth().padding(bottom = 8.dp), 1) }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Q.FIELD), contentAlignment = Alignment.Center) { Ic(Ico.Plus, 24.dp) }
+            Spacer(Modifier.width(8.dp))
+            Box(modifier = Modifier.weight(1f)) { TextBox(text, { text = it }, "Mensagem…", height = 44.dp) }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier.size(40.dp).clip(CircleShape).background(Q.FIELD).clickable {
+                    if (text.isNotBlank()) {
+                        msgs.add(Msg(text.trim(), true))
+                        text = ""
+                    }
+                },
+                contentAlignment = Alignment.Center
+            ) { Ic(if (text.isBlank()) Ico.Mic else Ico.Send, 22.dp) }
+        }
+    }
+}
+
+// ───────────── 6. Perfil ─────────────
+@Composable
+fun ProfileScreen(p: ProfileData, onEdit: () -> Unit, onMenu: () -> Unit, onBell: () -> Unit) {
+    var tab by remember { mutableStateOf(0) }
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
+            Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { onBell() }, contentAlignment = Alignment.Center) { Ic(Ico.Bell, 26.dp) }
+            Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { onMenu() }, contentAlignment = Alignment.Center) { Ic(Ico.Menu, 26.dp) }
+        }
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.size(90.dp).clip(CircleShape).border(3.dp, Q.ACC, CircleShape), contentAlignment = Alignment.Center) { Avatar(0, 80.dp) }
+            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceAround) {
+                Stat("48", "Posts")
+                Stat("1,2 mil", "Seguidores")
+                Stat("310", "Seguindo")
+            }
+        }
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            T(p.name, 17f, true)
+            T("@${p.user}", 13f, false, Q.MU)
+            Spacer(Modifier.height(6.dp))
+            T(p.bio, 14f)
+        }
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(
+                modifier = Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(21.dp)).background(Color(0xFF2A2A2E)).clickable { onEdit() },
+                contentAlignment = Alignment.Center
+            ) { T("Editar perfil", 14f, true) }
+            Box(
+                modifier = Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(21.dp)).border(1.dp, Color(0xFF3A3A40), RoundedCornerShape(21.dp)),
+                contentAlignment = Alignment.Center
+            ) { T("Compartilhar", 14f, true) }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(modifier = Modifier.padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (i in 0 until 4) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(modifier = Modifier.size(58.dp).clip(CircleShape).background(Color(0xFF2A2A30)).border(2.dp, Color(0xFF333333), CircleShape))
+                    T("Destaque", 11f, false, Q.TX, Modifier.padding(top = 3.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            val icons = listOf(Ico.Grid, Ico.Play, Ico.Repost, Ico.Save)
+            icons.forEachIndexed { i, ic ->
+                Column(modifier = Modifier.weight(1f).clickable { tab = i }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(modifier = Modifier.height(42.dp), contentAlignment = Alignment.Center) { Ic(ic, 24.dp, if (tab == i) Q.TX else Q.MU) }
+                    Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(if (tab == i) Q.TX else Color.Transparent))
+                }
+            }
+        }
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Q.LN))
+        for (r in 0 until 2) {
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (c in 0 until 3) VideoBox(r * 3 + c + tab, Modifier.weight(1f).height(130.dp))
+            }
+        }
+        Spacer(Modifier.height(16.dp))
     }
 }
 
 @Composable
-private fun WeekItem(n: String, label: String, c: Color, modifier: Modifier) {
-    Column(modifier = modifier) {
-        Text(text = n, fontWeight = FontWeight.Bold, fontSize = 19.sp, color = c)
-        Text(text = label, fontSize = 12.5.sp, color = Q.MU)
+private fun Stat(n: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        T(n, 17f, true)
+        T(label, 12f, false, Q.MU)
+    }
+}
+
+// ───────────── 7. Notificações ─────────────
+@Composable
+fun NotificationsScreen(onBack: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Header("Notificações", onBack)
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            T("NOVAS", 12f, true, Q.MU, Modifier.padding(vertical = 4.dp))
+            NotifRow("Maria", "curtiu seu vídeo", "2 min", 1)
+            NotifRow("João", "comentou: muito bom!", "10 min", 2)
+            T("ANTERIORES", 12f, true, Q.MU, Modifier.padding(top = 14.dp, bottom = 4.dp))
+            NotifRow("Ana", "começou a seguir você", "ontem", 3)
+            NotifRow("Pedro", "mencionou você", "2 d", 4)
+            NotifRow("Lucas", "curtiu seu comentário", "3 d", 0)
+        }
+    }
+}
+
+@Composable
+private fun NotifRow(name: String, what: String, time: String, idx: Int) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(idx, 46.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            T("$name $what", 14f, false)
+            T(time, 12.5f, false, Q.MU)
+        }
+        VideoBox(idx, Modifier.size(46.dp).clip(RoundedCornerShape(6.dp)))
+    }
+}
+
+// ───────────── 8. Configurações ─────────────
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+    var q by remember { mutableStateOf("") }
+    var logout by remember { mutableStateOf(false) }
+    BackHandler(enabled = logout) { logout = false }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Header("Configurações", onBack)
+            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                TextBox(q, { q = it }, "Buscar configurações...", lead = Ico.Search, height = 42.dp)
+                Spacer(Modifier.height(6.dp))
+                SettingRow(Ico.User, "Conta", "E-mail, senha, trocar de conta")
+                SettingRow(Ico.Hide, "Privacidade", "Conta privada, bloqueados, silenciados")
+                SettingRow(Ico.Msg, "Mensagens", "Quem pode te enviar mensagem")
+                SettingRow(Ico.Bell, "Notificações", "")
+                SettingRow(Ico.Play, "Desempenho", "Cache e dados")
+                SettingRow(Ico.Image, "Aparência", "Tema escuro ou claro")
+                SettingRow(Ico.Info, "Ajuda", "Reportar problema, termos, privacidade")
+                T("Sair", 15f, true, Q.RED, Modifier.fillMaxWidth().clickable { logout = true }.padding(vertical = 16.dp))
+            }
+        }
+        if (logout) {
+            Box(modifier = Modifier.fillMaxSize().background(Color(0x99000000)).tap { logout = false }) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                        .background(Q.CARD)
+                        .tap { }
+                        .navigationBarsPadding()
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Avatar(0, 60.dp)
+                    Spacer(Modifier.height(8.dp))
+                    T("Seu nome", 16f, true)
+                    T("@voce", 13f, false, Q.MU)
+                    Spacer(Modifier.height(12.dp))
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Q.LN))
+                    T("Mudar de conta", 16f, true, Q.TX, Modifier.fillMaxWidth().clickable { logout = false }.padding(vertical = 16.dp), 1)
+                    T("Sair", 16f, true, Q.RED, Modifier.fillMaxWidth().clickable { logout = false }.padding(vertical = 16.dp), 1)
+                    T("Cancelar", 16f, false, Q.TX, Modifier.fillMaxWidth().clickable { logout = false }.padding(vertical = 16.dp), 1)
+                    T("Deseja mesmo sair?", 12f, false, Q.MU)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingRow(icon: ImageVector, title: String, sub: String) {
+    Row(modifier = Modifier.fillMaxWidth().clickable { }.padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+        Ic(icon, 24.dp, Q.SOFT)
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            T(title, 15f, true)
+            if (sub.isNotEmpty()) T(sub, 12.5f, false, Q.MU)
+        }
+        Ic(Ico.Chev, 20.dp, Color(0xFF666666))
     }
 }

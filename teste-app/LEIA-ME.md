@@ -7,5 +7,8 @@ App de teste, separado do app de verdade.
 - `applicationId` próprio (`app.qinbly.teste`): instala ao lado do QINBLY normal.
 - O APK sai pelo workflow "QINBLY Teste APK" (aba Actions → execução → Artifacts → `QINBLY-Teste-apk`).
   Não cria release, então não interfere na atualização automática do app de verdade.
-- Visual: esboço "rede social com seguidores" (papel quente, preto quente, um destaque coral).
-- Barra de baixo: Início · Explorar · + · Mensagens · Perfil. O sino no topo do Início abre a Atividade.
+- Visual: esboço "app de vídeos e publicações" (tema escuro, roxo como destaque).
+- Barra de baixo: Início · Buscar · Criar · Mensagens · Perfil.
+- Telas: Início (feed em tela cheia com Seguindo/Novos/Mix, "Ver menos disso"), Comentários, Buscar,
+  Mensagens, Conversa, Perfil, Notificações (sino), Configurações (menu do Perfil, com "Sair"),
+  Criar (com "Quem pode ver") e Privacidade do post.
