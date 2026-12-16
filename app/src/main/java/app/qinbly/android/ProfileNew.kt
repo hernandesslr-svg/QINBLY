@@ -175,13 +175,13 @@ internal fun QinblyProfileTop(
 
 /** Publicações, Seguindo, Seguidores e Curtidas: quatro colunas centradas, na base da foto (esboço aprovado). */
 @Composable
-internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int, onFollowing: () -> Unit, onFollowers: () -> Unit, onLikes: (() -> Unit)? = null, posts: Int = -1, onPosts: (() -> Unit)? = null) {
+internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int, onFollowing: () -> Unit, onFollowers: () -> Unit, onLikes: (() -> Unit)? = null, posts: Int = -1, onPosts: (() -> Unit)? = null, showLikes: Boolean = true) {
     // Números soltos, sem cartão nem divisórias.
     val items = buildList<Triple<String, Int, (() -> Unit)?>> {
         if (posts >= 0) add(Triple("Publicações", posts, onPosts))
         add(Triple("Seguidores", followers, onFollowers))
         add(Triple("Seguindo", following, onFollowing))
-        add(Triple("Curtidas", likes, onLikes))
+        if (showLikes) add(Triple("Curtidas", likes, onLikes))
     }
     // Números juntinhos (16 dp entre eles), ao lado da foto, logo abaixo do @.
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -853,3 +853,50 @@ internal fun qinblyAvatarDp(): androidx.compose.ui.unit.Dp =
 @Composable
 internal fun qinblyFavDp(): androidx.compose.ui.unit.Dp =
     (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.14f).dp.coerceIn(64.dp, 84.dp)
+
+
+/** Milissegundos de uma data ISO do servidor (null se não der para ler). */
+internal fun qinblyIsoMillis(iso: String): Long? = try {
+    java.time.Instant.parse(iso).toEpochMilli()
+} catch (_: Exception) {
+    try { java.time.OffsetDateTime.parse(iso.replace(" ", "T")).toInstant().toEpochMilli() } catch (_: Exception) { null }
+}
+
+/** Cartão fininho "Resumo dos últimos N dias" (esboço aprovado): seguidores ganhos, visualizações e curtidas; a setinha escolhe 5, 7, 10 ou 30 dias. */
+@Composable
+internal fun QinblyProfileSummaryCard(days: Int, onDays: (Int) -> Unit, followersGain: Int, views: Int, likes: Int, onLikes: (() -> Unit)?) {
+    val menu = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp).clip(shape)
+            .background(QiblyTheme.card).border(1.dp, QiblyTheme.border, shape)
+            .padding(horizontal = 12.dp, vertical = 7.dp)
+    ) {
+        Box {
+            Row(Modifier.clickable { menu.value = true }, verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Text("RESUMO DOS ÚLTIMOS $days DIAS", color = RemoteAppearance.screenSecondaryTextColor, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Escolher os dias", tint = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.size(16.dp))
+            }
+            DropdownMenu(expanded = menu.value, onDismissRequest = { menu.value = false }) {
+                listOf(5, 7, 10, 30).forEach { d ->
+                    DropdownMenuItem(
+                        text = { androidx.compose.material3.Text("$d dias", color = if (d == days) QinblyBrand.ChatBlue else QiblyTheme.text, fontWeight = if (d == days) FontWeight.Bold else FontWeight.Normal) },
+                        onClick = { menu.value = false; onDays(d) }
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+            @Composable
+            fun item(n: String, label: String, color: Color, click: (() -> Unit)? = null) {
+                Row(Modifier.then(if (click != null) Modifier.clickable(onClick = click) else Modifier), verticalAlignment = Alignment.Bottom) {
+                    androidx.compose.material3.Text(n, color = color, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    androidx.compose.material3.Text(" " + label, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 11.sp, modifier = Modifier.padding(bottom = 1.dp))
+                }
+            }
+            item((if (followersGain > 0) "+" else "") + qinblyStatText(followersGain), "seguidores", QinblyBrand.ChatBlue)
+            item(qinblyStatText(views), "visualizações", RemoteAppearance.screenTextColor)
+            item(qinblyStatText(likes), "curtidas", RemoteAppearance.screenTextColor, onLikes)
+        }
+    }
+}

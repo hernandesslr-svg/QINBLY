@@ -10714,7 +10714,7 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
             arrow = username.isNotBlank(),
             onAbout = null,
             handle = if (username.isBlank()) "" else "@" + username.removePrefix("@"),
-            below = { QinblyProfileStatsInline(posts = postsCount, likes = profilePosts.sumOf { it.likes }, following = followingCount, followers = followersCount, onFollowing = { onStat("Seguindo") }, onFollowers = { onStat("Seguidores") }, onLikes = if (username.isBlank()) null else ({ showTopPosts = true })) }
+            below = { QinblyProfileStatsInline(posts = postsCount, likes = profilePosts.sumOf { it.likes }, following = followingCount, followers = followersCount, showLikes = false, onFollowing = { onStat("Seguindo") }, onFollowers = { onStat("Seguidores") }, onLikes = if (username.isBlank()) null else ({ showTopPosts = true })) }
         )
         if (showTopPosts) QinblyTopPostsSheet(username.removePrefix("@"), onOpenPost = { id -> QinblyDeepLink.postId = id }) { showTopPosts = false }
         if (username.isBlank()) {
@@ -10772,6 +10772,47 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
             }.start()
         })
         QinblyProfileLinks(ownParts.links)
+        if (username.isNotBlank()) {
+            // Resumo dos últimos N dias (esboço aprovado). Seguidores ganhos: conta a partir do registro diário feito neste aparelho.
+            // Visualizações e curtidas: das publicações feitas nesse período.
+            val sumPrefs = remember { snapContext.getSharedPreferences("qinbly_profile_snapshot", android.content.Context.MODE_PRIVATE) }
+            var summaryDays by remember { mutableIntStateOf(sumPrefs.getInt("summary_days", 10)) }
+            val viewsById = remember(username) { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+            LaunchedEffect(followersCount, loadingPosts) {
+                if (!loadingPosts) {
+                    val key = "fsnap_" + java.time.LocalDate.now().toString()
+                    if (!sumPrefs.contains(key)) sumPrefs.edit().putInt(key, followersCount).apply()
+                }
+            }
+            LaunchedEffect(profilePosts) {
+                val token = profilePrefs.getString("token", null)
+                if (!token.isNullOrBlank()) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        for (pp in profilePosts.take(40)) {
+                            if (viewsById.containsKey(pp.id)) continue
+                            try { viewsById[pp.id] = QinblyApi.getPostStats(token, pp.id).views } catch (_: Exception) { }
+                        }
+                    }
+                }
+            }
+            val cutoff = System.currentTimeMillis() - summaryDays * 86_400_000L
+            val recentPosts = profilePosts.filter { (qinblyIsoMillis(it.createdAt) ?: 0L) >= cutoff }
+            val gain = run {
+                val today = java.time.LocalDate.now()
+                var d = today.minusDays(summaryDays.toLong())
+                var base = -1
+                while (!d.isAfter(today)) { val v = sumPrefs.getInt("fsnap_" + d.toString(), -1); if (v >= 0) { base = v; break }; d = d.plusDays(1) }
+                if (base < 0) 0 else maxOf(0, followersCount - base)
+            }
+            QinblyProfileSummaryCard(
+                days = summaryDays,
+                onDays = { summaryDays = it; sumPrefs.edit().putInt("summary_days", it).apply() },
+                followersGain = gain,
+                views = recentPosts.sumOf { viewsById[it.id] ?: 0 },
+                likes = recentPosts.sumOf { it.likes },
+                onLikes = { showTopPosts = true }
+            )
+        }
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QinblyGrayButton("Editar perfil", Modifier.weight(1f)) { if (username.isBlank()) onAuth() else onEdit() }
             QinblyGrayButton("Compartilhar perfil", Modifier.weight(1f)) {
