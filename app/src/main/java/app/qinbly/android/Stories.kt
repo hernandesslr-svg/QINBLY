@@ -100,6 +100,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -366,6 +368,8 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
     var muted by remember { mutableStateOf(false) }
     var showComments by remember { mutableStateOf(false) }
     var replying by remember { mutableStateOf(false) }
+    // Digitar a resposta acontece numa janela própria (comum), que o Android sabe levantar acima do teclado; a janela do story não sabe neste celular.
+    var composeOpen by remember { mutableStateOf(false) }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val imeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     var viewers by remember { mutableStateOf<List<QinblyApi.StoryViewer>?>(null) }
@@ -458,7 +462,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
     val floatHearts = remember { mutableStateListOf<QinblyFloatHeart>() }
     var heartSeq by remember { mutableIntStateOf(0) }
     // O story pausa enquanto o menu, a lista de visualizações ou qualquer janela está aberta.
-    val holding = pressing || zoom > 1.01f || showViewers || showComments || replying || contribTarget.isNotBlank() || menuOpen || confirmDelete || highlightAsk || confirmBlock || reportOpen
+    val holding = pressing || zoom > 1.01f || showViewers || showComments || replying || composeOpen || contribTarget.isNotBlank() || menuOpen || confirmDelete || highlightAsk || confirmBlock || reportOpen
     LaunchedEffect(current.id, holding) {
         if (holding) return@LaunchedEffect
         // Vídeo: a própria reprodução dirige a barra (veja StoryVideo). Foto/texto: 25 s.
@@ -652,7 +656,8 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                     // Sem comentários no story: quem vê só envia mensagem (texto) no privado da pessoa.
                     if (!entry.mine) QinblyStoryMessageBar(entry.username, Color(0xFF1B1B1E), Color(0xCCFFFFFF), onNotice,
                         onSent = { focusManager.clearFocus() }, onFocus = { replying = it }, liked = liked, onLike = { toggleLike() },
-                        storyPhoto = if (current.mediaType == "image" || current.mediaType == "video") current.mediaUrl else "", storyIsVideo = current.mediaType == "video")
+                        storyPhoto = if (current.mediaType == "image" || current.mediaType == "video") current.mediaUrl else "", storyIsVideo = current.mediaType == "video",
+                        onOpenCompose = { composeOpen = true })
                 }
                 // Visualizações: só a dona do story vê. Avatares de quem viu por último; tocar ou arrastar pra cima abre a lista completa.
                 if (entry.mine && current.page == "story") {
@@ -705,6 +710,19 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
         }
     }
 
+    if (composeOpen) QinblyDialog(onDismissRequest = { composeOpen = false }, properties = DialogProperties(usePlatformDefaultWidth = false), lift = false) {
+        QinblyDialogKeyboardResize()
+        val noRipple = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val noRipple2 = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        Box(Modifier.fillMaxSize().clickable(interactionSource = noRipple, indication = null) { composeOpen = false }, contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxWidth().background(Color(0xE6000000)).clickable(interactionSource = noRipple2, indication = null) { }.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {
+                QinblyStoryMessageBar(entry.username, Color(0xFF1B1B1E), Color(0xCCFFFFFF), onNotice,
+                    onSent = { composeOpen = false; focusManager.clearFocus() }, onFocus = { }, liked = liked, onLike = { toggleLike() },
+                    storyPhoto = if (current.mediaType == "image" || current.mediaType == "video") current.mediaUrl else "", storyIsVideo = current.mediaType == "video",
+                    autoFocus = true)
+            }
+        }
+    }
     if (showViewers) QinblyStorySummary(current.id, current.createdAt, accent, { showViewers = false }, onNotice, onOpenProfile = { u -> showViewers = false; onOpenProfile(u, index) })
 
     if (audienceAsk) QinblyDialog(onDismissRequest = { audienceAsk = false }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false), lift = false) {
@@ -868,13 +886,18 @@ internal fun QinblyStorySendPlane(tint: Color, iconSize: androidx.compose.ui.uni
 
 /** Mensagem de texto para o privado de quem postou o story (sem foto, áudio ou figurinha). */
 @Composable
-internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: Color, onNotice: (String) -> Unit, onSent: () -> Unit = {}, onFocus: (Boolean) -> Unit = {}, liked: Boolean = false, onLike: () -> Unit = {}, storyPhoto: String = "", storyIsVideo: Boolean = false) {
+internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: Color, onNotice: (String) -> Unit, onSent: () -> Unit = {}, onFocus: (Boolean) -> Unit = {}, liked: Boolean = false, onLike: () -> Unit = {}, storyPhoto: String = "", storyIsVideo: Boolean = false, onOpenCompose: (() -> Unit)? = null, autoFocus: Boolean = false) {
     val onNotice: (String) -> Unit = qinblyToast(onNotice)
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
     val token = remember { prefs.getString("token", null) }
     var draft by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    val fieldFocus = remember { FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    LaunchedEffect(autoFocus) {
+        if (autoFocus) { kotlinx.coroutines.delay(200); try { fieldFocus.requestFocus() } catch (_: Exception) { }; keyboard?.show() }
+    }
     // Responder por áudio: o microfone fica dentro do campo quando ele está vazio; ao gravar, a barra vira a mesma do chat.
     var recording by remember { mutableStateOf(false) }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -926,8 +949,10 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
                 draft, { draft = it.take(1000) },
                 textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White), maxLines = 3,
-                modifier = Modifier.fillMaxWidth().padding(end = if (draft.isEmpty()) 40.dp else 0.dp).onFocusChanged { onFocus(it.isFocused) }
+                enabled = onOpenCompose == null,
+                modifier = Modifier.fillMaxWidth().padding(end = if (draft.isEmpty()) 40.dp else 0.dp).focusRequester(fieldFocus).onFocusChanged { onFocus(it.isFocused) }
             )
+            if (onOpenCompose != null) Box(Modifier.matchParentSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onOpenCompose() })
             if (draft.isEmpty()) Box(
                 Modifier.align(Alignment.CenterEnd).offset(x = 6.dp).size(40.dp).clip(CircleShape).clickable {
                     if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) recording = true
