@@ -133,9 +133,7 @@ private fun qinblyStatText(n: Int): String = when {
 }
 
 /** Poppins Medium (licença OFL em licenses/Poppins-OFL.txt): nome e números do topo do perfil. */
-private val QinblyPoppins = androidx.compose.ui.text.font.FontFamily(
-    androidx.compose.ui.text.font.Font(R.font.poppins_medium, FontWeight.Medium)
-)
+private val QinblyPoppins: androidx.compose.ui.text.font.FontFamily = androidx.compose.ui.text.font.FontFamily.Default
 
 // ───────── Topo do perfil: foto à esquerda; ao lado nome, @ · país e os números ─────────
 
