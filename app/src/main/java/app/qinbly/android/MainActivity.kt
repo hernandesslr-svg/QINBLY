@@ -347,8 +347,8 @@ internal object QinblyBrand {
     val ChatOwnBubble = Color(0xFFBFDDFF)
     /** Azul de notificação: bolinha de mensagem não lida e contador de notificações. */
     val Notify = Color(0xFFD9461F)
-    /** Cor dos botões de ação (Salvar, Avançar): roxo do esboço aprovado. */
-    val Action: Color get() = if (QiblyTheme.dark) Color(0xFF4B433B) else Color(0xFF1E1A16)
+    /** Cor dos botões de ação (Salvar, Avançar, Publicar): o azul do app, igual nos temas claro e escuro. */
+    val Action: Color get() = Color(0xFF4F7CF0)
     /** Botões tonais (Seguir, Participar...): cinza translúcido, texto na cor do tema. */
     val ButtonBg: Color get() = if (QiblyTheme.dark) Color(0x24FFFFFF) else Color(0xFFF2F2F4)
     val ButtonText: Color get() = if (QiblyTheme.dark) Color.White else Color(0xFF1E1A16)
@@ -7183,7 +7183,7 @@ private fun QinblyEditCaptionDialog(
                     Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text)
                 }
                 Text("Editar publicação", color = QiblyTheme.text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                QinblyAccentText(if (busy) "Salvando…" else "Salvar", fontWeight = FontWeight.Medium, fontSize = 16.sp,
+                Text(if (busy) "Salvando…" else "Salvar", color = QinblyBrand.ChatBlue, fontWeight = FontWeight.Medium, fontSize = 16.sp,
                     modifier = Modifier.clickable(enabled = !busy) { save() }.padding(horizontal = 14.dp, vertical = 8.dp))
             }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

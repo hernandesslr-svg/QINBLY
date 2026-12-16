@@ -175,7 +175,7 @@ internal fun QinblyBubblePickerScreen(
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text("Só os seus balões mudam. Quem conversa com você vê essa cor em tudo que você enviar.", color = label, fontSize = 12.sp, lineHeight = 17.sp)
                 Box(
-                    Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(QinblyBrand.ChatAccent).clickable { onSave(selected) },
+                    Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(QinblyBrand.ChatBlue).clickable { onSave(selected) },
                     contentAlignment = Alignment.Center,
                 ) { Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
             }

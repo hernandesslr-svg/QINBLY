@@ -367,7 +367,7 @@ private fun QinblyFavoriteEditDialog(title: String, photos: List<QinblyApi.Highl
                 Box(Modifier.size(40.dp).clickable { onClose() }, contentAlignment = Alignment.Center) { QinblyCloseIcon(QiblyTheme.text, 22.dp) }
                 Text("Editar favorito", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 17.sp,
                     modifier = Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Salvar", color = if (ready) QinblyBrand.Accent else RemoteAppearance.screenSecondaryTextColor, fontWeight = FontWeight.Medium, fontSize = 16.sp,
+                Text("Salvar", color = if (ready) QinblyBrand.ChatBlue else RemoteAppearance.screenSecondaryTextColor, fontWeight = FontWeight.Medium, fontSize = 16.sp,
                     modifier = Modifier.clickable(enabled = ready) { onSave(name.trim(), cover) }.padding(8.dp))
             }
             Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {

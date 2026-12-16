@@ -186,7 +186,7 @@ internal fun QinblyBackgroundPickerScreen(current: String, onSave: (String) -> U
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text("Quem mudar por último vale. A outra pessoa vê um aviso: \"mudou o plano de fundo\".", color = label, fontSize = 12.sp, lineHeight = 17.sp)
                 Box(
-                    Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(QinblyBrand.ChatAccent).clickable { onSave(selected) },
+                    Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(QinblyBrand.ChatBlue).clickable { onSave(selected) },
                     contentAlignment = Alignment.Center,
                 ) { Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
             }

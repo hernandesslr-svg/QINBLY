@@ -86,7 +86,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.math.roundToInt
 
-private val PvBlue = QinblyBrand.Accent
+private val PvBlue = QinblyBrand.ChatBlue
 private const val PvPxPerSec = 22
 private const val PvMaxPhotos = 20
 private val PvTransitions = listOf("Nenhuma", "Zoom", "Deslizar", "Surgir")
