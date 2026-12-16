@@ -11736,9 +11736,8 @@ private fun EditProfilePhotoPage(onBack: () -> Unit, onSaved: () -> Unit, onNoti
     }
 }
 
-/** Títulos das telas (Notificações, Editar perfil...): serifada por padrão, como no esboço. Se a pessoa escolheu outra fonte nas configurações, vale a escolhida. */
-private fun qinblyHeadingFont(style: String): androidx.compose.ui.text.font.FontFamily =
-    if (style == "Padrão") androidx.compose.ui.text.font.FontFamily.Serif else nameFontFamily(style)
+/** Títulos das telas e avisos: a mesma fonte do resto do app (a padrão, ou a que a pessoa escolheu nas configurações). */
+private fun qinblyHeadingFont(style: String): androidx.compose.ui.text.font.FontFamily = nameFontFamily(style)
 
 private fun nameFontFamily(style: String): androidx.compose.ui.text.font.FontFamily {
     // Fontes do próprio Android, bem diferentes entre si (sem baixar nada).
