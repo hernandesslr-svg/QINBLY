@@ -455,11 +455,11 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
     val holding = pressing || zoom > 1.01f || showViewers || showComments || replying || contribTarget.isNotBlank() || menuOpen || confirmDelete || highlightAsk || confirmBlock || reportOpen
     LaunchedEffect(current.id, holding) {
         if (holding) return@LaunchedEffect
-        // Vídeo: a própria reprodução dirige a barra (veja StoryVideo). Foto/texto: 10 s.
+        // Vídeo: a própria reprodução dirige a barra (veja StoryVideo). Foto/texto: 25 s.
         if (current.mediaType == "video") return@LaunchedEffect
         // Relógio feito à mão (tempo real + quadro a quadro) e NÃO animateTo: com "animações desligadas" no celular (escala 0), animateTo termina na hora,
         // a barra enche de uma vez e o story pula sozinho até o último, ficando parado.
-        val total = 10000f
+        val total = 25000f
         val startValue = progress.value
         val startTime = android.os.SystemClock.elapsedRealtime()
         while (progress.value < 1f) {
@@ -573,7 +573,8 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                                 // Segurou o dedo (pausou): ao soltar NÃO pula, só continua. (Mede o tempo que o dedo ficou apertado, não o tempo até o onTap, que espera o toque duplo.)
                                 if (heldMs > 350L) return@detectTapGestures
                                 if (replying) focusManager.clearFocus()
-                                else if (!tooSoon()) { if (pos.x < size.width / 3f) previous() else next() }
+                                // Só as laterais navegam (como no Instagram): esquerda volta, direita avança. O meio não faz nada (segurar pausa, dois toques curtem).
+                                else if (!tooSoon()) { val w = size.width.toFloat(); if (pos.x < w * 0.3f) previous() else if (pos.x > w * 0.7f) next() }
                             }
                         )
                     }
