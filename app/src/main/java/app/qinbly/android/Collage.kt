@@ -246,7 +246,7 @@ private fun QinblyCollageCell(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = (8f * ux).dp).clip(RoundedCornerShape((12f * ux).dp))
                     .background(androidx.compose.ui.graphics.Color(0xCC000000)).clickable { onReplace() }.padding(horizontal = (10f * ux).dp, vertical = (5f * ux).dp),
                 contentAlignment = Alignment.Center
-            ) { Text("trocar foto", color = androidx.compose.ui.graphics.Color.White, fontSize = (11f * ux).sp, fontWeight = FontWeight.Medium) }
+            ) { Text("trocar foto", color = androidx.compose.ui.graphics.Color.White, fontSize = (11f * ux).sp, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -355,7 +355,7 @@ internal fun QinblyCollagePicker(current: Uri, chosen: List<Uri> = listOf(curren
                             qinblyBuildCollageLayout(context, rows, photos.take(count), ratios.take(count).toList(), shots.take(count).toList()) { made -> busy = false; if (made != null) onDone(made, photos.take(count).distinct(), QinblyCollageState(rows, photos.take(count).toList(), ratios.take(count).toList(), shots.take(count).toList())) else onDismiss() }
                         }.padding(horizontal = (24f * ux).dp),
                     contentAlignment = Alignment.Center
-                ) { Text(if (busy) "Montando…" else "Pronto", color = androidx.compose.ui.graphics.Color.White, fontSize = (15f * ux).sp, fontWeight = FontWeight.Medium) }
+                ) { Text(if (busy) "Montando…" else "Pronto", color = androidx.compose.ui.graphics.Color.White, fontSize = (15f * ux).sp, fontWeight = FontWeight.SemiBold) }
             }
         }
     }

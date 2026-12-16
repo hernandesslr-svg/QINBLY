@@ -136,10 +136,10 @@ internal fun QinblyBackgroundPickerScreen(current: String, onSave: (String) -> U
         Column(Modifier.fillMaxSize().background(QiblyTheme.background).statusBarsPadding().padding(bottom = nav)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                Text("Plano de fundo", color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                Text("Plano de fundo", color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                Text("PRÉVIA", color = label, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text("PRÉVIA", color = label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 val previewBg = QinblyChatBackgrounds.byKey(selected)
                 val peerColor = when { previewBg == null -> if (QiblyTheme.dark) Color(0xFF3A3A3C) else Color(0xFFE9ECF1); previewBg.light -> if (previewBg.key == "c_branco") Color(0xFFEDEFF4) else Color.White; else -> Color(0xFF272A3D) }
                 val peerText = when { previewBg == null -> if (QiblyTheme.dark) Color.White else Color(0xFF111827); previewBg.light -> Color(0xFF111827); else -> Color.White }
@@ -161,7 +161,7 @@ internal fun QinblyBackgroundPickerScreen(current: String, onSave: (String) -> U
                     }
                 }
                 Text("O fundo vale para os dois nesta conversa.", color = label, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                Text("CORES", color = label, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 18.dp))
+                Text("CORES", color = label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 18.dp))
                 QinblyBgGrid(1 + QinblyChatBackgrounds.colors.size) { i, m ->
                     if (i == 0) {
                         QinblyBgTile("Padrão", selected.isBlank(), { selected = "" }, m) {
@@ -174,7 +174,7 @@ internal fun QinblyBackgroundPickerScreen(current: String, onSave: (String) -> U
                         QinblyBgTile(bg.label, selected == bg.key, { selected = bg.key }, m) { Box(Modifier.fillMaxSize().background(Color(bg.color))) }
                     }
                 }
-                Text("ESTAMPAS", color = label, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 20.dp))
+                Text("ESTAMPAS", color = label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 20.dp))
                 QinblyBgGrid(QinblyChatBackgrounds.patterns.size) { i, m ->
                     val bg = QinblyChatBackgrounds.patterns[i]
                     QinblyBgTile(bg.label, selected == bg.key, { selected = bg.key }, m) {
@@ -188,7 +188,7 @@ internal fun QinblyBackgroundPickerScreen(current: String, onSave: (String) -> U
                 Box(
                     Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(QinblyBrand.ChatBlue).clickable { onSave(selected) },
                     contentAlignment = Alignment.Center,
-                ) { Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
+                ) { Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             }
         }
     }

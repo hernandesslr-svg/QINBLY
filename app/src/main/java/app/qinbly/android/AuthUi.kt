@@ -130,7 +130,7 @@ internal fun QinblyAuthButton(
         else {
             leading?.invoke()
             if (leading != null) Box(Modifier.size(10.dp))
-            Text(text, color = contentColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(text, color = contentColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -139,7 +139,7 @@ internal fun QinblyAuthButton(
 @Composable
 internal fun QinblyGoogleMark() {
     Box(Modifier.size(22.dp).clip(CircleShape).background(Color.White).border(0.5.dp, Color(0xFFD0D0D6), CircleShape), contentAlignment = Alignment.Center) {
-        Text("G", color = Color(0xFF4285F4), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+        Text("G", color = Color(0xFF4285F4), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -200,7 +200,7 @@ internal fun QinblyForgotScreen(
                     Icon(if (sent) Icons.Outlined.Email else Icons.Outlined.Lock, contentDescription = null, tint = if (sent) green else QinblyBrand.AccentLight, modifier = Modifier.size(34.dp))
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(if (sent) "Confira seu e-mail" else "Esqueceu a senha?", color = QiblyTheme.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
+                Text(if (sent) "Confira seu e-mail" else "Esqueceu a senha?", color = QiblyTheme.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     if (sent) "Se existir uma conta com esses dados, enviamos o link para criar uma senha nova. Pode levar alguns minutos."
@@ -228,7 +228,7 @@ internal fun QinblyForgotScreen(
                     Text(
                         "Enviar de novo",
                         color = if (cooldown > 0 || busy) QiblyTheme.secondary else QinblyBrand.AccentLight,
-                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable(enabled = cooldown <= 0 && !busy, onClick = onSend)
                     )
                 }

@@ -128,12 +128,12 @@ private fun QinblyPublishRow(job: QinblyPublishQueue.Job) {
                     }.build()
                 }
                 AsyncImage(model = request, contentDescription = null, modifier = Modifier.size(40.dp), contentScale = ContentScale.Crop)
-            } else Text("Aa", color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+            } else Text("Aa", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text(
                 if (failed) "Não foi possível publicar" else if (job.done) "Publicado" else "Publicando ${job.label}…",
-                color = QiblyTheme.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1
+                color = QiblyTheme.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
             )
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(QiblyTheme.text.copy(alpha = 0.12f))) {
@@ -141,7 +141,7 @@ private fun QinblyPublishRow(job: QinblyPublishQueue.Job) {
             }
         }
         if (failed) {
-            Text("Tentar de novo", color = QinblyBrand.ChatBlue, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+            Text("Tentar de novo", color = QinblyBrand.ChatBlue, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable { QinblyPublishQueue.retry(job) }.padding(start = 10.dp, top = 6.dp, bottom = 6.dp))
             Text("Fechar", color = QiblyTheme.text.copy(alpha = 0.6f), fontSize = 13.sp,
                 modifier = Modifier.clickable { QinblyPublishQueue.dismiss(job) }.padding(start = 10.dp, top = 6.dp, bottom = 6.dp, end = 4.dp))

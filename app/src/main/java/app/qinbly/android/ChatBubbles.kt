@@ -116,10 +116,10 @@ internal fun QinblyBubblePickerScreen(
         Column(Modifier.fillMaxSize().background(QiblyTheme.background).statusBarsPadding().padding(bottom = qinblyNavBarPadding())) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                Text("Cor do meu balão", color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                Text("Cor do meu balão", color = QiblyTheme.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                Text("É ASSIM QUE ${peerName.removePrefix("@").uppercase()} VÊ SUAS MENSAGENS", color = label, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text("É ASSIM QUE ${peerName.removePrefix("@").uppercase()} VÊ SUAS MENSAGENS", color = label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Column(
                     Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(QiblyTheme.soft).padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -140,7 +140,7 @@ internal fun QinblyBubblePickerScreen(
                     }
                 }
                 Text("Cada pessoa escolhe a sua cor: o balão dela aparece nas mensagens dela.", color = label, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                Text("ESCOLHA A SUA COR", color = label, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 18.dp))
+                Text("ESCOLHA A SUA COR", color = label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 18.dp))
                 val options: List<QinblyBubbleStyle?> = listOf(null) + QinblyChatBubbles.all
                 Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     options.chunked(3).forEach { rowItems ->
@@ -177,7 +177,7 @@ internal fun QinblyBubblePickerScreen(
                 Box(
                     Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(QinblyBrand.ChatBlue).clickable { onSave(selected) },
                     contentAlignment = Alignment.Center,
-                ) { Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
+                ) { Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             }
         }
     }

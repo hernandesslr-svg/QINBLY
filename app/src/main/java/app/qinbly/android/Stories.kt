@@ -154,7 +154,7 @@ internal fun QinblyStoryMenu(
                 ) {
                     Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(30.dp))
                     Spacer(Modifier.height(8.dp))
-                    Text(title, color = Color.White, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2,
+                    Text(title, color = Color.White, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
@@ -169,7 +169,7 @@ internal fun QinblyStoryMenu(
             }
             Column(Modifier.fillMaxSize().background(Color(0xFF171719)).statusBarsPadding()) {
                 Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp).padding(vertical = 12.dp).heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
-                    Text("Novo story", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text("Novo story", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Box(Modifier.align(Alignment.CenterEnd).size(40.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable { onDismiss() }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color.White, modifier = Modifier.size(22.dp))
                     }
@@ -178,7 +178,7 @@ internal fun QinblyStoryMenu(
                     item { Square(Icons.Outlined.TextFields, "Texto") { step = "text" } }
                     if (QINBLY_MUSIC_ENABLED) item { Square(Icons.Outlined.MusicNote, "Música") { step = "music" } }
                 }
-                Text("Galeria", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp))
+                Text("Galeria", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp))
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                     androidx.compose.foundation.lazy.grid.GridCells.Fixed(3), modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = qinblyNavBarPadding()),
                     horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -191,13 +191,13 @@ internal fun QinblyStoryMenu(
                         ) {
                             Icon(Icons.Outlined.PhotoCamera, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
                             Spacer(Modifier.height(6.dp))
-                            Text("Câmera", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Text("Câmera", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     if (!galleryGranted) item(key = "gallery-permission", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Permita o acesso às suas fotos para escolher daqui.", color = Color(0xFFF2F4F8), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            Text("Permitir acesso", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(QinblyBrand.Action)
+                            Text("Permitir acesso", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(QinblyBrand.Action)
                                 .clickable { galleryPermission.launch(if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO) else arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)) }
                                 .padding(horizontal = 18.dp, vertical = 9.dp))
                             Text("Escolher pela galeria do celular", color = QinblyBrand.AccentLight, fontSize = 11.sp, modifier = Modifier.clickable { systemPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }.padding(6.dp))
@@ -251,7 +251,7 @@ internal fun QinblyStoryMenu(
                         try { QinblyApi.saveNote(token, noteText); main.post { busy = false; onNotice("Nota compartilhada."); onChanged(); onDismiss() } }
                         catch (e: Exception) { main.post { busy = false; onNotice(e.message ?: "Não foi possível salvar a nota.") } }
                     }.start()
-                }) { Text("Compartilhar", color = accent, fontWeight = FontWeight.Medium) }
+                }) { Text("Compartilhar", color = accent, fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = { TextButton(onClick = { step = "menu" }) { Text("Voltar") } }
         )
@@ -607,7 +607,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(if (current.page == "contrib") current.authorName else (if (entry.mine) "Seu story" else entry.displayName.ifBlank { entry.username }) + (if (QinblyApi.isCollabCaption(current.caption)) "  ·  Story coletivo" else ""), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 16.sp,
+                        Text(if (current.page == "contrib") current.authorName else (if (entry.mine) "Seu story" else entry.displayName.ifBlank { entry.username }) + (if (QinblyApi.isCollabCaption(current.caption)) "  ·  Story coletivo" else ""), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val ago = qinblyAgo(current.createdAt)
                         if (ago.isNotBlank()) Text(ago, color = Color(0xC7FFFFFF), fontSize = 12.5.sp)
@@ -671,7 +671,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                             horizontalAlignment = Alignment.Start
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Visualizações", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text("Visualizações", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.width(4.dp))
                                 Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                             }
@@ -681,7 +681,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                                         Modifier.size(34.dp).clip(CircleShape).border(1.5.dp, Color.White, CircleShape).background(qinblyAvatarColor(v.username)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(qinblyAvatarLetter(v.displayName.ifBlank { v.username }), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                        Text(qinblyAvatarLetter(v.displayName.ifBlank { v.username }), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                         if (v.avatarUrl.isNotBlank()) AsyncImage(model = v.avatarUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                     }
                                 }
@@ -733,7 +733,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                 .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { }
                 .navigationBarsPadding().padding(top = 10.dp, bottom = 16.dp)) {
                 Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF4A4A55)))
-                Text("Quem pode ver este story", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp))
+                Text("Quem pode ver este story", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp))
                 listOf(
                     listOf("all", "Todos", "Qualquer pessoa"),
                     listOf("favorites", "Favoritos", "Só as pessoas da sua lista de Favoritos"),
@@ -762,7 +762,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                            Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                             Text(sub, color = Color(0xFFA39DBD), fontSize = 13.sp)
                         }
                         if (chosen) Box(Modifier.size(24.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(QinblyBrand.Accent, Color(0xFF9A64F5)))), contentAlignment = Alignment.Center) {
@@ -1020,7 +1020,7 @@ internal fun QinblyStorySummary(storyId: String, createdAt: String, accent: Colo
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.Icon(Icons.Outlined.Visibility, contentDescription = "Quem viu", tint = tint, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(10.dp))
-                Text((list?.size ?: 0).toString(), color = if (tab == 0) Color.White else muted, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                Text((list?.size ?: 0).toString(), color = if (tab == 0) Color.White else muted, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         TabPill(tab == 1, { tab = 1 }, Modifier.weight(1f)) { tint ->
@@ -1040,7 +1040,7 @@ internal fun QinblyStorySummary(storyId: String, createdAt: String, accent: Colo
                     val sub = if (near(v)) "Sua cidade" else cities[v.username]?.substringBefore(",") ?: "Cidade não informada"
                     Row(Modifier.fillMaxWidth().clickable { onOpenProfile(v.username) }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(48.dp).clip(CircleShape).background(qinblyAvatarColor(v.username)), contentAlignment = Alignment.Center) {
-                            Text(qinblyAvatarLetter(v.displayName.ifBlank { v.username }), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 18.sp)
+                            Text(qinblyAvatarLetter(v.displayName.ifBlank { v.username }), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                             if (v.avatarUrl.isNotBlank()) AsyncImage(model = v.avatarUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         }
                         Spacer(Modifier.width(14.dp))

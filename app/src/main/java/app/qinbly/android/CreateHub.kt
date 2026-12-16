@@ -404,7 +404,7 @@ internal fun QinblyFavoriteAddLayer(
                                         .background(soft.copy(alpha = 0.18f)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (cover.mediaType == "text" || cover.mediaUrl.isBlank()) Text("Aa", color = textColor, fontWeight = FontWeight.Medium)
+                                    if (cover.mediaType == "text" || cover.mediaUrl.isBlank()) Text("Aa", color = textColor, fontWeight = FontWeight.SemiBold)
                                     else AsyncImage(model = cover.mediaUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                                 }
                                 Text(title, color = textColor, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))

@@ -67,7 +67,7 @@ internal val qinblyTextBgs: List<List<Color>> = listOf(
 )
 private val qinblyTextFonts = listOf("Aa" to FontFamily.Default, "Aa" to FontFamily.Serif, "Aa" to FontFamily.Monospace, "Aa" to FontFamily.Default)
 private val qinblyFontNames = listOf("Moderno", "Clássico", "Máquina", "Negrito")
-private fun qinblyFontWeight(i: Int) = if (i == 3) FontWeight.Bold else FontWeight.Medium
+private fun qinblyFontWeight(i: Int) = if (i == 3) FontWeight.Bold else FontWeight.SemiBold
 
 internal fun qinblyEncodeTextStory(s: QinblyTextStory): String = "qinbly:${if (s.collab) "collab" else "text"}:${s.bg}:${s.font}:${s.align}:${s.dx}:${s.dy}\n${s.text}"
 
