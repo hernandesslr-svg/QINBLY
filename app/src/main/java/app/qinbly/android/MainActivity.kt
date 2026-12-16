@@ -6199,7 +6199,6 @@ private fun QinblyCommentsDialog(
                                 }.start()
                             }
                         }
-                        HorizontalDivider(color = RemoteAppearance.commentDividerColor)
                         replyTo?.let { target ->
                             Row(Modifier.fillMaxWidth().background(RemoteAppearance.commentBackgroundColor).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.width(3.dp).height(24.dp).clip(RoundedCornerShape(2.dp)).background(qinblyAccentBrush()))
@@ -6215,24 +6214,25 @@ private fun QinblyCommentsDialog(
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .background(RemoteAppearance.commentBackgroundColor)
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .padding(horizontal = 14.dp, vertical = 6.dp)
                                 // Move only the composer row clear of Android's overlaid navigation controls.
                                 .offset(y = if (dialogKeyboardVisible) 0.dp else 0.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                         // Foto de quem está comentando (padrão do app).
-                        QiblyAccountAvatar(prefs.getString("username", "").orEmpty().removePrefix("@"), "", 44.dp, displayName = prefs.getString("display_name", "").orEmpty()) { }
+                        QiblyAccountAvatar(prefs.getString("username", "").orEmpty().removePrefix("@"), "", 36.dp, displayName = prefs.getString("display_name", "").orEmpty()) { }
                         OutlinedTextField(
                             value = commentDraft,
                             onValueChange = { commentDraft = it.take(1200) },
                             visualTransformation = QinblyTagTransformation,
-                            placeholder = { Text("Adicione um comentário...", color = RemoteAppearance.commentSecondaryTextColor) },
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp),
+                            placeholder = { Text("Adicione um comentário...", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 15.sp) },
                             trailingIcon = {
-                                Box(Modifier.size(40.dp).clip(CircleShape).clickable { showCommentEmojis = !showCommentEmojis; if (showCommentEmojis) { commentKb?.hide(); commentFocus.clearFocus() } else commentKb?.show() }, contentAlignment = Alignment.Center) {
-                                    Icon(QinblyCreateIcons.sticker, contentDescription = "Emojis e figurinhas", tint = if (showCommentEmojis) QinblyBrand.Accent else RemoteAppearance.commentSecondaryTextColor, modifier = Modifier.size(30.dp))
+                                Box(Modifier.size(36.dp).clip(CircleShape).clickable { showCommentEmojis = !showCommentEmojis; if (showCommentEmojis) { commentKb?.hide(); commentFocus.clearFocus() } else commentKb?.show() }, contentAlignment = Alignment.Center) {
+                                    Icon(QinblyCreateIcons.sticker, contentDescription = "Emojis e figurinhas", tint = if (showCommentEmojis) QinblyBrand.Accent else RemoteAppearance.commentSecondaryTextColor, modifier = Modifier.size(26.dp))
                                 }
                             },
-                            modifier = Modifier.weight(1f).padding(start = 10.dp).focusRequester(commentFieldFocus).onFocusChanged { if (it.isFocused) showCommentEmojis = false },
+                            modifier = Modifier.weight(1f).height(46.dp).padding(start = 10.dp).focusRequester(commentFieldFocus).onFocusChanged { if (it.isFocused) showCommentEmojis = false },
                             shape = RoundedCornerShape(28.dp),
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
