@@ -146,7 +146,7 @@ internal fun QinblyGoogleMark() {
 /** Logo do aplicativo (anel em degradê com brilho), o mesmo do ícone. */
 @Composable
 internal fun QinblyAuthLogo(modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.qinbly_icon_bitmap), contentDescription = "Logo", modifier = modifier.size(140.dp))
+    Image(painterResource(R.drawable.qinbly_icon_q), contentDescription = "Logo", modifier = modifier.size(140.dp))
 }
 
 internal val QinblyAuthWarnColor = Color(0xFFF09595)
