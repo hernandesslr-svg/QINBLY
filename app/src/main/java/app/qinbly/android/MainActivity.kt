@@ -2586,13 +2586,13 @@ private fun QinblyApp() {
                         QinblyNavPill(false, videoChrome) { Icon(QinblyNavPlusLine, contentDescription = "Criar publicação", modifier = Modifier.size(29.dp), tint = navInk) }
                     }, label = qinblyNavLabel("Criar", false), alwaysShowLabel = true, colors = navColors)
                     NavigationBarItem(
-                        selected = tab == 1 && !showNotifications && !showSearchDialog,
+                        selected = (tab == 1 || showNotifications) && !showSearchDialog,
                         onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
                         icon = {
                             // O aviso fica fora do "comprimido" (que corta o que passa da borda): bolinha vermelha no canto de cima do ícone, com um anel da cor da barra.
                             Box(contentAlignment = Alignment.Center) {
-                                QinblyNavPill(tab == 1 && !showNotifications && !showSearchDialog, videoChrome) {
-                                    Icon(if (tab == 1 && !showNotifications && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
+                                QinblyNavPill((tab == 1 || showNotifications) && !showSearchDialog, videoChrome) {
+                                    Icon(if ((tab == 1 || showNotifications) && !showSearchDialog) QinblyNavMessageFilled else QinblyNavMessageLine, contentDescription = "Mensagens", modifier = Modifier.size(29.dp), tint = navInk)
                                 }
                                 if (unreadMessages > 0) {
                                     Box(
@@ -2618,7 +2618,7 @@ private fun QinblyApp() {
                                 }
                             }
                         },
-                        label = qinblyNavLabel("Mensagens", tab == 1 && !showNotifications && !showSearchDialog),
+                        label = qinblyNavLabel("Mensagens", (tab == 1 || showNotifications) && !showSearchDialog),
                         alwaysShowLabel = true,
                         colors = navColors
                     )
@@ -2754,7 +2754,7 @@ private fun QinblyApp() {
                     }
                 } else androidx.compose.runtime.key(accountSessionVersion) { QinblyPullRefresh(enabled = tab != 0 && tab != 2) { when (tab) {
                     0 -> FeedPage(scrollToTopRequest = navTopRequest, onlineUsers = onlineUsers, currentUsername = loggedInUser, photoRefreshKey = profilePhotoRefreshKey, nameFontStyle = nameFontStyle, onNotice = { notice = it }, onOpenProfile = { publicProfileUsername = it }, onAddStory = { QinblyComposeSeed.story = true; createFromHub = false; createReturnTab = if (tab == 2) 0 else tab; createEntryMode = "camera"; tab = 2 }, onSearch = { showSearchDialog = true }, onNotifications = { showNotifications = true }, onCreateWith = { mode, seed -> QinblyComposeSeed.text = seed; createEntryMode = mode; tab = 2 }, onOpenConversation = { u -> messageRecipient = u; tab = 1 }, onGoTab = { tab = it }, onSettings = { showSettings = true })
-                    1 -> MessagesPage(scrollToTopRequest = navTopRequest, recipientUsername = messageRecipient, onSearch = { searchFromNav = false; showSearchDialog = true }, onOpenConversation = { messageRecipient = it }, onConversationRead = { n -> unreadMessages = (unreadMessages - n).coerceAtLeast(0) }, onOpenProfile = { publicProfileUsername = it }, onNotice = { notice = it }, onAddStory = { QinblyComposeSeed.story = true; createFromHub = false; createReturnTab = if (tab == 2) 0 else tab; createEntryMode = "camera"; tab = 2 })
+                    1 -> MessagesPage(scrollToTopRequest = navTopRequest, recipientUsername = messageRecipient, onSearch = { searchFromNav = false; showSearchDialog = true }, onOpenConversation = { messageRecipient = it }, onConversationRead = { n -> unreadMessages = (unreadMessages - n).coerceAtLeast(0) }, onOpenProfile = { publicProfileUsername = it }, onNotice = { notice = it }, onAddStory = { QinblyComposeSeed.story = true; createFromHub = false; createReturnTab = if (tab == 2) 0 else tab; createEntryMode = "camera"; tab = 2 }, onNotifications = { showNotifications = true })
                     2 -> PostPage(onNotice = { notice = it }, onCameraCancelled = leaveCreate, initialMode = createEntryMode, onSwitchMode = { createEntryMode = it }, onBackToCreate = { tab = createReturnTab; showCreateOptions = true })
                     else -> if (showAuth) {
                         AuthPage(
@@ -6132,7 +6132,7 @@ private fun QinblyCommentsDialog(
                                     val commentSticker = QinblyStickers.idOf(comment.body)
                                     if (comment.stickerUrl.isNotBlank()) Box(Modifier.padding(top = 8.dp).combinedClickable(onClick = {}, onLongClick = { menuFor = comment.id })) { AsyncImage(model = comment.stickerUrl, contentDescription = "Figurinha", modifier = Modifier.size(96.dp)) }
                                     else if (commentSticker != null) Box(Modifier.padding(top = 8.dp).combinedClickable(onClick = {}, onLongClick = { menuFor = comment.id })) { QinblyStickerView(commentSticker, 96.dp) }
-                                    else QinblyRichText(comment.body, RemoteAppearance.commentTextColor, Modifier.padding(top = 2.dp), fontSize = if (isReply) 15.5.sp else 16.5.sp, onLongClick = { menuFor = comment.id })
+                                    else QinblyRichText(comment.body, RemoteAppearance.commentTextColor, Modifier.padding(top = 2.dp), fontSize = 14.sp, onLongClick = { menuFor = comment.id })
                                     Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                                         Text(
                                             "Responder",
@@ -7754,7 +7754,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
     val resumeFeedFullscreen = remember { QinblyKeep.state<String?>("feed.resumeFullscreen", null) }
     val resumeFeedReels = remember { QinblyKeep.state("feed.resumeReels", false) }
     var selectedStory by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var unreadNotifications by remember { mutableIntStateOf(0) }
     // Primeira abertura: pede de uma vez as permissões que o app usa (câmera, microfone, mídia, localização, notificações).
     // Isso só pede a permissão; a câmera continua sendo ligada apenas na tela Criar.
     val startupPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
@@ -7865,27 +7864,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
     }
     var reelsOpen by remember { mutableStateOf(resumeFeedReels.value.also { resumeFeedReels.value = false }) }
     LaunchedEffect(Unit) { resumeFeedFullscreen.value?.let { fullscreenVideoId = it; resumeFeedFullscreen.value = null } }
-    LaunchedEffect(prefs.getString("token", null)) {
-        val token = prefs.getString("token", null)
-        if (token.isNullOrBlank()) {
-            unreadNotifications = 0
-        } else {
-            var firstLoad = true
-            while (true) {
-                try {
-                    val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getNotifications(token) }
-                    val seenIds = context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount().getStringSet("notif_seen_ids", emptySet()).orEmpty()
-                    val newUnread = loaded.count { it.readAt.isBlank() && it.kind != "message" && it.id !in seenIds }
-                    // Com o app aberto não cria aviso na barra (o contador do sino já mostra); quem avisa é o serviço com o app fechado.
-                    firstLoad = false
-                    unreadNotifications = newUnread
-                } catch (_: Exception) {
-                    // Mantém o último contador confirmado se a rede estiver indisponível.
-                }
-                kotlinx.coroutines.delay(15_000)
-            }
-        }
-    }
     // Perfis/publicações demonstrativas locais para testar a interface sem tocar no banco.
     var demoComments by remember { mutableStateOf<Map<String, List<QinblyApi.CommentSummary>>>(emptyMap()) }
     // O feed usa somente publicações reais retornadas pela API.
@@ -8066,22 +8044,6 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(44.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Buscar", onClick = onSearch), contentAlignment = Alignment.Center) {
                     Icon(QinblyNavSearchLine, contentDescription = "Buscar", tint = hdrText, modifier = Modifier.size(25.dp))
-                }
-                Box(Modifier.size(44.dp)) {
-                    Box(Modifier.fillMaxSize().clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Notificações", onClick = onNotifications), contentAlignment = Alignment.Center) {
-                        Icon(QinblyFeedBellIcon, contentDescription = "Notificações", tint = hdrText, modifier = Modifier.size(25.dp))
-                    }
-                    if (unreadNotifications > 0) {
-                        Box(
-                            Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp)
-                                .sizeIn(minWidth = 18.dp, minHeight = 18.dp)
-                                .border(2.dp, RemoteAppearance.headerBackgroundColor, CircleShape)
-                                .clip(CircleShape).background(QinblyBrand.Notify).padding(horizontal = if (unreadNotifications > 9) 4.dp else 0.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(if (unreadNotifications > 99) "99+" else unreadNotifications.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        }
-                    }
                 }
             }
         }
@@ -8919,7 +8881,7 @@ private fun BlockedAccountsDialog(prefs: android.content.SharedPreferences, onDi
 }
 
 @Composable
-private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onSearch: () -> Unit, onOpenConversation: (String) -> Unit, onOpenProfile: (String) -> Unit, onNotice: (String) -> Unit, onConversationRead: (Int) -> Unit = {}, onAddStory: () -> Unit = {}) {
+private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onSearch: () -> Unit, onOpenConversation: (String) -> Unit, onOpenProfile: (String) -> Unit, onNotice: (String) -> Unit, onConversationRead: (Int) -> Unit = {}, onAddStory: () -> Unit = {}, onNotifications: () -> Unit = {}) {
     val readLocally = remember { mutableStateListOf<String>() }
     var inboxMenu by remember { mutableStateOf<QinblyApi.InboxSummary?>(null) }
     var inboxAnchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -8947,6 +8909,25 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
     var loading by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf("Todas") }
+    // Avisos ainda não vistos (mesma conta do antigo sino do Início): aparecem na linha "Notificações" daqui.
+    var unreadNotifications by remember { mutableIntStateOf(0) }
+    LaunchedEffect(prefs.getString("token", null)) {
+        val token = prefs.getString("token", null)
+        if (token.isNullOrBlank()) {
+            unreadNotifications = 0
+        } else {
+            while (true) {
+                try {
+                    val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getNotifications(token) }
+                    val seenIds = context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount().getStringSet("notif_seen_ids", emptySet()).orEmpty()
+                    unreadNotifications = loaded.count { it.readAt.isBlank() && it.kind != "message" && it.id !in seenIds }
+                } catch (_: Exception) {
+                    // Mantém o último contador se a rede estiver indisponível.
+                }
+                kotlinx.coroutines.delay(15_000)
+            }
+        }
+    }
     var inboxSearch by remember { mutableStateOf("") }
     // Solicitações: quem não tem ligação com você. Aceitar leva para Todas/Não lidas; recusar some da lista (guardado neste aparelho).
     val reqPrefs = remember { context.getSharedPreferences(qinblyAccountFile(context, "qinbly_requests"), android.content.Context.MODE_PRIVATE) }
@@ -9467,6 +9448,29 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     }
                 }
             }
+            // Notificações ficam aqui (antes era o sino do Início): "Notificações" e "Novos seguidores" abaixo das bolinhas.
+            if (selectedFilter != "Solicitações") {
+                listOf(
+                    Triple("Notificações", "Curtidas, comentários e menções", unreadNotifications),
+                    Triple("Novos seguidores", "Quem começou a te seguir", 0)
+                ).forEach { (title, subtitle, badge) ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(onClick = onNotifications).padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(Modifier.size(52.dp).clip(CircleShape).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
+                            Icon(if (title == "Notificações") QinblyFeedBellIcon else QinblyNavProfileLine, contentDescription = null, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(25.dp))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(title, color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
+                            Text(subtitle, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 13.sp, maxLines = 1)
+                        }
+                        if (badge > 0) Box(Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp).clip(CircleShape).background(QinblyBrand.Notify).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                            Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
+            }
             when {
                 loadingInbox -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }
                 selectedFilter == "Solicitações" && visibleInbox.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -9861,15 +9865,15 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                     if (inlineMeta) {
                                         // Mensagem curta: texto e hora na mesma linha, balão do tamanho do conteúdo.
                                         Row(verticalAlignment = Alignment.Bottom) {
-                                            Text(message.body, color = textColor, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 21.sp))
+                                            Text(message.body, color = textColor, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp, lineHeight = 18.2.sp))
                                         }
                                     } else if (message.body.startsWith("> ") && message.body.contains("\n")) {
                                         Column(Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.18f)).padding(horizontal = 8.dp, vertical = 5.dp)) {
                                             Text(message.body.substringBefore("\n").removePrefix("> "), color = textColor.copy(alpha = 0.75f), fontSize = 14.sp, maxLines = 2)
                                         }
-                                        Text(message.body.substringAfter("\n"), color = textColor, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 21.sp))
+                                        Text(message.body.substringAfter("\n"), color = textColor, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp, lineHeight = 18.2.sp))
                                     } else
-                                    Text(message.body, color = textColor, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 21.sp))
+                                    Text(message.body, color = textColor, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp, lineHeight = 18.2.sp))
                                 } else {
                                     // Publicação compartilhada: aparece a própria mídia (foto ou vídeo) na conversa, sem cartão e sem link.
                                     val lines = message.body.split("\n").filter { it.isNotBlank() && !it.contains("/post/") }
@@ -10743,6 +10747,13 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
     val profileAccent = QinblyBrand.Accent
     Column(Modifier.fillMaxSize().background(RemoteAppearance.screenBackgroundColor).verticalScroll(profileScrollState), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(48.dp)) {
+            // Nome de usuário (sem @) com a setinha de trocar de conta, na direção do "Seguindo".
+            QinblyProfileUsernameTitle(
+                handle = if (username.isBlank()) "" else username.removePrefix("@"),
+                arrow = username.isNotBlank(),
+                onClick = { if (username.isBlank()) onAuth() else onSwitchAccounts() },
+                modifier = Modifier.align(Alignment.CenterStart).padding(start = 30.dp + qinblyAvatarDp(), end = 56.dp).fillMaxWidth()
+            )
             IconButton(onClick = onSettings, modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 12.dp)) {
                 Icon(Icons.Default.Menu, contentDescription = "Configurações do perfil", tint = RemoteAppearance.screenTextColor)
             }
@@ -10767,10 +10778,7 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
             },
             name = shownName.ifBlank { if (username.isBlank()) "Seu nome" else username },
             verified = profileVerified,
-            onHandle = { if (username.isBlank()) onAuth() else onSwitchAccounts() },
-            arrow = username.isNotBlank(),
             onAbout = null,
-            handle = if (username.isBlank()) "" else "@" + username.removePrefix("@"),
             below = { QinblyProfileStatsInline(posts = postsCount, likes = profilePosts.sumOf { it.likes }, following = followingCount, followers = followersCount, showLikes = false, onFollowing = { onStat("Seguindo") }, onFollowers = { onStat("Seguidores") }, onLikes = if (username.isBlank()) null else ({ showTopPosts = true })) }
         )
         if (showTopPosts) QinblyTopPostsSheet(username.removePrefix("@"), onOpenPost = { id -> QinblyDeepLink.postId = id }) { showTopPosts = false }
@@ -12341,7 +12349,9 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
     Column(Modifier.fillMaxSize().background(RemoteAppearance.screenBackgroundColor).verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = RemoteAppearance.screenTextColor) }
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                QinblyProfileUsernameTitle(handle = publicUsername.removePrefix("@"), arrow = false, onClick = null)
+            }
             IconButton(onClick = { showMoreOptions = true }) { Icon(Icons.Default.MoreHoriz, contentDescription = "Opções deste perfil", tint = RemoteAppearance.screenTextColor) }
         }
         val publicParts = qinblyBioParts(bio)
@@ -12364,10 +12374,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
             },
             name = displayName,
             verified = user.optBoolean("verified"),
-            onHandle = null,
-            arrow = false,
             onAbout = null,
-            handle = "@" + publicUsername.removePrefix("@"),
             below = { QinblyProfileStatsInline(posts = maxOf(user.optInt("posts_count"), user.optInt("postsCount"), profilePosts.size), likes = profilePosts.sumOf { it.likes }, following = user.optInt("following"), followers = user.optInt("followers"), onFollowing = { openConnections("following") }, onFollowers = { openConnections("followers") }, onLikes = { showTopPosts = true }) }
         )
         if (showTopPosts) QinblyTopPostsSheet(publicUsername, onOpenPost = { id -> QinblyDeepLink.postId = id }) { showTopPosts = false }

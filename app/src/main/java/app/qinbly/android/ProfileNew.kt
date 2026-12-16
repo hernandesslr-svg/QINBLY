@@ -135,39 +135,45 @@ private fun qinblyStatText(n: Int): String = when {
 /** Poppins Medium (licença OFL em licenses/Poppins-OFL.txt): nome e números do topo do perfil. */
 private val QinblyPoppins: androidx.compose.ui.text.font.FontFamily = androidx.compose.ui.text.font.FontFamily.Default
 
-// ───────── Topo do perfil: foto à esquerda; ao lado nome, @ · país e os números ─────────
+// ───────── Topo do perfil: foto à esquerda com os números ao lado; o nome fica embaixo da foto ─────────
+
+/** Nome de usuário (sem @) com a setinha de trocar de conta, para ficar na barra de cima do perfil. */
+@Composable
+internal fun QinblyProfileUsernameTitle(handle: String, arrow: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+    if (handle.isBlank()) return
+    Row(
+        modifier.then(if (arrow && onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Text(handle.removePrefix("@"), color = RemoteAppearance.screenTextColor, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (arrow) Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Trocar de conta", tint = RemoteAppearance.screenTextColor, modifier = Modifier.padding(start = 4.dp).size(24.dp))
+    }
+}
 
 @Composable
 internal fun QinblyProfileTop(
     avatar: @Composable () -> Unit,
     name: String,
     verified: Boolean,
-    onHandle: (() -> Unit)?,
-    arrow: Boolean,
     onAbout: (() -> Unit)?,
-    handle: String = "",
     below: @Composable () -> Unit = {}
 ) {
     Column(Modifier.fillMaxWidth()) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        avatar()
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f).heightIn(min = qinblyAvatarDp()), verticalArrangement = Arrangement.Top) {
-            Column {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(name, color = RemoteAppearance.screenTextColor, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, fontFamily = QinblyPoppins, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (verified) QinblyVerifiedBadge(20.dp)
-                if (arrow) Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Trocar de conta", tint = RemoteAppearance.screenTextColor,
-                    modifier = Modifier.size(24.dp).then(if (onHandle != null) Modifier.clickable(onClick = onHandle) else Modifier))
-                if (onAbout != null) QinblyAccentIcon(Icons.Outlined.Info, contentDescription = "Sobre este perfil",
-                    modifier = Modifier.size(18.dp).clickable(onClick = onAbout))
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            avatar()
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f).heightIn(min = qinblyAvatarDp()), verticalArrangement = Arrangement.Center) {
+                below()
             }
-            if (handle.isNotBlank()) Text(handle, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            // Os números ficam ao lado da foto, logo abaixo do @ (onde ele marcou na foto do perfil).
-            below()
         }
-    }
+        // O nome fica embaixo da foto, sem @.
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(name, color = RemoteAppearance.screenTextColor, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (verified) QinblyVerifiedBadge(18.dp)
+            if (onAbout != null) QinblyAccentIcon(Icons.Outlined.Info, contentDescription = "Sobre este perfil",
+                modifier = Modifier.size(18.dp).clickable(onClick = onAbout))
+        }
     }
 }
 
@@ -182,7 +188,7 @@ internal fun QinblyProfileStatsInline(likes: Int, following: Int, followers: Int
         if (showLikes) add(Triple("Curtidas", likes, onLikes))
     }
     // Números juntinhos (16 dp entre eles), ao lado da foto, logo abaixo do @.
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         items.forEach { (label, n, click) -> QinblyProfileStat(label, n, click, Modifier) }
     }
 }
