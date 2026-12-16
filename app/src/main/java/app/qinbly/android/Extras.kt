@@ -204,7 +204,6 @@ internal fun qinblyInputBottomPadding(closedExtra: androidx.compose.ui.unit.Dp =
  * a inserção do teclado do Compose e a área visível da janela (que continua certa mesmo quando a inserção não chega ao Dialog).
  * Precisa ser chamada DENTRO do Dialog. O teclado só deve abrir depois da primeira medida (a medida de "fechado" vira a base).
  */
-@Composable
 /**
  * Telas em Dialog com campo de texto: sem isto a janela do Dialog não recebe a altura do teclado (o campo fica escondido atrás dele).
  * Com RESIZE o Android passa a informar o teclado, e a medição abaixo faz o campo subir.
@@ -218,6 +217,7 @@ internal fun QinblyDialogKeyboardResize() {
     }
 }
 
+@Composable
 internal fun qinblyKeyboardHeightPx(): Int {
     val view = androidx.compose.ui.platform.LocalView.current
     val imePx = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
