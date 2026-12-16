@@ -111,7 +111,7 @@ class QinblyNotifyWorker(context: Context, params: WorkerParameters) : Worker(co
         }
 
         /** Cada tipo de aviso respeita a sua chave nas configurações (padrão: ligado). */
-        private fun kindAllowed(sp: android.content.SharedPreferences, kind: String): Boolean = when (kind) {
+        internal fun kindAllowed(sp: android.content.SharedPreferences, kind: String): Boolean = when (kind) {
             "like" -> sp.getBoolean("setting_notice_likes", true)
             "comment", "reply" -> sp.getBoolean("setting_notice_comments", true)
             "mention", "mention_comment", "tag" -> sp.getBoolean("setting_notice_mentions", true)
@@ -119,7 +119,7 @@ class QinblyNotifyWorker(context: Context, params: WorkerParameters) : Worker(co
             else -> sp.getBoolean("setting_notice_system", true)
         }
 
-        private fun isAppInForeground(ctx: Context): Boolean {
+        internal fun isAppInForeground(ctx: Context): Boolean {
             val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
             return am.runningAppProcesses?.any {
                 it.processName == ctx.packageName && it.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND

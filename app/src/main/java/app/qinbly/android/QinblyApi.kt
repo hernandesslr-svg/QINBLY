@@ -1276,6 +1276,16 @@ object QinblyApi {
         request("POST", "/api/notifications/read", JSONObject(), token)
     }
 
+    /** Guarda no servidor o "endereço" deste aparelho para receber push (FCM). */
+    fun registerPushToken(token: String, fcmToken: String) {
+        request("POST", "/api/push/register", JSONObject().put("fcm_token", fcmToken).put("platform", "android"), token)
+    }
+
+    /** Tira este aparelho da lista de push (ao sair da conta). */
+    fun unregisterPushToken(token: String, fcmToken: String) {
+        request("POST", "/api/push/unregister", JSONObject().put("fcm_token", fcmToken), token)
+    }
+
     data class UserSummary(
         val id: String, val username: String, val displayName: String,
         val bio: String, val avatarUrl: String, val verified: Boolean,

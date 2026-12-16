@@ -56,6 +56,11 @@
             </intent-filter>
         </activity>
         <activity android:name=".RemoteUiActivity" android:exported="false" />
+        <service android:name=".QinblyPushService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <receiver android:name=".QinblyPollReceiver" android:exported="false" />
         <receiver android:name=".QinblyBootReceiver" android:exported="true">
             <intent-filter>

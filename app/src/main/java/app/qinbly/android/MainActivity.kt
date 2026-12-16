@@ -2236,7 +2236,7 @@ private fun QinblyApp() {
     var loggedInUser by remember { mutableStateOf(appPrefs.getString("username", "") ?: "") }
     QinblyDeepLinkHost(appPrefs, loggedInUser) { notice = it }
     // Entrou numa conta (ou trocou): liga/religa o serviço de avisos em segundo plano.
-    LaunchedEffect(loggedInUser) { if (loggedInUser.isNotBlank()) QinblyNotifyService.start(appContext) }
+    LaunchedEffect(loggedInUser) { if (loggedInUser.isNotBlank()) { QinblyNotifyService.start(appContext); QinblyPush.register(appContext) } }
     QinblyTagHost(appPrefs, loggedInUser) { notice = it }
     LaunchedEffect(QinblyTagNav.profile) {
         QinblyTagNav.profile?.let { publicProfileUsername = it; QinblyTagNav.profile = null }
@@ -2623,6 +2623,7 @@ private fun QinblyApp() {
                         onOpenConversation = { u -> showSettings = false; messageRecipient = u; tab = 1 },
                         onLogout = {
                             // Encerrar apenas a sessão atual; manter as outras contas salvas para uso futuro.
+                            QinblyPush.unregister(appContext, appPrefs.getString("token", null))
                             QinblyCache.clear(appContext)
                             QinblyStoryRings.clear()
                             appPrefs.edit()

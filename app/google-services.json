@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1240329713",
+    "project_id": "qinbly-4fec6",
+    "storage_bucket": "qinbly-4fec6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1240329713:android:636b9c7bb1c0ce020fa850",
+        "android_client_info": {
+          "package_name": "app.qinbly.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB7j_LCaZH3A2HR_vM91JScTqIVKoQ7SKs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
