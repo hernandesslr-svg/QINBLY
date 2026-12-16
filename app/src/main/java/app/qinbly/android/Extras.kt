@@ -496,7 +496,7 @@ internal fun QinblyOverlayHost() {
     if (layers.isNotEmpty()) {
         androidx.compose.foundation.layout.Box(
             androidx.compose.ui.Modifier.fillMaxSize().zIndex(1000f)
-                .pointerInput(Unit) { androidx.compose.foundation.gestures.detectTapGestures { } }
+                .pointerInput(Unit) { detectTapGestures { } }
         ) {
             layers.toList().forEach { layer -> androidx.compose.runtime.key(layer) { layer.content() } }
         }
