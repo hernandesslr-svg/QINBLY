@@ -3925,12 +3925,14 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
 /** Botãozinho da busca (Seguir / Entrar): cheio com a cor do app, ou só com contorno quando já segue / já é membro. */
 @Composable
 private fun QinblyMiniAction(label: String, filled: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    // Busca: botão maior (38dp), quadradinho; no tema escuro o "Seguir" é branco com letra escura.
+    val light = filled && QiblyTheme.dark
     Box(
-        Modifier.height(28.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (filled) QinblyBrand.Action else QiblyTheme.text.copy(alpha = 0.10f))
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp),
+        Modifier.height(38.dp).widthIn(min = 84.dp).clip(RoundedCornerShape(8.dp))
+            .background(if (light) Color(0xFFF0F0F4) else if (filled) QinblyBrand.Action else QiblyTheme.text.copy(alpha = 0.10f))
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = if (filled) Color.White else QiblyTheme.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+    ) { Text(label, color = if (light) Color(0xFF111113) else if (filled) Color.White else QiblyTheme.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
 }
 
 /** Pessoa sugerida na abertura da busca (linha estreita: foto redonda, nome, @ e botão Seguir na frente). */
@@ -6448,7 +6450,7 @@ private fun QinblyPostCard(
                         if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(7.dp)); LivePostTime(post.createdAt, headSecondary, short = true, fontSizeSp = 14f) }
                         }
                         if (post.username.isNotBlank() && !post.username.equals(myUser, ignoreCase = true) && !followingAuthor) Box(
-                            Modifier.padding(end = 4.dp).height(38.dp).widthIn(min = 84.dp).clip(RoundedCornerShape(8.dp))
+                            Modifier.padding(end = 4.dp).requiredHeight(38.dp).widthIn(min = 84.dp).clip(RoundedCornerShape(8.dp))
                                 .background(if (QiblyTheme.dark) Color(0x0FFFFFFF) else Color(0x0F000000))
                                 .border(1.dp, if (QiblyTheme.dark) Color(0x24FFFFFF) else Color(0x24000000), RoundedCornerShape(8.dp))
                                 .clickable(enabled = !QinblyEngagement.isFollowBusy(post.username)) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
