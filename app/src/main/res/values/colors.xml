@@ -2,4 +2,5 @@
     <color name="qinbly_launch_bg">#FFFFFF</color>
     <color name="qinbly_launch_bg_dark">#000000</color>
     <bool name="qinbly_light_bars">true</bool>
+    <color name="qinbly_icon_background">#FF0F0F11</color>
 </resources>
