@@ -3,6 +3,7 @@
 // (equivalentes as politicas RLS do banco antigo) e os mesmos gatilhos (notificacoes, privacidade etc.).
 import META from "./meta.js";
 import { uuid, nowIso, Http } from "./core.js";
+import { pushLater } from "./push.js";
 
 export class PgError extends Error {
   constructor(code, message, status = 400) {
@@ -362,9 +363,15 @@ export const makePg = (env, uid) => {
   };
 
   // ----- gatilhos -----
-  const notify = (recipient, actor, kind, entity) => recipient && actor && recipient !== actor
-    ? DB.prepare("INSERT INTO notifications (id, recipient_id, actor_id, kind, entity_id) VALUES (?, ?, ?, ?, ?)").bind(uuid(), recipient, actor, kind, entity)
-    : null;
+  // Cada aviso criado fica na fila "outbox"; depois que o lote grava com sucesso, flushPush() manda o push (FCM).
+  const outbox = [];
+  const notify = (recipient, actor, kind, entity) => {
+    if (!(recipient && actor && recipient !== actor)) return null;
+    const id = uuid();
+    outbox.push({ id, recipient, actor, kind, entity });
+    return DB.prepare("INSERT INTO notifications (id, recipient_id, actor_id, kind, entity_id) VALUES (?, ?, ?, ?, ?)").bind(id, recipient, actor, kind, entity);
+  };
+  const flushPush = () => { if (outbox.length) { const items = outbox.splice(0); const w = pushLater(env, items); return w; } };
   const beforeInsert = async (table, row, ctx) => {
     if (table === "profiles") { delete row.is_verified; PROFILE_CHECKS(row); }
     if (table === "follows" && !ctx.allowFollow) {
@@ -400,7 +407,7 @@ export const makePg = (env, uid) => {
     else if (table === "messages") stmts.push(notify(row.recipient_id, row.sender_id, "message", row.id));
     else if (table === "post_tags") stmts.push(notify(row.tagged_user_id, row.tagged_by, "tag", row.post_id));
     const real = stmts.filter(Boolean);
-    if (real.length) await DB.batch(real);
+    if (real.length) { await DB.batch(real); await flushPush(); }
   };
 
   // ----- INSERT / upsert -----
@@ -566,6 +573,7 @@ export const makePg = (env, uid) => {
           DB.prepare("INSERT INTO follow_requests (requester_id, target_id) VALUES (?, ?)").bind(me, target),
           notify(target, me, "follow_request", me),
         ]);
+        await flushPush();
         return "requested";
       }
       case "approve_follow_request": {
@@ -578,6 +586,7 @@ export const makePg = (env, uid) => {
           DB.prepare("DELETE FROM notifications WHERE recipient_id = ? AND actor_id = ? AND kind = 'follow_request'").bind(me, requester),
           notify(requester, me, "follow_accepted", me),
         ]);
+        await flushPush();
         return null;
       }
       case "delete_my_account": {

@@ -2,6 +2,7 @@
 // Mesmas rotas e mesmas respostas do servidor antigo; so o armazenamento e o login mudaram.
 import { CORS, preflight, Http, UUID_RE, tokenOf, authUser, issueSession, refreshSession, verifyGoogleIdToken, hashPassword, checkPassword, createAccountWithProfile, publicUrl, safeObjectPath, nowIso, uuid, signOutOthers } from "./core.js";
 import { makePg, PgError } from "./pg.js";
+import { registerPushToken, unregisterPushToken } from "./push.js";
 
 const corsHeaders: Record<string, string> = { ...CORS, "Content-Type": "application/json; charset=utf-8" };
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: corsHeaders });
@@ -758,6 +759,16 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       const built = await buildPosts(rows || []);
       const order = new Map<string, number>(saved.map((s: any, i: number) => [s.post_id, i]));
       return reply({ posts: built.sort((a: any, b: any) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)) });
+    }
+
+    // ---------- Push (FCM): registrar / remover o aparelho ----------
+    if (method === "POST" && path === "/api/push/register") {
+      const ok = await registerPushToken(env, need(), String(body.fcm_token || body.token || ""), String(body.platform || "android"));
+      return reply({ ok });
+    }
+    if (method === "POST" && path === "/api/push/unregister") {
+      await unregisterPushToken(env, need(), String(body.fcm_token || body.token || ""));
+      return reply({ ok: true });
     }
 
     // ---------- Notificações ----------
