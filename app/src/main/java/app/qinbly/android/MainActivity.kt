@@ -4102,7 +4102,7 @@ private fun QinblyPersonBlock(
                     following = QinblyEngagement.isFollowing(prefs, user.username, user.isFollowing),
                     busy = QinblyEngagement.isFollowBusy(user.username),
                     onClick = { QinblyEngagement.toggleFollow(prefs, user.username, user.id, user.displayName, onError, notifySuccess = false) },
-                    slim = true
+                    slim = true, searchStyle = true
                 )
             }
         }
@@ -5196,7 +5196,9 @@ private fun QinblyFollowButton(
     thin: Boolean = false,
     compact: Boolean = false,
     big: Boolean = false,
-    slim: Boolean = false
+    slim: Boolean = false,
+    /** Busca: botão maior (38dp), quadradinho e branco no tema escuro. */
+    searchStyle: Boolean = false
 ) {
     val accent = QinblyBrand.Accent
     val idleBg = if (tone == QinblyTone.Overlay) Color(0x59FFFFFF) else QinblyBrand.ButtonBg
@@ -5206,15 +5208,16 @@ private fun QinblyFollowButton(
     if (slim || !large) {
         // Tamanho padrão do Seguir em todo o app (o mesmo da faixa "Pessoas para seguir"): 26dp de altura, na largura que o chamador der.
         // Só o botão grande do perfil de outra pessoa (large) segue a altura do botão Mensagem.
-        val slimShape = RoundedCornerShape(13.dp)
+        val slimShape = RoundedCornerShape(if (searchStyle) 8.dp else 13.dp)
+        val searchLight = searchStyle && QiblyTheme.dark && !following
         Box(
-            modifier.height(26.dp).widthIn(min = 72.dp).clip(slimShape)
-                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(QinblyBrand.Action))
+            modifier.height(if (searchStyle) 38.dp else 26.dp).widthIn(min = if (searchStyle) 84.dp else 72.dp).clip(slimShape)
+                .then(if (following) Modifier.background(if (tone == QinblyTone.Overlay) Color(0x40FFFFFF) else if (QiblyTheme.dark) Color(0x33FFFFFF) else Color(0xFFE4E6EB)) else Modifier.background(if (searchLight) Color(0xFFF0F0F4) else QinblyBrand.Action))
                 .clickable(enabled = !busy, onClick = onClick)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = if (searchStyle) 16.dp else 12.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) Color.White else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(if (busy) "Aguarde..." else if (following) "Seguindo" else idleLabel, color = if (!following) (if (searchLight) Color(0xFF111113) else Color.White) else if (tone == QinblyTone.Overlay) Color.White else RemoteAppearance.screenTextColor, fontSize = if (searchStyle) 14.sp else 13.sp, fontWeight = if (searchStyle) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
         }
         return
     }
@@ -6445,12 +6448,13 @@ private fun QinblyPostCard(
                         if (post.repostedByUsername.isBlank()) { Spacer(Modifier.width(7.dp)); LivePostTime(post.createdAt, headSecondary, short = true, fontSizeSp = 14f) }
                         }
                         if (post.username.isNotBlank() && !post.username.equals(myUser, ignoreCase = true) && !followingAuthor) Box(
-                            Modifier.padding(end = 4.dp).height(34.dp).clip(RoundedCornerShape(10.dp)).background(Color.White)
-                                .border(1.dp, Color(0xFFD0D0D4), RoundedCornerShape(10.dp))
+                            Modifier.padding(end = 4.dp).height(38.dp).widthIn(min = 84.dp).clip(RoundedCornerShape(8.dp))
+                                .background(if (QiblyTheme.dark) Color(0x0FFFFFFF) else Color(0x0F000000))
+                                .border(1.dp, if (QiblyTheme.dark) Color(0x24FFFFFF) else Color(0x24000000), RoundedCornerShape(8.dp))
                                 .clickable(enabled = !QinblyEngagement.isFollowBusy(post.username)) { QinblyEngagement.toggleFollow(prefs, post.username, post.authorId, post.displayName, onNotice) }
                                 .padding(horizontal = 18.dp),
                             contentAlignment = Alignment.Center
-                        ) { Text("Seguir", color = Color(0xFF1E1A16), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                        ) { Text("Seguir", color = RemoteAppearance.feedTextColor, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
                         Box(Modifier.size(width = 36.dp, height = 24.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.wrapContentSize(unbounded = true)) {
                                 QinblyPostMenu(post, prefs, onNotice, onPostsTransform, equalsIcon = true, tint = headSecondary, onReport = { reportingPost = true }, onBlock = { blockingAuthor = true }, onEdit = { editingCaption = true }, barsIcon = false, withActions = true)
