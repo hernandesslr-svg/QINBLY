@@ -12,7 +12,7 @@ on:
       - '.github/workflows/android-teste.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: qinbly-teste
@@ -64,3 +64,19 @@ jobs:
           name: QINBLY-Teste-apk
           path: out/QINBLY-Teste.apk
           retention-days: 30
+
+      # Link direto do APK (sem zip): fica numa pré-versão fixa "teste-apk".
+      # Pré-versão NÃO vira "latest", então não mexe na atualização automática do app de verdade.
+      - name: Publish test APK as pre-release (direct link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view teste-apk >/dev/null 2>&1; then
+            gh release create teste-apk --prerelease --latest=false --target "${GITHUB_SHA}" \
+              --title "QINBLY Teste (APK de teste)" \
+              --notes "APK do app de teste. Não é o app de verdade e não entra na atualização automática."
+          fi
+          gh release upload teste-apk out/QINBLY-Teste.apk --clobber
