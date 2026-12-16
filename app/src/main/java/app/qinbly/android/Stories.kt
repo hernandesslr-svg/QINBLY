@@ -508,6 +508,12 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
     QinblyDialog(onDismissRequest = { closeSafe() }, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false), lift = false) {
         // A janela passa por baixo dos botões do celular: a tela sobe (mesma folga das outras telas) para a barra ficar rente aos botões; com o teclado aberto não sobe.
         val navLift = qinblyNavBarPadding(ignoreHandled = true)
+        // Garantia: se a medida do teclado falhar neste celular, o próprio Android empurra a janela para cima e o campo fica visível acima do teclado.
+        val storyWindowView = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.DisposableEffect(storyWindowView) {
+            (storyWindowView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
+            onDispose { }
+        }
         // Teclado medido dentro da janela do Dialog (a inserção do teclado nem sempre chega aqui): a barra de mensagem sobe junto.
         val kbPx = qinblyKeyboardHeightPx()
         val kbDp = with(androidx.compose.ui.platform.LocalDensity.current) { kbPx.toDp() }
@@ -898,7 +904,7 @@ internal fun QinblyStoryMessageBar(username: String, fieldBg: Color, hintColor: 
             val main = android.os.Handler(android.os.Looper.getMainLooper())
             try {
                 sendStoryPhoto()
-                QinblyApi.sendMessage(token, username, "Respondeu ao seu story: " + body.take(1000))
+                QinblyApi.sendMessage(token, username, body.take(1000))
                 main.post { draft = ""; sending = false; onNotice("Mensagem enviada."); onSent() }
             } catch (e: Exception) { main.post { sending = false; onNotice(e.message ?: "Não foi possível enviar a mensagem.") } }
         }.start()

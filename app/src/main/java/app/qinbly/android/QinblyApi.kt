@@ -1167,7 +1167,7 @@ object QinblyApi {
                 username = item.optString("username"),
                 displayName = item.optString("displayName"),
                 avatarUrl = item.optString("avatarUrl"),
-                body = item.optString("body"),
+                body = item.optString("body").removePrefix("Respondeu ao seu story: "),
                 createdAt = item.optString("createdAt"),
                 unreadCount = item.optInt("unreadCount"),
                 isRequest = item.optBoolean("request"),
@@ -1204,7 +1204,7 @@ object QinblyApi {
         val items = response.optJSONArray("messages") ?: org.json.JSONArray()
         return (0 until items.length()).mapNotNull { index ->
             val item = items.optJSONObject(index) ?: return@mapNotNull null
-            MessageSummary(item.optString("id"), item.optString("body"), item.optString("senderId"), item.optString("createdAt"), item.optString("audioUrl"), item.optInt("audioSeconds"), item.optString("imageUrl"), item.optString("fileUrl"), item.optString("fileName"), parseChatPoll(item.optJSONObject("poll")), item.optString("stickerUrl"), item.optString("readAt"), item.optString("audioPlayedAt"))
+            MessageSummary(item.optString("id"), item.optString("body").removePrefix("Respondeu ao seu story: "), item.optString("senderId"), item.optString("createdAt"), item.optString("audioUrl"), item.optInt("audioSeconds"), item.optString("imageUrl"), item.optString("fileUrl"), item.optString("fileName"), parseChatPoll(item.optJSONObject("poll")), item.optString("stickerUrl"), item.optString("readAt"), item.optString("audioPlayedAt"))
         }
     }
 

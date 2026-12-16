@@ -61,7 +61,7 @@ const accessToken = async (sa) => {
 };
 
 const preview = (raw) => {
-  const b = String(raw || "");
+  const b = String(raw || "").replace(/^Respondeu ao seu story: /, "");
   return b.startsWith("qinbly:img:") ? "📷 Foto" : b.startsWith("qinbly:audio:") ? "🎤 Mensagem de voz" : b.startsWith("qinbly:file:") ? "📎 Documento"
     : b.startsWith("qinbly:sticker:") ? "Figurinha" : b.startsWith("qinbly:poll:") ? "📊 Enquete" : b.startsWith("qinbly:bg:") ? "Plano de fundo alterado"
     : b.startsWith("qinbly:") ? "Nova mensagem" : b;

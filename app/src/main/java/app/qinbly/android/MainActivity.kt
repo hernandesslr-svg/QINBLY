@@ -9636,6 +9636,27 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     }.padding(start = 10.dp))
                 }
             }
+            // Tocar na miniatura do story (no chat) abre o story: de quem enviou ou de quem recebeu.
+            var openStory by remember { mutableStateOf<QinblyApi.TrayEntry?>(null) }
+            var openStoryIdx by remember { mutableIntStateOf(0) }
+            var openingStory by remember { mutableStateOf(false) }
+            fun openStoryFromChat(ownerUsername: String, path: String) {
+                val tk = prefs.getString("token", null)
+                if (tk.isNullOrBlank() || openingStory || path.isBlank()) return
+                openingStory = true
+                Thread {
+                    val main = android.os.Handler(android.os.Looper.getMainLooper())
+                    try {
+                        val entry = QinblyApi.getStoryTray(tk).firstOrNull { it.username.equals(ownerUsername, ignoreCase = true) }
+                        val idx = entry?.stories?.indexOfFirst { it.page == "story" && it.mediaUrl.contains(path) } ?: -1
+                        main.post {
+                            openingStory = false
+                            if (entry != null && idx >= 0) { openStoryIdx = idx; openStory = entry } else onNotice("Esse story não está mais disponível.")
+                        }
+                    } catch (_: Exception) { main.post { openingStory = false; onNotice("Não foi possível abrir o story.") } }
+                }.start()
+            }
+            openStory?.let { e -> QinblyStoryViewer(e, QinblyBrand.Accent, onNotice, onDismiss = { openStory = null }, startIndex = openStoryIdx) }
             val chatListState = androidx.compose.foundation.lazy.rememberLazyListState()
             LaunchedEffect(visibleMessages.size) { if (visibleMessages.isNotEmpty()) chatListState.scrollToItem(visibleMessages.lastIndex) }
             QinblyKeepChatAtBottom(chatListState, visibleMessages.lastIndex)
@@ -9649,10 +9670,11 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         val storyVideo = parts.getOrNull(0) == "video"
                         val storyUrl = QinblyApi.publicMediaUrl(parts.getOrNull(1).orEmpty())
                         Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = if (byMeStory) Alignment.CenterEnd else Alignment.CenterStart) {
-                            Box(Modifier.size(width = 54.dp, height = 84.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x33808080))) {
+                            val storyOwner = if (byMeStory) recipientUsername.removePrefix("@") else (prefs.getString("username", "") ?: "")
+                            Box(Modifier.size(width = 104.dp, height = 162.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x33808080)).clickable { openStoryFromChat(storyOwner, parts.getOrNull(1).orEmpty()) }) {
                                 if (storyVideo) QinblyVideoPoster(storyUrl, Modifier.fillMaxSize(), ContentScale.Crop)
                                 else coil.compose.AsyncImage(model = storyUrl, contentDescription = "Story", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                if (storyVideo) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.42f)))
+                                if (storyVideo) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.42f)))
                             }
                         }
                         return@items
