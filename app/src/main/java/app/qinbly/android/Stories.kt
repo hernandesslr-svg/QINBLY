@@ -258,10 +258,12 @@ internal fun QinblyStoryMenu(
 
 
 @Composable
-internal fun StoryVideo(url: String, paused: Boolean = false, onProgress: suspend (Float) -> Unit = {}, onEnded: () -> Unit) {
+/** [minMs]: vídeo curto repete até completar esse tempo (o story dura pelo menos isso); vídeo mais longo toca inteiro. */
+internal fun StoryVideo(url: String, paused: Boolean = false, minMs: Long = 0L, onProgress: suspend (Float) -> Unit = {}, onEnded: () -> Unit) {
     val context = LocalContext.current
     val progressCallback by androidx.compose.runtime.rememberUpdatedState(onProgress)
     var videoAspect by remember(url) { mutableStateOf(0f) }
+    val loops = remember(url) { intArrayOf(0) }
     val player = remember(url) {
         QinblyVideoCache.newPlayer(context).apply {
             setMediaItem(MediaItem.fromUri(url))
@@ -272,7 +274,11 @@ internal fun StoryVideo(url: String, paused: Boolean = false, onProgress: suspen
     }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) onEnded() }
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state != Player.STATE_ENDED) return
+                val d = player.duration
+                if (minMs > 0 && d > 0 && (loops[0] + 1) * d < minMs) { loops[0]++; player.seekTo(0); player.playWhenReady = true; player.play() } else onEnded()
+            }
             override fun onVideoSizeChanged(size: androidx.media3.common.VideoSize) {
                 if (size.width > 0 && size.height > 0) videoAspect = size.width * size.pixelWidthHeightRatio / size.height
             }
@@ -287,7 +293,7 @@ internal fun StoryVideo(url: String, paused: Boolean = false, onProgress: suspen
     LaunchedEffect(player) {
         while (true) {
             val d = player.duration
-            if (d > 0) progressCallback((player.currentPosition.toFloat() / d).coerceIn(0f, 1f))
+            if (d > 0) progressCallback(((loops[0] * d + player.currentPosition).toFloat() / maxOf(d, minMs)).coerceIn(0f, 1f))
             kotlinx.coroutines.delay(80)
         }
     }
@@ -528,7 +534,7 @@ internal fun QinblyStoryViewer(entry: QinblyApi.TrayEntry, accent: Color, onNoti
             val mediaBottom = if (!storyZone) 0.dp else if (entry.mine) 84.dp else 60.dp
             Box(Modifier.fillMaxSize().padding(bottom = mediaBottom).clipToBounds().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = panX; translationY = panY }) {
                 if (textStory != null) QinblyTextStoryContent(textStory, Modifier.fillMaxSize())
-                else if (current.mediaType == "video") StoryVideo(current.mediaUrl, paused = holding, onProgress = { progress.snapTo(it) }) { next() }
+                else if (current.mediaType == "video") StoryVideo(current.mediaUrl, paused = holding, minMs = 25000L, onProgress = { progress.snapTo(it) }) { next() }
                 else AsyncImage(model = current.mediaUrl, contentDescription = "Story", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             }
 
