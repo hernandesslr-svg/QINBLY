@@ -6201,7 +6201,7 @@ private fun QinblyCommentsDialog(
                         }
                         HorizontalDivider(color = RemoteAppearance.commentDividerColor)
                         replyTo?.let { target ->
-                            Row(Modifier.fillMaxWidth().background(RemoteAppearance.commentInputBackgroundColor).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().background(RemoteAppearance.commentBackgroundColor).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.width(3.dp).height(24.dp).clip(RoundedCornerShape(2.dp)).background(qinblyAccentBrush()))
                                 Spacer(Modifier.width(10.dp))
                                 Text("Respondendo a ", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 13.5.sp)
@@ -6214,7 +6214,7 @@ private fun QinblyCommentsDialog(
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth()
-                                .background(RemoteAppearance.commentInputBackgroundColor)
+                                .background(RemoteAppearance.commentBackgroundColor)
                                 .padding(horizontal = 14.dp, vertical = 10.dp)
                                 // Move only the composer row clear of Android's overlaid navigation controls.
                                 .offset(y = if (dialogKeyboardVisible) 0.dp else 0.dp),
@@ -6238,8 +6238,8 @@ private fun QinblyCommentsDialog(
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = RemoteAppearance.commentTextColor,
                                 unfocusedTextColor = RemoteAppearance.commentTextColor,
-                                focusedBorderColor = RemoteAppearance.commentDividerColor,
-                                unfocusedBorderColor = RemoteAppearance.commentDividerColor,
+                                focusedBorderColor = RemoteAppearance.commentSecondaryTextColor.copy(alpha = 0.75f),
+                                unfocusedBorderColor = RemoteAppearance.commentSecondaryTextColor.copy(alpha = 0.55f),
                                 cursorColor = RemoteAppearance.commentTextColor,
                                 focusedContainerColor = Color.Transparent,
                                 unfocusedContainerColor = Color.Transparent
