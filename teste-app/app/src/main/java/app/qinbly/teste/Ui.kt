@@ -135,6 +135,16 @@ object Ico {
     val PlaylistAdd: ImageVector by lazy { line("playlist_add", "M4 6.5h12M4 11.5h12M4 16.5h7M17 13.5v7M13.5 17h7", 1.8f) }
     val Headphones: ImageVector by lazy { line("headphones", "M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H5a1 1 0 0 1-1-1zM20 15h-3v5h2a1 1 0 0 0 1-1z", 1.6f) }
     val Mic: ImageVector by lazy { line("mic", "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21", 1.6f) }
+    val Shuffle: ImageVector by lazy { line("shuffle", "M3 7h3.5a4 4 0 0 1 3.2 1.6l4.6 6.8A4 4 0 0 0 17.5 17H21M3 17h3.5a4 4 0 0 0 3.2-1.6M14.3 8.6A4 4 0 0 1 17.5 7H21M19 5l2 2-2 2M19 15l2 2-2 2", 1.7f) }
+    val Repeat: ImageVector by lazy { line("repeat", "M17 3l3 3-3 3M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4", 1.7f) }
+    val Prev: ImageVector by lazy { solid("prev", "M6 5h2.2v14H6zM19 5.5v13L9.5 12z") }
+    val Next: ImageVector by lazy { solid("next", "M15.8 5H18v14h-2.2zM5 5.5v13L14.5 12z") }
+    val Trash: ImageVector by lazy { line("trash", "M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6", 1.6f) }
+    val Lock: ImageVector by lazy { line("lock", "M6.5 11h11v9h-11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", 1.7f) }
+    val ArrowDown: ImageVector by lazy { line("arrow_down", "M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14", 1.8f) }
+    val Share: ImageVector by lazy { line("share", "M18 8a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4", 1.6f) }
+    val Sun: ImageVector by lazy { line("sun", "M12 16.5a4.5 4.5 0 1 0 0-9a4.5 4.5 0 0 0 0 9zM12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8", 1.7f) }
+    val Edit: ImageVector by lazy { line("edit", "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", 1.7f) }
     val Back: ImageVector by lazy { line("back", "M15 5l-7 7 7 7", 1.9f) }
 }
 
@@ -304,57 +314,7 @@ fun PinkChip(text: String, selected: Boolean, icon: ImageVector? = null, onClick
     }
 }
 
-// ───────────── Player e barra de baixo ─────────────
-class PlayerState {
-    var title by mutableStateOf("Eu, Você e o Mar")
-    var artist by mutableStateOf("Rafa Costa")
-    var art by mutableStateOf(0)
-    var playing by mutableStateOf(true)
-    var liked by mutableStateOf(false)
-    fun play(t: String, a: String, i: Int) {
-        title = t
-        artist = a
-        art = i
-        playing = true
-        liked = false
-    }
-}
-
-@Composable
-fun MiniPlayer(p: PlayerState) {
-    val shape = RoundedCornerShape(16.dp)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .clip(shape)
-            .background(S.CARD)
-            .border(1.dp, S.LN, shape)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 9.dp, bottom = 11.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Art(p.art, Modifier.size(46.dp), RoundedCornerShape(8.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                T(p.title, 17f, true, S.TX, maxLines = 1)
-                T(p.artist, 15f, false, S.MU, maxLines = 1)
-            }
-            Box(modifier = Modifier.size(44.dp).clickable { p.liked = !p.liked }, contentAlignment = Alignment.Center) {
-                Ic(if (p.liked) Ico.HeartF else Ico.Heart, 27.dp, if (p.liked) S.PINK else S.TX)
-            }
-            Box(modifier = Modifier.size(44.dp).clickable { p.playing = !p.playing }, contentAlignment = Alignment.Center) {
-                Ic(if (p.playing) Ico.Pause else Ico.Play, 28.dp, S.TX)
-            }
-            Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) { Ic(Ico.Queue, 26.dp, S.TX) }
-        }
-        Box(
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0xFF3A3345))
-        ) { Box(modifier = Modifier.fillMaxWidth(0.4f).fillMaxHeight().background(S.PINK)) }
-    }
-}
-
+// ───────────── Barra de baixo ─────────────
 enum class Tab { Home, Mix, Explore, Library, Premium }
 
 @Composable

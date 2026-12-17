@@ -11,48 +11,111 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    private var player: Player? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AColor.TRANSPARENT)
         )
-        setContent { SonoraApp() }
+        val app = AppState(applicationContext)
+        val p = Player(app)
+        player = p
+        setContent { SonoraApp(app, p) }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) player?.release()
     }
 }
 
 @Composable
-fun SonoraApp() {
-    var tab by remember { mutableStateOf(Tab.Home) }
-    var searching by remember { mutableStateOf(false) }
-    val player = remember { PlayerState() }
+fun SonoraApp(app: AppState, player: Player) {
+    val context = LocalContext.current
+    val nav = remember { Nav() }
+    val host = remember { Host() }
+    val c = remember { Ctx(context, app, player, nav, host) }
 
-    // Voltar: fecha a busca; se estiver em outra aba, volta para o Início.
-    BackHandler(enabled = searching || tab != Tab.Home) {
-        if (searching) searching = false else tab = Tab.Home
+    // Deixa uma música pronta no mini player (sem tocar).
+    LaunchedEffect(Unit) { player.preload(app.recents.firstOrNull() ?: "t28") }
+    // Relógio do player: avança a barra, troca de música e conta o anúncio.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(250)
+            player.tick(0.25f)
+        }
+    }
+    LaunchedEffect(host.toast) {
+        if (host.toast != null) {
+            delay(2200)
+            host.toast = null
+        }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(S.BG)) {
-        Box(modifier = Modifier.weight(1f)) {
-            if (searching) {
-                SearchScreen(player, onBack = { searching = false })
-            } else when (tab) {
-                Tab.Home -> HomeScreen(player, onSearch = { searching = true })
-                Tab.Mix -> MixScreen()
-                Tab.Explore -> ExploreScreen(player, onSearch = { searching = true })
-                Tab.Library -> LibraryScreen(player, onSearch = { searching = true })
-                Tab.Premium -> PremiumScreen()
+    // Voltar: fecha a folha aberta; depois a tela de cima; depois volta para o Início.
+    BackHandler(enabled = host.sheet != null || nav.stack.isNotEmpty() || nav.tab != Tab.Home) {
+        if (host.sheet != null) host.sheet = null else nav.back()
+    }
+
+    val top = nav.stack.lastOrNull()
+    Box(modifier = Modifier.fillMaxSize().background(S.BG)) {
+        if (top?.kind == "player") {
+            PlayerScreen(c)
+        } else {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f)) {
+                    if (top != null) {
+                        when (top.kind) {
+                            "search" -> SearchScreen(c)
+                            "playlist" -> PlaylistScreen(c, top.arg)
+                            "album" -> AlbumScreen(c, top.arg)
+                            "artist" -> ArtistScreen(c, top.arg)
+                            "genre" -> GenreScreen(c, top.arg)
+                            "list" -> ListScreen(c, top.arg)
+                            "notifs" -> NotifsScreen(c)
+                            "settings" -> SettingsScreen(c)
+                            "queue" -> QueueScreen(c)
+                            else -> HomeScreen(c)
+                        }
+                    } else {
+                        when (nav.tab) {
+                            Tab.Home -> HomeScreen(c)
+                            Tab.Mix -> MixScreen(c)
+                            Tab.Explore -> ExploreScreen(c)
+                            Tab.Library -> LibraryScreen(c)
+                            Tab.Premium -> PremiumScreen(c)
+                        }
+                    }
+                }
+                MiniPlayer(c)
+                BottomBar(active = nav.tab, onTab = { nav.goTab(it) })
             }
         }
-        MiniPlayer(player)
-        BottomBar(active = if (searching) Tab.Explore else tab, onTab = { searching = false; tab = it })
+        SheetHost(c)
+        val msg = host.toast
+        if (msg != null) {
+            Box(
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 150.dp, start = 24.dp, end = 24.dp)
+                    .clip(RoundedCornerShape(24.dp)).background(Color(0xEE2B2236)).padding(horizontal = 18.dp, vertical = 12.dp)
+            ) { T(msg, 15f, true, S.TX, center = true) }
+        }
     }
 }
