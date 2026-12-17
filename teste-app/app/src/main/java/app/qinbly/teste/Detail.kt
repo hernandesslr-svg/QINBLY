@@ -405,6 +405,9 @@ fun SettingsScreen(c: Ctx) {
                 if (c.isPremiumOr("O áudio de alta qualidade é do plano Premium.")) { c.app.quality = "Alta"; c.app.save() }
             }
         }
+        Section("Conta")
+        T(c.app.email, 14f, false, S.MU, Modifier.padding(horizontal = 16.dp, vertical = 2.dp), maxLines = 1)
+        SheetRow(Ico.Back, "Sair da conta") { c.sheet("logout") }
         Section("Dados do aparelho")
         SheetRow(Ico.Clock, "Limpar buscas recentes") { c.app.searches.clear(); c.app.save(); c.toast("Buscas apagadas") }
         SheetRow(Ico.Queue, "Limpar histórico de reprodução") { c.app.recents.clear(); c.app.save(); c.toast("Histórico apagado") }

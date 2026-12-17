@@ -22,6 +22,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Switch
@@ -47,74 +60,152 @@ private val NeutralBrush: Brush = SolidColor(Color(0xFF26222D))
 
 fun handleOf(name: String): String = "@" + name.lowercase().filter { it.isLetterOrDigit() }.ifEmpty { "sonora" }
 
-// ───────────── Primeira tela: Usuário ou Artista ─────────────
+// ───────────── Entrar / Criar conta ─────────────
 @Composable
-private fun TypeCard(title: String, sub: String, perks: List<String>, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(shape).background(S.CARD)
-            .border(if (selected) 2.dp else 1.dp, if (selected) S.PINK else S.LN, shape).clickable { onClick() }.padding(16.dp)
+private fun AuthField(
+    label: String, value: String, onChange: (String) -> Unit, hint: String,
+    kb: KeyboardType = KeyboardType.Text, cap: KeyboardCapitalization = KeyboardCapitalization.None,
+    ime: ImeAction = ImeAction.Next, password: Boolean = false, onDone: () -> Unit = {}
+) {
+    val focus = LocalFocusManager.current
+    var show by remember { mutableStateOf(false) }
+    T(label, 13f, true, S.MU, Modifier.padding(start = 4.dp, top = 12.dp, bottom = 6.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF241F2B)).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(if (selected) PinkBrush else NeutralBrush),
-                contentAlignment = Alignment.Center
-            ) { Ic(icon, 26.dp, Color.White) }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                T(title, 20f, true, S.TX)
-                T(sub, 14f, false, S.MU)
-            }
-            Box(
-                modifier = Modifier.size(24.dp).clip(CircleShape).border(2.dp, if (selected) S.PINK else Color(0xFF5A5565), CircleShape),
-                contentAlignment = Alignment.Center
-            ) { if (selected) Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(S.PINK)) }
+        Box(modifier = Modifier.weight(1f)) {
+            if (value.isEmpty()) T(hint, 16f, false, S.MU)
+            BasicTextField(
+                value = value, onValueChange = onChange, singleLine = true,
+                textStyle = TextStyle(color = S.TX, fontSize = 16.sp),
+                cursorBrush = SolidColor(S.TX),
+                visualTransformation = if (password && !show) PasswordVisualTransformation() else VisualTransformation.None,
+                keyboardOptions = KeyboardOptions(capitalization = cap, keyboardType = if (password) KeyboardType.Password else kb, imeAction = ime),
+                keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) }, onDone = { focus.clearFocus(); onDone() }),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-        Spacer(Modifier.height(8.dp))
-        perks.forEach { p ->
-            Row(modifier = Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Ic(Ico.Check, 18.dp, S.PINK)
-                Spacer(Modifier.width(8.dp))
-                T(p, 15f, false, Color(0xFFD8D3E2))
-            }
+        if (password) {
+            T(if (show) "Ocultar" else "Mostrar", 13f, true, S.MU, Modifier.clickable { show = !show }.padding(8.dp))
         }
     }
 }
 
 @Composable
-fun WelcomeScreen(c: Ctx) {
-    var type by remember { mutableStateOf("user") }
+private fun TypePill(title: String, sub: String, icon: ImageVector, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier.clip(shape).background(S.CARD).border(if (selected) 2.dp else 1.dp, if (selected) S.PINK else S.LN, shape)
+            .clickable { onClick() }.padding(12.dp)
+    ) {
+        Ic(icon, 24.dp, if (selected) S.PINK else S.MU)
+        Spacer(Modifier.height(6.dp))
+        T(title, 16f, true, S.TX)
+        T(sub, 13f, false, S.MU)
+    }
+}
+
+@Composable
+fun AuthScreen(c: Ctx) {
+    var mode by remember { mutableStateOf("Entrar") }
     var name by remember { mutableStateOf("") }
+    var mail by remember { mutableStateOf("") }
+    var pass by remember { mutableStateOf("") }
+    var type by remember { mutableStateOf("user") }
     var genre by remember { mutableStateOf("Pop") }
-    Page {
-        Column(modifier = Modifier.fillMaxWidth().padding(top = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Logo()
-            T("Como você vai usar?", 28f, true, S.TX, Modifier.padding(top = 22.dp), center = true)
-            T("Escolha o tipo de perfil. Dá para mudar depois.", 15f, false, S.MU, Modifier.padding(top = 6.dp), center = true)
+    var error by remember { mutableStateOf("") }
+    val create = mode == "Criar conta"
+
+    fun submit() {
+        val m = mail.trim()
+        if (create && name.isBlank()) { error = "Escreva o seu nome."; return }
+        if (!m.contains("@") || !m.substringAfter("@").contains(".")) { error = "Digite um e-mail válido."; return }
+        if (create) {
+            if (pass.length < 6) { error = "A senha precisa ter pelo menos 6 caracteres."; return }
+            val r = c.app.register(name, m, pass, type, genre)
+            error = r ?: ""
+            if (r == null) c.toast("Conta criada. Bem-vindo(a)!")
+        } else {
+            if (pass.isEmpty()) { error = "Digite a sua senha."; return }
+            val r = c.app.login(m, pass)
+            error = r ?: ""
+            if (r == null) c.toast("Que bom te ver de novo!")
         }
-        Spacer(Modifier.height(16.dp))
-        TypeCard("Usuário", "Para quem quer ouvir", listOf("Ouvir, curtir e salvar", "Criar playlists", "Seguir artistas"), Ico.Headphones, type == "user") { type = "user" }
-        TypeCard("Artista", "Para quem quer publicar", listOf("Tudo do usuário", "Publicar músicas", "Postar no Mix"), Ico.Mic, type == "artist") { type = "artist" }
-        T(if (type == "artist") "Nome artístico" else "Seu nome", 14f, true, S.MU, Modifier.padding(start = 18.dp, top = 14.dp, bottom = 6.dp))
-        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-            InputField(name, { name = it }, if (type == "artist") "Como você quer aparecer" else "Como devemos te chamar?")
-        }
-        if (type == "artist") {
-            T("Gênero principal", 14f, true, S.MU, Modifier.padding(start = 18.dp, top = 14.dp))
-            ChipRow { Catalog.genres.forEach { g -> PinkChip(g, genre == g) { genre = g } } }
-        }
-        Box(modifier = Modifier.padding(16.dp)) {
-            PinkButton("Continuar", modifier = Modifier.fillMaxWidth()) {
-                val nm = name.trim()
-                if (nm.isEmpty()) {
-                    c.toast("Escreva o seu nome.")
-                } else {
-                    c.app.name = nm
-                    if (type == "artist") c.app.becomeArtist(genre) else { c.app.accountType = "user"; c.app.save() }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().imePadding()) {
+        Page {
+            Column(modifier = Modifier.padding(horizontal = 24.dp).padding(top = 40.dp, bottom = 30.dp)) {
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Logo()
+                    T(if (create) "Crie sua conta" else "Bem-vindo de volta", 26f, true, S.TX, Modifier.padding(top = 18.dp), center = true)
+                    T(if (create) "Leva menos de um minuto." else "Entre para ouvir suas músicas.", 15f, false, S.MU, Modifier.padding(top = 4.dp), center = true)
                 }
+                Spacer(Modifier.height(20.dp))
+                val seg = RoundedCornerShape(24.dp)
+                Row(modifier = Modifier.fillMaxWidth().clip(seg).background(S.CARD).border(1.dp, S.LN, seg).padding(4.dp)) {
+                    listOf("Entrar", "Criar conta").forEach { t ->
+                        val on = mode == t
+                        Box(
+                            modifier = Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(20.dp))
+                                .background(if (on) PinkBrush else SolidColor(Color.Transparent))
+                                .clickable { mode = t; error = "" },
+                            contentAlignment = Alignment.Center
+                        ) { T(t, 16f, true, if (on) Color.White else S.MU) }
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).background(Color.White)
+                        .clickable { c.toast("O login com Google ainda não está ligado neste app de teste.") },
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(modifier = Modifier.size(24.dp).clip(CircleShape).border(1.5.dp, Color(0xFFDADCE0), CircleShape), contentAlignment = Alignment.Center) {
+                        T("G", 15f, true, Color(0xFF4285F4))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    T(if (create) "Cadastrar com Google" else "Continuar com Google", 16f, true, Color(0xFF1F1F1F))
+                }
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.weight(1f).height(1.dp).background(S.LN))
+                    T("  ou com e-mail  ", 13f, false, S.MU)
+                    Box(modifier = Modifier.weight(1f).height(1.dp).background(S.LN))
+                }
+                if (create) {
+                    AuthField("Nome", name, { name = it; error = "" }, "Como você quer aparecer", cap = KeyboardCapitalization.Words)
+                }
+                AuthField("E-mail", mail, { mail = it; error = "" }, "voce@email.com", kb = KeyboardType.Email)
+                AuthField(
+                    "Senha", pass, { pass = it; error = "" }, if (create) "Mínimo 6 caracteres" else "Sua senha",
+                    password = true, ime = ImeAction.Done, onDone = { submit() }
+                )
+                if (create) {
+                    T("Tipo de perfil", 13f, true, S.MU, Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TypePill("Usuário", "Só ouço", Ico.Headphones, type == "user", Modifier.weight(1f)) { type = "user" }
+                        TypePill("Artista", "Publico músicas", Ico.Mic, type == "artist", Modifier.weight(1f)) { type = "artist" }
+                    }
+                    if (type == "artist") {
+                        T("Gênero principal", 13f, true, S.MU, Modifier.padding(start = 4.dp, top = 14.dp))
+                        Row(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Catalog.genres.forEach { g -> PinkChip(g, genre == g) { genre = g } }
+                        }
+                    }
+                } else {
+                    T(
+                        "Esqueci minha senha", 14f, true, S.TX,
+                        Modifier.align(Alignment.End).clickable { c.toast("Sem servidor, o app de teste não recupera senha. Crie outra conta com outro e-mail.") }.padding(vertical = 12.dp)
+                    )
+                }
+                if (error.isNotEmpty()) {
+                    T(error, 14f, true, S.RED, Modifier.padding(top = 6.dp, start = 4.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                PinkButton(if (create) "Criar conta" else "Entrar", modifier = Modifier.fillMaxWidth()) { submit() }
+                T("App de teste: as contas ficam só neste aparelho, sem servidor.", 13f, false, S.MU, Modifier.padding(top = 16.dp).fillMaxWidth(), center = true)
             }
         }
-        T("App de teste: nada é enviado para um servidor, tudo fica só neste aparelho.", 13f, false, S.MU, Modifier.padding(horizontal = 30.dp), center = true)
     }
 }
 
@@ -159,7 +250,7 @@ fun ProfileScreen(c: Ctx) {
                 Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { c.sheet("name") }, contentAlignment = Alignment.Center) { Ic(Ico.Edit, 20.dp, S.MU) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                T(handleOf(a.name), 14f, false, S.MU)
+                T(a.email, 14f, false, S.MU, maxLines = 1)
                 Spacer(Modifier.width(8.dp))
                 Box(modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (a.isArtist) PinkBrush else NeutralBrush).padding(horizontal = 10.dp, vertical = 2.dp)) {
                     T(if (a.isArtist) "Artista" else "Usuário", 12f, true, Color.White)
@@ -236,6 +327,7 @@ fun ProfileScreen(c: Ctx) {
                 }
             }
         }
+        ProfileRow(Ico.Back, "Sair da conta", a.email) { c.sheet("logout") }
     }
 }
 

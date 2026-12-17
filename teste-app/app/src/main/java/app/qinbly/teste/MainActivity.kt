@@ -77,8 +77,8 @@ fun SonoraApp(app: AppState, player: Player) {
 
     val top = nav.stack.lastOrNull()
     Box(modifier = Modifier.fillMaxSize().background(S.BG)) {
-        if (app.accountType.isEmpty()) {
-            WelcomeScreen(c)
+        if (!app.loggedIn) {
+            AuthScreen(c)
         } else if (top?.kind == "player") {
             PlayerScreen(c)
         } else {

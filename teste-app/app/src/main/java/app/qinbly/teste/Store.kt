@@ -17,6 +17,11 @@ class UserPlaylist(val id: String, name: String, ids: List<String>) {
 // Tudo que o usuário faz no app (curtir, seguir, criar playlist...) fica salvo no aparelho.
 class AppState(private val ctx: Context) {
     private val prefs = ctx.getSharedPreferences("sonora", Context.MODE_PRIVATE)
+    // Contas ficam só neste aparelho (app de teste, sem servidor). A senha é guardada com hash + sal.
+    private val accPrefs = ctx.getSharedPreferences("sonora_accounts", Context.MODE_PRIVATE)
+    var email by mutableStateOf(accPrefs.getString("session", "") ?: "")
+    val loggedIn: Boolean get() = email.isNotEmpty()
+    private val dataKey: String get() = "data_" + email
 
     var name by mutableStateOf("João")
     var premium by mutableStateOf(false)
@@ -52,7 +57,8 @@ class AppState(private val ctx: Context) {
     }
 
     private fun load() {
-        val raw = prefs.getString("data", null) ?: run {
+        if (!loggedIn) return
+        val raw = prefs.getString(dataKey, null) ?: run {
             // Primeira vez: já começa seguindo dois artistas e com algumas músicas curtidas.
             followed.addAll(listOf("luna", "rafa"))
             liked.addAll(listOf("t0", "t28", "t24"))
@@ -100,6 +106,7 @@ class AppState(private val ctx: Context) {
     }
 
     fun save() {
+        if (!loggedIn) return
         val o = JSONObject()
         o.put("name", name)
         o.put("premium", premium)
@@ -145,7 +152,7 @@ class AppState(private val ctx: Context) {
         val cm = JSONObject()
         comments.forEach { (k, v) -> cm.put(k, JSONArray(v)) }
         o.put("comments", cm)
-        prefs.edit().putString("data", o.toString()).apply()
+        prefs.edit().putString(dataKey, o.toString()).apply()
     }
 
     // Atualiza o perfil do artista no catálogo (nome, gênero e músicas publicadas).
@@ -188,13 +195,67 @@ class AppState(private val ctx: Context) {
     fun removePost(id: String) { myPosts.removeAll { it.id == id }; save() }
 
     fun reset() {
-        accountType = ""; artistGenre = "Pop"; myTracks.clear(); myPosts.clear(); Catalog.extra.clear(); Catalog.me = null
-        name = "João"; premium = false; plan = "Mensal"; quality = "Normal"; unread = 3
+        artistGenre = "Pop"; myTracks.clear(); myPosts.clear(); Catalog.extra.clear(); Catalog.me = null
+        premium = false; plan = "Mensal"; quality = "Normal"; unread = 3
         liked.clear(); recents.clear(); playlists.clear(); savedPlaylists.clear(); savedAlbums.clear()
         followed.clear(); downloads.clear(); searches.clear(); likedPosts.clear(); savedPosts.clear(); comments.clear()
         followed.addAll(listOf("luna", "rafa"))
         liked.addAll(listOf("t0", "t28", "t24"))
         save()
+    }
+
+    // ───── Contas (login local) ─────
+    private fun hash(pass: String, salt: String): String {
+        val d = java.security.MessageDigest.getInstance("SHA-256").digest((salt + pass).toByteArray())
+        return d.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun accounts(): JSONObject = try { JSONObject(accPrefs.getString("accounts", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
+
+    // Limpa tudo da memória (a conta atual continua guardada no aparelho).
+    private fun wipe() {
+        accountType = ""; artistGenre = "Pop"; myTracks.clear(); myPosts.clear(); Catalog.extra.clear(); Catalog.me = null
+        name = "João"; premium = false; hadPremium = false; plan = "Mensal"; quality = "Normal"; unread = 3
+        liked.clear(); recents.clear(); playlists.clear(); savedPlaylists.clear(); savedAlbums.clear()
+        followed.clear(); downloads.clear(); searches.clear(); likedPosts.clear(); savedPosts.clear(); comments.clear()
+    }
+
+    // Cria a conta e já entra. Devolve a mensagem de erro, ou null se deu certo.
+    fun register(nm: String, mail: String, pass: String, type: String, genre: String): String? {
+        val e = mail.trim().lowercase()
+        val acc = accounts()
+        if (acc.has(e)) return "Já existe uma conta com esse e-mail. Toque em Entrar."
+        val salt = java.util.UUID.randomUUID().toString()
+        acc.put(e, JSONObject().put("salt", salt).put("hash", hash(pass, salt)))
+        accPrefs.edit().putString("accounts", acc.toString()).putString("session", e).apply()
+        wipe()
+        email = e
+        name = nm.trim(); accountType = type; artistGenre = genre
+        followed.addAll(listOf("luna", "rafa"))
+        liked.addAll(listOf("t0", "t28", "t24"))
+        syncMe()
+        save()
+        return null
+    }
+
+    // Entra numa conta que já existe. Devolve a mensagem de erro, ou null se deu certo.
+    fun login(mail: String, pass: String): String? {
+        val e = mail.trim().lowercase()
+        val o = accounts().optJSONObject(e) ?: return "Não achamos conta com esse e-mail."
+        if (hash(pass, o.optString("salt")) != o.optString("hash")) return "Senha incorreta."
+        accPrefs.edit().putString("session", e).apply()
+        wipe()
+        email = e
+        load()
+        syncMe()
+        return null
+    }
+
+    fun logout() {
+        save()
+        accPrefs.edit().remove("session").apply()
+        wipe()
+        email = ""
     }
 
     // Liga/desliga um item de uma lista e salva. Devolve true se ficou ligado.

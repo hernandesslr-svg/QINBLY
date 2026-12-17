@@ -65,6 +65,7 @@ fun SheetHost(c: Ctx) {
         "subscribe" -> SubscribeModal(c, s.arg)
         "rename" -> RenameModal(c, s.arg)
         "name" -> NameModal(c)
+        "logout" -> LogoutModal(c)
         "confirmdel" -> ConfirmDeleteModal(c, s.arg)
         "post" -> PostMenu(c, s.arg)
     }
@@ -195,6 +196,26 @@ private fun NameModal(c: Ctx) {
                 c.app.syncMe()
                 c.app.save()
                 c.close()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LogoutModal(c: Ctx) {
+    Modal(onDismiss = { c.close() }) {
+        T("Sair da conta?", 22f, true, S.TX)
+        Spacer(Modifier.height(8.dp))
+        T("Suas playlists e curtidas continuam salvas neste aparelho. É só entrar de novo.", 15f, false, S.MU)
+        Spacer(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GhostButton("Cancelar", modifier = Modifier.weight(1f)) { c.close() }
+            PinkButton("Sair", modifier = Modifier.weight(1f)) {
+                if (c.player.playing) c.player.toggle()
+                c.close()
+                c.nav.stack.clear()
+                c.nav.tab = Tab.Home
+                c.app.logout()
             }
         }
     }
