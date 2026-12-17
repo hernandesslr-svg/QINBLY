@@ -413,7 +413,7 @@ fun SettingsScreen(c: Ctx) {
         SheetRow(Ico.Queue, "Limpar histórico de reprodução") { c.app.recents.clear(); c.app.save(); c.toast("Histórico apagado") }
         SheetRow(Ico.ArrowDown, "Remover todos os downloads") { c.app.downloads.clear(); c.app.save(); c.toast("Downloads removidos") }
         SheetRow(Ico.Trash, "Redefinir o app de teste", S.RED) { c.app.reset(); c.toast("App redefinido") }
-        T("SONORA Teste · versão de exemplo, sem servidor. As músicas são sintetizadas no aparelho.", 13f, false, S.MU, Modifier.padding(16.dp))
+        T("SONORA · versão de exemplo, sem servidor. As músicas são sintetizadas no aparelho.", 13f, false, S.MU, Modifier.padding(16.dp))
     }
 }
 

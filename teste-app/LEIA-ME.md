@@ -1,4 +1,4 @@
-# SONORA Teste
+# SONORA
 
 App de teste, separado do app de verdade (QINBLY).
 
