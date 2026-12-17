@@ -43,7 +43,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isFinishing) player?.release()
+        if (isFinishing) {
+            stopService(android.content.Intent(this, PlaybackService::class.java))
+            player?.release()
+        }
     }
 }
 
@@ -56,6 +59,28 @@ fun SonoraApp(app: AppState, player: Player) {
 
     // Deixa uma música pronta no mini player (sem tocar).
     LaunchedEffect(Unit) { player.preload(app.recents.firstOrNull() ?: "t28") }
+    // Pede autorização para mostrar a notificação do player (Android 13 ou mais novo).
+    val notifPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
+    LaunchedEffect(app.loggedIn) {
+        if (app.loggedIn && android.os.Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
+    // Enquanto toca, mantém o serviço de reprodução ligado (música continua com a tela apagada).
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { player.playing to player.current }.collect { (playing, t) ->
+            val svc = android.content.Intent(context, PlaybackService::class.java)
+            if (playing && t != null) {
+                svc.putExtra("title", t.title)
+                svc.putExtra("artist", Catalog.artist(t.artistId)?.name ?: "")
+                try { context.startForegroundService(svc) } catch (e: Exception) { }
+            } else {
+                context.stopService(svc)
+            }
+        }
+    }
     // Relógio do player: avança a barra, troca de música e conta o anúncio.
     LaunchedEffect(Unit) {
         while (true) {
