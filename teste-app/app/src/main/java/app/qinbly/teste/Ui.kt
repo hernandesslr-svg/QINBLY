@@ -2,6 +2,8 @@ package app.qinbly.teste
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.StartOffsetType
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -261,18 +263,22 @@ fun Verified(size: Dp = 18.dp) {
 @Composable
 fun EqIcon(size: Dp = 34.dp, color: Color = S.PINK) {
     val t = rememberInfiniteTransition(label = "eq")
-    val periods = listOf(620, 480, 700, 540, 660)
-    val lows = listOf(0.25f, 0.2f, 0.3f, 0.2f, 0.25f)
+    val periods = listOf(640, 520, 720, 560, 680)
+    val phases = listOf(0, 330, 140, 450, 240)
     val hs = periods.mapIndexed { i, p ->
-        t.animateFloat(lows[i], 1f, infiniteRepeatable(tween(p, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b$i")
+        t.animateFloat(
+            0.22f, 0.95f,
+            infiniteRepeatable(tween(p, easing = FastOutSlowInEasing), RepeatMode.Reverse, StartOffset(phases[i], StartOffsetType.FastForward)),
+            label = "b$i"
+        )
     }
     Canvas(modifier = Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val sw = w * 0.125f
+        val sw = w * 0.1f
         for (i in 0 until 5) {
-            val x = w * (0.17f + i * 0.165f)
-            val bh = h * 0.9f * hs[i].value
+            val x = w * (0.12f + i * 0.19f)
+            val bh = h * hs[i].value
             drawLine(color, Offset(x, h / 2f - bh / 2f), Offset(x, h / 2f + bh / 2f), strokeWidth = sw, cap = StrokeCap.Round)
         }
     }
@@ -281,7 +287,7 @@ fun EqIcon(size: Dp = 34.dp, color: Color = S.PINK) {
 @Composable
 fun Logo() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        EqIcon(34.dp, S.PINK)
+        EqIcon(26.dp, S.PINK)
         Spacer(Modifier.width(6.dp))
         T("SONORA", 28f, true, S.TX)
     }
