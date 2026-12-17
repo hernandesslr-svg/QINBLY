@@ -2976,8 +2976,9 @@ private fun NotificationsPage(
     // Mensagens pertencem à aba Mensagens; Avisos mostra somente atividade e avisos do sistema.
     val visible = notifications.filter { item ->
         item.kind != "message" && item.kind != "follow_request" && when (selectedFilter) {
-            "Atividades" -> item.kind != "system"
-            "Do ${QinblyBrand.Name}" -> item.kind == "system"
+            "Seguidores" -> item.kind == "follow" || item.kind == "follow_accepted"
+            "Atividades" -> item.kind != "system" && item.kind != "follow" && item.kind != "follow_accepted"
+            "Sistema" -> item.kind == "system"
             else -> true
         }
     }
@@ -2997,7 +2998,9 @@ private fun NotificationsPage(
             }
         }
     }
-    Column(Modifier.fillMaxSize().background(QiblyTheme.background).padding(horizontal = 16.dp, vertical = 10.dp)) {
+    // Fundo com um brilho roxo no alto (em vez de tudo preto/branco liso).
+    val glowTop = if (QiblyTheme.dark) Color(0xFF2E1065) else Color(0xFFE9DDFF)
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to glowTop, 0.5f to QiblyTheme.background)).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
             Text("Atividade", color = QiblyTheme.text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -3039,19 +3042,19 @@ private fun NotificationsPage(
         // Abas sublinhadas (esboço): o que cada aba filtra continua igual.
         Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) {
             Row(Modifier.fillMaxWidth()) {
-                listOf("Todas", "Atividades", "Do ${QinblyBrand.Name}").forEach { label ->
+                listOf("Todas", "Seguidores", "Atividades", "Sistema").forEach { label ->
                     val selected = selectedFilter == label
                     Column(Modifier.weight(1f).clickable { selectedFilter = label }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.Center) {
                             Text(if (label == "Todas") "Tudo" else label, color = if (selected) QiblyTheme.text else QiblyTheme.secondary, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
                         }
-                        Box(Modifier.fillMaxWidth().height(3.dp).background(if (selected) QiblyTheme.text else Color.Transparent))
+                        Box(Modifier.fillMaxWidth().height(3.dp).background(if (selected) QinblyBrand.Logo else Color.Transparent))
                     }
                 }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(QiblyTheme.border))
         }
-        if (followRequests.isNotEmpty()) {
+        if (followRequests.isNotEmpty() && (selectedFilter == "Todas" || selectedFilter == "Seguidores")) {
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).clickable { showFollowRequests = true }.padding(horizontal = 10.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -3067,7 +3070,7 @@ private fun NotificationsPage(
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = QinblyBrand.Accent) }
             token.isBlank() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Entre na sua conta para ver as notificações.", color = RemoteAppearance.screenSecondaryTextColor) }
-            visible.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            visible.isEmpty() && !(selectedFilter == "Seguidores" && followBackList.isNotEmpty()) -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.size(84.dp).clip(CircleShape).background(qinblyAccentBrush(0.10f)), contentAlignment = Alignment.Center) {
                         QinblyAccentIcon(androidx.compose.material.icons.Icons.Outlined.NotificationsNone, contentDescription = null, modifier = Modifier.size(42.dp))
@@ -3128,7 +3131,7 @@ private fun NotificationsPage(
                         item(key = "h_old") { Text(if (fresh.isEmpty()) "Recentes" else "Anteriores", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontSize = 19.sp, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
                         items(olderShown, key = { it.id }) { NotificationRow(it) }
                     }
-                    if (selectedFilter == "Todas" && followBackList.isNotEmpty()) {
+                    if (selectedFilter == "Seguidores" && followBackList.isNotEmpty()) {
                         item(key = "fb_header") {
                             Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
                                 Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(1.dp).background(RemoteAppearance.feedDividerColor.copy(alpha = 0.45f)))
@@ -9448,11 +9451,10 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     }
                 }
             }
-            // Notificações ficam aqui (antes era o sino do Início): "Notificações" e "Novos seguidores" abaixo das bolinhas.
+            // Notificações ficam aqui (antes era o sino do Início): uma linha só, abaixo das bolinhas. Seguidores e avisos do sistema são abas dentro dela.
             if (selectedFilter != "Solicitações") {
                 listOf(
-                    Triple("Notificações", "Curtidas, comentários e menções", unreadNotifications),
-                    Triple("Novos seguidores", "Quem começou a te seguir", 0)
+                    Triple("Notificações", "Seguidores, curtidas, comentários e avisos", unreadNotifications)
                 ).forEach { (title, subtitle, badge) ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(onClick = onNotifications).padding(vertical = 4.dp),
@@ -10837,47 +10839,6 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
             }.start()
         })
         QinblyProfileLinks(ownParts.links)
-        if (username.isNotBlank()) {
-            // Resumo dos últimos N dias (esboço aprovado). Seguidores ganhos: conta a partir do registro diário feito neste aparelho.
-            // Visualizações e curtidas: das publicações feitas nesse período.
-            val sumPrefs = remember { snapContext.getSharedPreferences("qinbly_profile_snapshot", android.content.Context.MODE_PRIVATE) }
-            var summaryDays by remember { mutableIntStateOf(sumPrefs.getInt("summary_days", 10)) }
-            val viewsById = remember(username) { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
-            LaunchedEffect(followersCount, loadingPosts) {
-                if (!loadingPosts) {
-                    val key = "fsnap_" + java.time.LocalDate.now().toString()
-                    if (!sumPrefs.contains(key)) sumPrefs.edit().putInt(key, followersCount).apply()
-                }
-            }
-            LaunchedEffect(profilePosts) {
-                val token = profilePrefs.getString("token", null)
-                if (!token.isNullOrBlank()) {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        for (pp in profilePosts.take(40)) {
-                            if (viewsById.containsKey(pp.id)) continue
-                            try { viewsById[pp.id] = QinblyApi.getPostStats(token, pp.id).views } catch (_: Exception) { }
-                        }
-                    }
-                }
-            }
-            val cutoff = System.currentTimeMillis() - summaryDays * 86_400_000L
-            val recentPosts = profilePosts.filter { (qinblyIsoMillis(it.createdAt) ?: 0L) >= cutoff }
-            val gain = run {
-                val today = java.time.LocalDate.now()
-                var d = today.minusDays(summaryDays.toLong())
-                var base = -1
-                while (!d.isAfter(today)) { val v = sumPrefs.getInt("fsnap_" + d.toString(), -1); if (v >= 0) { base = v; break }; d = d.plusDays(1) }
-                if (base < 0) 0 else maxOf(0, followersCount - base)
-            }
-            QinblyProfileSummaryCard(
-                days = summaryDays,
-                onDays = { summaryDays = it; sumPrefs.edit().putInt("summary_days", it).apply() },
-                followersGain = gain,
-                views = recentPosts.sumOf { viewsById[it.id] ?: 0 },
-                likes = recentPosts.sumOf { it.likes },
-                onLikes = { showTopPosts = true }
-            )
-        }
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QinblyGrayButton("Editar perfil", Modifier.weight(1f)) { if (username.isBlank()) onAuth() else onEdit() }
             QinblyGrayButton("Compartilhar perfil", Modifier.weight(1f)) {
