@@ -1,9 +1,15 @@
 package app.qinbly.teste
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 data class Artist(val id: String, val name: String, val genre: String, val art: Int, val bio: String, val fans: String)
 data class Track(
     val id: String, val title: String, val artistId: String, val albumId: String, val art: Int,
-    val dur: Int, val genre: String, val seed: Int, val live: Boolean = false, val plays: Int = 0
+    val dur: Int, val genre: String, val seed: Int, val live: Boolean = false, val plays: Int = 0,
+    val explicit: Boolean = false
 )
 data class Album(val id: String, val title: String, val artistId: String, val art: Int, val year: Int, val trackIds: List<String>)
 data class Playlist(val id: String, val title: String, val desc: String, val art: Int, val trackIds: List<String>)
@@ -76,8 +82,14 @@ object Catalog {
     private val artistById = artists.associateBy { it.id }
     private val albumById = albums.associateBy { it.id }
 
-    fun track(id: String): Track? = byId[id]
-    fun artist(id: String): Artist? = artistById[id]
+    // Conteúdo do próprio usuário artista (músicas publicadas e o perfil dele).
+    val extra = mutableStateListOf<Track>()
+    var me by mutableStateOf<Artist?>(null)
+    val allTracks: List<Track> get() = tracks + extra
+    val allArtists: List<Artist> get() = artists + listOfNotNull(me)
+
+    fun track(id: String): Track? = byId[id] ?: extra.firstOrNull { it.id == id }
+    fun artist(id: String): Artist? = artistById[id] ?: (if (id == "me") me else null)
     fun album(id: String): Album? = albumById[id]
 
     private fun pick(vararg genres: String, take: Int = 10): List<String> =

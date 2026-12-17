@@ -42,13 +42,10 @@ fun HomeScreen(c: Ctx) {
     val greet = if (hour in 5..11) "Bom dia" else if (hour in 12..17) "Boa tarde" else "Boa noite"
     val sub = if (hour in 5..11) "Que tal começar o dia com música boa?" else if (hour in 12..17) "Uma trilha para a sua tarde." else "Que tal uma boa música para relaxar?"
     Page(glow = true) {
-        TopBar {
-            IconBtn(Ico.Search, onClick = { c.nav.open("search") })
-            AvatarBtn(c)
-        }
+        TopBar { TopActions(c) }
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(54.dp).clip(CircleShape).background(Color(0x449B4DFF)), contentAlignment = Alignment.Center) {
-                Ic(if (greet == "Boa noite") Ico.Moon else Ico.Sun, 28.dp, Color(0xFFD9C2FF))
+            Box(modifier = Modifier.size(54.dp).clip(CircleShape).background(Color(0x33FF8A1F)), contentAlignment = Alignment.Center) {
+                Ic(if (greet == "Boa noite") Ico.Moon else Ico.Sun, 28.dp, Color(0xFFFFC98A))
             }
             Spacer(Modifier.width(12.dp))
             Column {
@@ -73,11 +70,21 @@ fun HomeScreen(c: Ctx) {
             }
         }
         Section("Ouça novamente", onAll = { c.nav.open("list", "recent") }, all = "Ver tudo")
-        val again = if (c.app.recents.isNotEmpty()) c.app.recents.toList().take(8) else Catalog.tracks.sortedByDescending { it.plays }.take(8).map { it.id }
+        val again = if (c.app.recents.isNotEmpty()) c.app.recents.toList().take(8) else Catalog.allTracks.sortedByDescending { it.plays }.take(8).map { it.id }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(again) { id ->
                 val t = Catalog.track(id)
                 if (t != null) CoverCard(t.art, t.title, Catalog.artist(t.artistId)?.name ?: "", 112) { c.player.playList(again, again.indexOf(id)) }
+            }
+        }
+        if (c.app.myTracks.isNotEmpty()) {
+            Section("Seus lançamentos")
+            val mine = c.app.myTracks.map { it.id }
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(mine) { id ->
+                    val t = Catalog.track(id)
+                    if (t != null) CoverCard(t.art, t.title, "Publicada por você", 112) { c.player.playList(mine, mine.indexOf(id)) }
+                }
             }
         }
         Section("Mixes para você", onAll = { c.nav.open("list", "mixes") }, all = "Ver tudo")
@@ -101,7 +108,6 @@ private fun PostCard(c: Ctx, p: Post) {
     val artist = Catalog.artist(p.artistId) ?: return
     val liked = c.app.likedPosts.contains(p.id)
     val saved = c.app.savedPosts.contains(p.id)
-    val commentCount = p.comments + (c.app.comments[p.id]?.size ?: 0)
     Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(CardShape).background(S.CARD).border(1.dp, S.LN, CardShape)) {
         Row(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.clip(CircleShape).clickable { c.openArtist(artist.id) }) { Avatar(artist.art, 52.dp) }
@@ -114,7 +120,6 @@ private fun PostCard(c: Ctx, p: Post) {
                 }
                 T(p.ago + " · " + p.kind, 14f, false, S.MU)
             }
-            Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { c.sheet("post", p.id) }, contentAlignment = Alignment.Center) { Ic(Ico.Dots, 26.dp, S.TX) }
         }
         T(p.text, 16f, false, S.TX, Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
         if (p.trackId != null) {
@@ -126,7 +131,7 @@ private fun PostCard(c: Ctx, p: Post) {
                     T(mmss(t?.dur ?: 0), 14f, true, Color.White)
                 }
             }
-        } else {
+        } else if (p.images > 0) {
             Row(modifier = Modifier.padding(horizontal = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Art(artist.art, Modifier.weight(1f).aspectRatio(0.9f), RoundedCornerShape(12.dp))
                 Art(artist.art + 2, Modifier.weight(1f).aspectRatio(0.9f), RoundedCornerShape(12.dp))
@@ -135,28 +140,19 @@ private fun PostCard(c: Ctx, p: Post) {
                 }
             }
         }
+        // Só duas ações: curtir (coração vermelho) e salvar.
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(modifier = Modifier.weight(1f).clickable {
                 c.app.toggle(c.app.likedPosts, p.id)
             }, verticalAlignment = Alignment.CenterVertically) {
-                Ic(if (liked) Ico.HeartF else Ico.Heart, 26.dp, if (liked) S.PINK else S.TX)
+                Ic(if (liked) Ico.HeartF else Ico.Heart, 26.dp, if (liked) S.RED else S.TX)
                 Spacer(Modifier.width(6.dp))
                 T(countText(p.likes + if (liked) 1 else 0), 14f, false, S.TX, maxLines = 1)
             }
-            Row(modifier = Modifier.weight(1f).clickable { c.sheet("comments", p.id) }, verticalAlignment = Alignment.CenterVertically) {
-                Ic(Ico.Comment, 25.dp, S.TX)
-                Spacer(Modifier.width(6.dp))
-                T(countText(commentCount), 14f, false, S.TX, maxLines = 1)
-            }
-            Row(modifier = Modifier.weight(1.5f).clickable { c.share(artist.name + ": " + p.text) }, verticalAlignment = Alignment.CenterVertically) {
-                Ic(Ico.Send, 25.dp, S.TX)
-                Spacer(Modifier.width(6.dp))
-                T("Compartilhar", 14f, false, S.TX, maxLines = 1)
-            }
-            Row(modifier = Modifier.weight(1f).clickable {
+            Row(modifier = Modifier.clickable {
                 c.app.toggle(c.app.savedPosts, p.id)
                 c.toast(if (saved) "Removido dos salvos" else "Publicação salva")
-            }, verticalAlignment = Alignment.CenterVertically) {
+            }.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Ic(Ico.Save, 25.dp, if (saved) S.PINK else S.TX)
                 Spacer(Modifier.width(6.dp))
                 T(if (saved) "Salvo" else "Salvar", 14f, false, if (saved) S.PINK else S.TX, maxLines = 1)
@@ -168,17 +164,15 @@ private fun PostCard(c: Ctx, p: Post) {
 @Composable
 fun MixScreen(c: Ctx) {
     var tab by remember { mutableStateOf("Para você") }
+    val all = c.app.myPosts.toList() + Catalog.posts
     val list = when (tab) {
-        "Seguindo" -> Catalog.posts.filter { c.app.followed.contains(it.artistId) }
-        "Lançamentos" -> Catalog.posts.filter { it.kind == "Lançamento" }
-        "Bastidores" -> Catalog.posts.filter { it.kind == "Bastidores" }
-        else -> Catalog.posts
+        "Seguindo" -> all.filter { c.app.followed.contains(it.artistId) }
+        "Lançamentos" -> all.filter { it.kind == "Lançamento" }
+        "Bastidores" -> all.filter { it.kind == "Bastidores" }
+        else -> all
     }
     Page(glow = true) {
-        TopBar {
-            BellBtn(c)
-            AvatarBtn(c)
-        }
+        TopBar { TopActions(c) }
         BigTitle("Mix", "Novidades, clipes e conteúdos dos artistas")
         ChipRow {
             listOf("Para você", "Seguindo", "Lançamentos", "Bastidores").forEach { t -> PinkChip(t, tab == t) { tab = t } }
@@ -193,15 +187,10 @@ fun MixScreen(c: Ctx) {
     }
 }
 
-// ───────────── Explorar ─────────────
+// ───────────── Categorias e destaques (aparecem na aba Buscar) ─────────────
 @Composable
-fun ExploreScreen(c: Ctx) {
-    Page {
-        TopBar {
-            IconBtn(Ico.Search, onClick = { c.nav.open("search") })
-            AvatarBtn(c)
-        }
-        BigTitle("Explorar")
+fun ExploreSections(c: Ctx) {
+    run {
         Section("Categorias")
         val cats = listOf(
             Triple("Playlists", Ico.Note, 1) to "playlists", Triple("Álbuns", Ico.Disc, 2) to "albums", Triple("Ao Vivo", Ico.Live, 3) to "radios",
@@ -268,21 +257,19 @@ private class LibItem(val kind: String, val id: String, val title: String, val s
 
 @Composable
 fun LibraryScreen(c: Ctx) {
-    var tab by remember { mutableStateOf("Playlists") }
+    val tab = c.nav.libTab
     var az by remember { mutableStateOf(false) }
     var grid by remember { mutableStateOf(false) }
     Page {
-        TopBar {
-            IconBtn(Ico.Search, onClick = { c.nav.open("search") })
-            IconBtn(Ico.Plus, onClick = { c.sheet("newpl", "") })
-        }
+        TopBar { TopActions(c) }
         BigTitle("Sua biblioteca")
         ChipRow {
-            PinkChip("Playlists", tab == "Playlists", Ico.PlaylistAdd) { tab = "Playlists" }
-            PinkChip("Artistas", tab == "Artistas", Ico.User) { tab = "Artistas" }
-            PinkChip("Álbuns", tab == "Álbuns", Ico.Disc) { tab = "Álbuns" }
-            PinkChip("Músicas", tab == "Músicas", Ico.Note) { tab = "Músicas" }
-            PinkChip("Baixadas", tab == "Baixadas", Ico.ArrowDown) { tab = "Baixadas" }
+            PinkChip("Playlists", tab == "Playlists", Ico.PlaylistAdd) { c.nav.libTab = "Playlists" }
+            PinkChip("Salvos", tab == "Salvos", Ico.Save) { c.nav.libTab = "Salvos" }
+            PinkChip("Artistas", tab == "Artistas", Ico.User) { c.nav.libTab = "Artistas" }
+            PinkChip("Álbuns", tab == "Álbuns", Ico.Disc) { c.nav.libTab = "Álbuns" }
+            PinkChip("Músicas", tab == "Músicas", Ico.Note) { c.nav.libTab = "Músicas" }
+            PinkChip("Baixadas", tab == "Baixadas", Ico.ArrowDown) { c.nav.libTab = "Baixadas" }
         }
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(modifier = Modifier.clickable { az = !az }, verticalAlignment = Alignment.CenterVertically) {
@@ -295,7 +282,30 @@ fun LibraryScreen(c: Ctx) {
             Spacer(Modifier.weight(1f))
             Box(modifier = Modifier.clip(CircleShape).clickable { grid = !grid }.padding(4.dp)) { Ic(if (grid) Ico.Queue else Ico.Grid, 26.dp, S.TX) }
         }
-        if (tab == "Músicas" || tab == "Baixadas") {
+        if (tab == "Salvos") {
+            val saved = c.app.savedPosts.toList().mapNotNull { id -> (c.app.myPosts + Catalog.posts).firstOrNull { it.id == id } }
+            if (saved.isEmpty()) {
+                T("Salve publicações do Mix (ícone de marcador) e elas aparecem aqui.", 16f, false, S.MU, Modifier.padding(24.dp), center = true)
+            }
+            saved.forEach { p ->
+                val ar = Catalog.artist(p.artistId)
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(S.CARD)
+                        .border(1.dp, S.LN, RoundedCornerShape(16.dp)).clickable { if (ar != null) c.openArtist(ar.id) }.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Art((ar?.art ?: 0) + 1, Modifier.size(64.dp), RoundedCornerShape(10.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        T(ar?.name ?: "", 17f, true, S.TX, maxLines = 1)
+                        T(p.text.replace("\n", " "), 14f, false, S.MU, maxLines = 2)
+                    }
+                    Box(modifier = Modifier.size(44.dp).clip(CircleShape).clickable { c.app.toggle(c.app.savedPosts, p.id); c.toast("Removido dos salvos") }, contentAlignment = Alignment.Center) {
+                        Ic(Ico.Save, 24.dp, S.PINK)
+                    }
+                }
+            }
+        } else if (tab == "Músicas" || tab == "Baixadas") {
             val ids = if (tab == "Músicas") c.app.liked.toList() else c.app.downloads.toList()
             val shown = if (az) ids.sortedBy { Catalog.track(it)?.title ?: "" } else ids
             if (shown.isEmpty()) {
@@ -395,10 +405,7 @@ private fun Perk(icon: androidx.compose.ui.graphics.vector.ImageVector, title: S
 fun PremiumScreen(c: Ctx) {
     var plan by remember { mutableStateOf("Mensal") }
     Page(glow = true) {
-        TopBar {
-            BellBtn(c)
-            AvatarBtn(c)
-        }
+        TopBar { TopActions(c) }
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Ic(Ico.Crown, 40.dp, Color(0xFFFFB86B))
             Row(verticalAlignment = Alignment.CenterVertically) {

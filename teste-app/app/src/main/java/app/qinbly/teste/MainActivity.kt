@@ -77,14 +77,17 @@ fun SonoraApp(app: AppState, player: Player) {
 
     val top = nav.stack.lastOrNull()
     Box(modifier = Modifier.fillMaxSize().background(S.BG)) {
-        if (top?.kind == "player") {
+        if (app.accountType.isEmpty()) {
+            WelcomeScreen(c)
+        } else if (top?.kind == "player") {
             PlayerScreen(c)
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 Box(modifier = Modifier.weight(1f)) {
                     if (top != null) {
                         when (top.kind) {
-                            "search" -> SearchScreen(c)
+                            "profile" -> ProfileScreen(c)
+                            "publish" -> PublishScreen(c)
                             "playlist" -> PlaylistScreen(c, top.arg)
                             "album" -> AlbumScreen(c, top.arg)
                             "artist" -> ArtistScreen(c, top.arg)
@@ -99,7 +102,7 @@ fun SonoraApp(app: AppState, player: Player) {
                         when (nav.tab) {
                             Tab.Home -> HomeScreen(c)
                             Tab.Mix -> MixScreen(c)
-                            Tab.Explore -> ExploreScreen(c)
+                            Tab.Search -> SearchScreen(c)
                             Tab.Library -> LibraryScreen(c)
                             Tab.Premium -> PremiumScreen(c)
                         }
@@ -114,7 +117,7 @@ fun SonoraApp(app: AppState, player: Player) {
         if (msg != null) {
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 150.dp, start = 24.dp, end = 24.dp)
-                    .clip(RoundedCornerShape(24.dp)).background(Color(0xEE2B2236)).padding(horizontal = 18.dp, vertical = 12.dp)
+                    .clip(RoundedCornerShape(24.dp)).background(Color(0xEE2A2730)).padding(horizontal = 18.dp, vertical = 12.dp)
             ) { T(msg, 15f, true, S.TX, center = true) }
         }
     }

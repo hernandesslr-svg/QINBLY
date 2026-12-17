@@ -49,7 +49,7 @@ fun MiniPlayer(c: Ctx) {
                 modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 11.dp, bottom = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(modifier = Modifier.size(46.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2B2236)), contentAlignment = Alignment.Center) { T("AD", 15f, true, S.MU) }
+                Box(modifier = Modifier.size(46.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2A2730)), contentAlignment = Alignment.Center) { T("AD", 15f, true, S.MU) }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     T("Anúncio · ${kotlin.math.ceil(p.adLeft).toInt()}s", 17f, true, S.TX, maxLines = 1)
@@ -77,7 +77,7 @@ fun MiniPlayer(c: Ctx) {
                     c.toast(if (on) "Adicionada às curtidas" else "Removida das curtidas")
                 }, contentAlignment = Alignment.Center) {
                     val liked = c.app.isLiked(t.id)
-                    Ic(if (liked) Ico.HeartF else Ico.Heart, 27.dp, if (liked) S.PINK else S.TX)
+                    Ic(if (liked) Ico.HeartF else Ico.Heart, 27.dp, if (liked) S.RED else S.TX)
                 }
                 Box(modifier = Modifier.size(44.dp).clip(CircleShape).clickable { p.toggle() }, contentAlignment = Alignment.Center) {
                     Ic(if (p.playing) Ico.Pause else Ico.Play, 28.dp, S.TX)
@@ -86,7 +86,7 @@ fun MiniPlayer(c: Ctx) {
             }
         }
         val frac = if (t.live || t.dur == 0) 0.5f else (p.pos / t.dur).coerceIn(0f, 1f)
-        Box(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0xFF3A3345))) {
+        Box(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0xFF3A3642))) {
             Box(modifier = Modifier.fillMaxWidth(frac).fillMaxHeight().background(S.PINK))
         }
     }
@@ -105,7 +105,7 @@ fun PlayerScreen(c: Ctx) {
     val liked = c.app.isLiked(t.id)
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(0f to Color(0xFF3A0F5C), 0.6f to S.BG))
+            .background(Brush.verticalGradient(0f to Color(0xFF2A1A0C), 0.6f to S.BG))
             .statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 22.dp)
     ) {
@@ -139,7 +139,7 @@ fun PlayerScreen(c: Ctx) {
             if (!t.live) Box(modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
                 val on = c.app.toggle(c.app.liked, t.id)
                 c.toast(if (on) "Adicionada às curtidas" else "Removida das curtidas")
-            }, contentAlignment = Alignment.Center) { Ic(if (liked) Ico.HeartF else Ico.Heart, 30.dp, if (liked) S.PINK else S.TX) }
+            }, contentAlignment = Alignment.Center) { Ic(if (liked) Ico.HeartF else Ico.Heart, 30.dp, if (liked) S.RED else S.TX) }
         }
         Spacer(Modifier.height(6.dp))
         if (t.live) {
@@ -153,7 +153,7 @@ fun PlayerScreen(c: Ctx) {
                 value = shown,
                 onValueChange = { dragging = true; drag = it },
                 onValueChangeFinished = { p.seek(drag * dur); dragging = false },
-                colors = SliderDefaults.colors(thumbColor = S.PINK, activeTrackColor = S.PINK, inactiveTrackColor = Color(0xFF3A3345))
+                colors = SliderDefaults.colors(thumbColor = S.PINK, activeTrackColor = S.PINK, inactiveTrackColor = Color(0xFF3A3642))
             )
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
                 T(mmss((shown * dur).toInt()), 14f, false, S.MU, Modifier.weight(1f))

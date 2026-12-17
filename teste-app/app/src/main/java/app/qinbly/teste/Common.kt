@@ -44,6 +44,7 @@ class Sheet(val kind: String, val arg: String = "", val arg2: String = "")
 // Navegação: uma aba na base e uma pilha de telas por cima (detalhes, busca, player...).
 class Nav {
     var tab by mutableStateOf(Tab.Home)
+    var libTab by mutableStateOf("Playlists")
     val stack = mutableStateListOf<Route>()
     fun open(kind: String, arg: String = "") { stack.add(Route(kind, arg)) }
     fun goTab(t: Tab) { stack.clear(); tab = t }
@@ -83,7 +84,7 @@ class Ctx(val context: Context, val app: AppState, val player: Player, val nav: 
 // Página com rolagem e (opcional) brilho roxo no alto.
 @Composable
 fun Page(glow: Boolean = false, content: @Composable () -> Unit) {
-    val bg = if (glow) Brush.verticalGradient(0f to Color(0xFF2A0B45), 0.5f to S.BG) else Brush.verticalGradient(0f to S.BG, 1f to S.BG)
+    val bg = if (glow) Brush.verticalGradient(0f to Color(0xFF1A130C), 0.45f to S.BG) else Brush.verticalGradient(0f to S.BG, 1f to S.BG)
     Column(
         modifier = Modifier.fillMaxSize().background(bg).statusBarsPadding().verticalScroll(rememberScrollState())
     ) {
@@ -115,8 +116,25 @@ fun DetailBar(c: Ctx, title: String = "", right: @Composable () -> Unit = {}) {
 @Composable
 fun AvatarBtn(c: Ctx) {
     Box(
-        modifier = Modifier.padding(start = 2.dp, end = 4.dp).clip(CircleShape).clickable { c.nav.open("settings") }
+        modifier = Modifier.padding(start = 2.dp, end = 4.dp).clip(CircleShape).clickable { c.nav.open("profile") }
     ) { Avatar(1, 46.dp) }
+}
+
+// Botão redondo laranja "+": só aparece para contas de artista e abre a tela de publicar.
+@Composable
+fun PublishBtn(c: Ctx) {
+    Box(
+        modifier = Modifier.padding(horizontal = 4.dp).size(36.dp).clip(CircleShape).background(PinkBrush).clickable { c.nav.open("publish") },
+        contentAlignment = Alignment.Center
+    ) { Ic(Ico.Plus, 22.dp, Color.White) }
+}
+
+// Ações do topo de todas as abas: [+ só artista] sino e foto do perfil.
+@Composable
+fun TopActions(c: Ctx) {
+    if (c.app.isArtist) PublishBtn(c)
+    BellBtn(c)
+    AvatarBtn(c)
 }
 
 @Composable
@@ -201,7 +219,7 @@ fun PinkButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVect
 fun GhostButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Row(
-        modifier = modifier.height(52.dp).clip(shape).border(1.dp, S.LN, shape).background(Color(0xFF1E1827)).clickable { onClick() }.padding(horizontal = 22.dp),
+        modifier = modifier.height(52.dp).clip(shape).border(1.dp, S.LN, shape).background(Color(0xFF1E1B24)).clickable { onClick() }.padding(horizontal = 22.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {

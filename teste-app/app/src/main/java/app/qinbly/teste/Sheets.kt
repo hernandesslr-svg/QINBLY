@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun InputField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF241B2F)).padding(horizontal = 14.dp, vertical = 13.dp)
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF241F2B)).padding(horizontal = 14.dp, vertical = 13.dp)
     ) {
         if (value.isEmpty()) T(hint, 16f, false, S.MU)
         BasicTextField(
@@ -91,7 +91,7 @@ private fun TrackSheet(c: Ctx, id: String) {
     BottomSheet(onDismiss = { c.close() }) {
         SheetHeader(t.art, t.title, artist?.name ?: "")
         if (!t.live) {
-            SheetRow(if (liked) Ico.HeartF else Ico.Heart, if (liked) "Remover das curtidas" else "Curtir", if (liked) S.PINK else S.TX) {
+            SheetRow(if (liked) Ico.HeartF else Ico.Heart, if (liked) "Remover das curtidas" else "Curtir", if (liked) S.RED else S.TX) {
                 c.app.toggle(c.app.liked, id)
                 c.toast(if (liked) "Removida das curtidas" else "Adicionada às músicas curtidas")
                 c.close()
@@ -192,6 +192,7 @@ private fun NameModal(c: Ctx) {
             GhostButton("Cancelar", modifier = Modifier.weight(1f)) { c.close() }
             PinkButton("Salvar", modifier = Modifier.weight(1f)) {
                 if (name.isNotBlank()) c.app.name = name.trim()
+                c.app.syncMe()
                 c.app.save()
                 c.close()
             }

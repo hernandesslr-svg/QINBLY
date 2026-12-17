@@ -50,19 +50,19 @@ import androidx.compose.ui.unit.sp
 
 // Cores do app de música (tema escuro com rosa e roxo neon).
 object S {
-    val BG = Color(0xFF0A0610)
+    val BG = Color(0xFF0B0A0E)
     val TX = Color(0xFFFFFFFF)
-    val MU = Color(0xFFA9A0B5)
-    val CARD = Color(0xFF130E1B)
-    val LN = Color(0xFF2B2236)
-    val PINK = Color(0xFFFF2E93)
-    val MAG = Color(0xFFD61CC8)
-    val VIO = Color(0xFF9B4DFF)
-    val RED = Color(0xFFFF3B5C)
+    val MU = Color(0xFFA29DAD)
+    val CARD = Color(0xFF17151C)
+    val LN = Color(0xFF25222B)
+    val PINK = Color(0xFFFF8A1F) // cor de destaque (laranja): só botão principal, abas e itens ativos
+    val MAG = Color(0xFFFF5A2B)
+    val VIO = Color(0xFF6D4AFF)
+    val RED = Color(0xFFFF2D3F) // só o coração curtido
     val GREEN = Color(0xFF34C759)
 }
 
-val PinkBrush: Brush = Brush.horizontalGradient(listOf(Color(0xFFD61CC8), Color(0xFFFF4D7D)))
+val PinkBrush: Brush = Brush.horizontalGradient(listOf(Color(0xFFFF9A2E), Color(0xFFFF5A2B)))
 
 // ───────────── Ícones (grade 24x24, traço fino) ─────────────
 private fun line(name: String, path: String, stroke: Float = 1.7f): ImageVector =
@@ -95,6 +95,11 @@ private const val P_SAVE = "M6.5 3.5h11a1 1 0 0 1 1 1V21L12 16.5 5.5 21V4.5a1 1 
 private const val P_CIRCLE = "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z"
 
 object Ico {
+    val SearchB: ImageVector by lazy { line("search_b", "M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0zM16.2 16.2L21 21", 3f) }
+    val WaveB: ImageVector by lazy { line("wave_b", "M4 10v4M8 6.5v11M12 3v18M16 7v10M20 10v4", 3f) }
+    val LibraryB: ImageVector by lazy { line("library_b", "M5 4v16M10 4v16M14.5 5.5l4.5 14", 3f) }
+    val CrownF: ImageVector by lazy { solid("crown_f", "M3.5 9l4.3 3.8L12 5.5l4.2 7.3L20.5 9l-1.7 9.5H5.2zM6 21h12") }
+    val Upload: ImageVector by lazy { line("upload", "M12 16V4M7 9l5-5 5 5M4 20h16", 1.9f) }
     val Home: ImageVector by lazy { line("home", P_HOME, 1.6f) }
     val HomeF: ImageVector by lazy { solid("home_f", P_HOME) }
     val Wave: ImageVector by lazy { line("wave", "M4 10v4M8 6.5v11M12 3v18M16 7v10M20 10v4", 2.2f) }
@@ -185,13 +190,13 @@ fun Modifier.tap(onClick: () -> Unit): Modifier =
 
 // Capas de exemplo (degradês), no lugar das fotos.
 private val ARTS = listOf(
-    listOf(0xFFFFA23A, 0xFFE0307A, 0xFF4A1A8C),
-    listOf(0xFF2A1060, 0xFF7B2FF7, 0xFFE040FB),
-    listOf(0xFF2B0A12, 0xFF8B1226, 0xFFFF3B5C),
-    listOf(0xFF081A3A, 0xFF1E5EFF, 0xFF8A3FFC),
-    listOf(0xFF05261B, 0xFF0E8F5B, 0xFF1ED8A0),
-    listOf(0xFF3A1200, 0xFFE8641B, 0xFFFFC04D),
-    listOf(0xFF1A0B2E, 0xFF5B1B96, 0xFFC03BD8)
+    listOf(0xFF6D4AFF, 0xFF4A7BFF, 0xFF2D9CFF),
+    listOf(0xFF0FB5A6, 0xFF1A8FD0, 0xFF2D6BFF),
+    listOf(0xFFE8478B, 0xFFB045C0, 0xFF7B3FE4),
+    listOf(0xFF38D68A, 0xFF1FB28F, 0xFF0E8F9C),
+    listOf(0xFFFFB02E, 0xFFFF7A2E, 0xFFFF5A2B),
+    listOf(0xFFD6335A, 0xFF9A2A78, 0xFF5A1E8C),
+    listOf(0xFF3AA0FF, 0xFF5A7CFF, 0xFF6A5CFF)
 )
 
 @Composable
@@ -213,7 +218,7 @@ fun PlayBadge(size: Dp = 34.dp, modifier: Modifier = Modifier) {
 
 @Composable
 fun Avatar(i: Int, size: Dp, ring: Boolean = true) {
-    val outer = if (ring) Modifier.size(size).border(2.dp, PinkBrush, CircleShape).padding(3.dp) else Modifier.size(size)
+    val outer = if (ring) Modifier.size(size).border(2.dp, SolidColor(Color(0xFF3A3642)), CircleShape).padding(3.dp) else Modifier.size(size)
     Box(modifier = outer) {
         Art(i + 1, Modifier.fillMaxSize(), CircleShape) {
             Box(
@@ -239,7 +244,7 @@ fun Avatar(i: Int, size: Dp, ring: Boolean = true) {
 @Composable
 fun Verified(size: Dp = 18.dp) {
     Box(
-        modifier = Modifier.size(size).clip(CircleShape).background(S.VIO),
+        modifier = Modifier.size(size).clip(CircleShape).background(S.PINK),
         contentAlignment = Alignment.Center
     ) { Ic(Ico.Check, size * 0.62f, Color.White) }
 }
@@ -291,8 +296,8 @@ fun Section(title: String, onAll: (() -> Unit)? = null, all: String = "Ver todos
     ) {
         T(title, 22f, true, S.TX, Modifier.weight(1f))
         if (onAll != null) Row(modifier = Modifier.clickable { onAll() }, verticalAlignment = Alignment.CenterVertically) {
-            T(all, 15f, true, S.PINK)
-            Ic(Ico.ChevR, 15.dp, S.PINK)
+            T(all, 15f, true, S.TX)
+            Ic(Ico.ChevR, 15.dp, S.TX)
         }
     }
 }
@@ -301,7 +306,7 @@ fun Section(title: String, onAll: (() -> Unit)? = null, all: String = "Ver todos
 fun PinkChip(text: String, selected: Boolean, icon: ImageVector? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(21.dp)
     val base = Modifier.height(42.dp).clip(shape)
-    val styled = if (selected) base.background(PinkBrush) else base.background(Color(0xFF1E1827)).border(1.dp, S.LN, shape)
+    val styled = if (selected) base.background(PinkBrush) else base.background(Color(0xFF1E1B24)).border(1.dp, S.LN, shape)
     Row(
         modifier = styled.clickable { onClick() }.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -315,41 +320,36 @@ fun PinkChip(text: String, selected: Boolean, icon: ImageVector? = null, onClick
 }
 
 // ───────────── Barra de baixo ─────────────
-enum class Tab { Home, Mix, Explore, Library, Premium }
+enum class Tab { Home, Mix, Search, Library, Premium }
 
 @Composable
-private fun NavItem(label: String, icon: ImageVector, on: Boolean, onClick: () -> Unit) {
-    val c = if (on) S.PINK else S.TX
+private fun NavItem(label: String, icon: ImageVector, iconOn: ImageVector, on: Boolean, onClick: () -> Unit) {
+    val c = if (on) Color.White else S.MU
     Column(
         modifier = Modifier.width(72.dp).clickable { onClick() },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Ic(icon, 27.dp, c)
+        Ic(if (on) iconOn else icon, 27.dp, c)
         Spacer(Modifier.height(3.dp))
         T(label, 13f, on, c, maxLines = 1)
-        Spacer(Modifier.height(3.dp))
-        Box(
-            modifier = Modifier.width(40.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
-                .background(if (on) S.PINK else Color.Transparent)
-        )
     }
 }
 
-// Início · Mix · Explorar · Biblioteca · Premium
+// Início · Mix · Buscar · Biblioteca · Premium (o item ativo fica todo branco)
 @Composable
 fun BottomBar(active: Tab, onTab: (Tab) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().background(S.BG)) {
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(S.LN))
         Row(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 8.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 10.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            NavItem("Início", if (active == Tab.Home) Ico.HomeF else Ico.Home, active == Tab.Home) { onTab(Tab.Home) }
-            NavItem("Mix", Ico.Wave, active == Tab.Mix) { onTab(Tab.Mix) }
-            NavItem("Explorar", Ico.Compass, active == Tab.Explore) { onTab(Tab.Explore) }
-            NavItem("Biblioteca", Ico.Library, active == Tab.Library) { onTab(Tab.Library) }
-            NavItem("Premium", Ico.Crown, active == Tab.Premium) { onTab(Tab.Premium) }
+            NavItem("Início", Ico.Home, Ico.HomeF, active == Tab.Home) { onTab(Tab.Home) }
+            NavItem("Mix", Ico.Wave, Ico.WaveB, active == Tab.Mix) { onTab(Tab.Mix) }
+            NavItem("Buscar", Ico.Search, Ico.SearchB, active == Tab.Search) { onTab(Tab.Search) }
+            NavItem("Biblioteca", Ico.Library, Ico.LibraryB, active == Tab.Library) { onTab(Tab.Library) }
+            NavItem("Premium", Ico.Crown, Ico.CrownF, active == Tab.Premium) { onTab(Tab.Premium) }
         }
     }
 }

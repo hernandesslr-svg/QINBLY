@@ -107,12 +107,12 @@ fun ListScreen(c: Ctx, kind: String) {
                 }
             }
             "top" -> {
-                val ids = Catalog.tracks.sortedByDescending { it.plays }.take(20).map { it.id }
+                val ids = Catalog.allTracks.sortedByDescending { it.plays }.take(20).map { it.id }
                 ids.forEachIndexed { i, id -> TrackRow(c, id, ids, i) }
             }
             "foryou" -> {
                 val followed = c.app.followed.toSet()
-                val ids = Catalog.tracks.sortedByDescending { (if (it.artistId in followed) 1_000_000_000 else 0) + it.plays }.take(20).map { it.id }
+                val ids = Catalog.allTracks.sortedByDescending { (if (it.artistId in followed) 1_000_000_000 else 0) + it.plays }.take(20).map { it.id }
                 ids.forEachIndexed { i, id -> TrackRow(c, id, ids, i) }
             }
             "recent" -> {
@@ -182,7 +182,7 @@ fun ArtistScreen(c: Ctx, id: String) {
     val a = Catalog.artist(id)
     if (a == null) { Page { DetailBar(c, "Artista"); T("Artista não encontrado.", 16f, false, S.MU, Modifier.padding(24.dp)) }; return }
     val following = c.app.followed.contains(id)
-    val ids = Catalog.tracks.filter { it.artistId == id }.map { it.id }
+    val ids = Catalog.allTracks.filter { it.artistId == id }.map { it.id }
     Page(glow = true) {
         DetailBar(c, "") { IconBtn(Ico.Share, onClick = { c.share("Conheça ${a.name} no SONORA!") }) }
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -217,8 +217,8 @@ fun ArtistScreen(c: Ctx, id: String) {
 
 @Composable
 fun GenreScreen(c: Ctx, genre: String) {
-    val ids = Catalog.tracks.filter { it.genre == genre }.map { it.id }
-    val artists = Catalog.artists.filter { it.genre == genre }
+    val ids = Catalog.allTracks.filter { it.genre == genre }.map { it.id }
+    val artists = Catalog.allArtists.filter { it.genre == genre }
     Page(glow = true) {
         DetailBar(c, "")
         Art(Catalog.genreArt(genre), Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(140.dp), RoundedCornerShape(20.dp)) {
@@ -249,24 +249,18 @@ fun GenreScreen(c: Ctx, genre: String) {
 fun SearchScreen(c: Ctx) {
     var query by remember { mutableStateOf("") }
     val q = query.trim()
-    val songs = if (q.length < 2) emptyList() else Catalog.tracks.filter { t -> t.title.contains(q, true) || (Catalog.artist(t.artistId)?.name ?: "").contains(q, true) || t.genre.contains(q, true) }
+    val songs = if (q.length < 2) emptyList() else Catalog.allTracks.filter { t -> t.title.contains(q, true) || (Catalog.artist(t.artistId)?.name ?: "").contains(q, true) || t.genre.contains(q, true) }
     val albums = if (q.length < 2) emptyList() else Catalog.albums.filter { a -> a.title.contains(q, true) || (Catalog.artist(a.artistId)?.name ?: "").contains(q, true) }
-    val artists = if (q.length < 2) emptyList() else Catalog.artists.filter { a -> a.name.contains(q, true) || a.genre.contains(q, true) }
+    val artists = if (q.length < 2) emptyList() else Catalog.allArtists.filter { a -> a.name.contains(q, true) || a.genre.contains(q, true) }
     val lists = if (q.length < 2) emptyList() else Catalog.allPlaylists.filter { it.title.contains(q, true) }
     Page {
-        Row(modifier = Modifier.fillMaxWidth().height(60.dp).padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(Ico.Back, onClick = { c.nav.back() })
-            Logo()
-            Spacer(Modifier.weight(1f))
-            BellBtn(c)
-            IconBtn(Ico.Gear, onClick = { c.nav.open("settings") })
-        }
+        TopBar { TopActions(c) }
         BigTitle("Buscar")
         Spacer(Modifier.height(10.dp))
         val fieldShape = RoundedCornerShape(28.dp)
         Row(
             modifier = Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(56.dp).clip(fieldShape).background(Color(0xFF120B1C))
-                .border(2.dp, Brush.horizontalGradient(listOf(S.VIO, S.MAG)), fieldShape).padding(horizontal = 16.dp),
+                .border(2.dp, PinkBrush, fieldShape).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Ic(Ico.Search, 28.dp, S.TX)
@@ -295,7 +289,7 @@ fun SearchScreen(c: Ctx) {
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     c.app.searches.toList().forEach { r ->
                         Row(
-                            modifier = Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF1E1827)).border(1.dp, S.LN, RoundedCornerShape(22.dp))
+                            modifier = Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF1E1B24)).border(1.dp, S.LN, RoundedCornerShape(22.dp))
                                 .clickable { query = r }.padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -308,10 +302,9 @@ fun SearchScreen(c: Ctx) {
                     }
                 }
             }
-            Section("Gêneros musicais")
-            GenreGrid(c)
+            ExploreSections(c)
             Section("Em alta")
-            val hot = Catalog.tracks.sortedByDescending { it.plays }.take(5).map { it.id }
+            val hot = Catalog.allTracks.sortedByDescending { it.plays }.take(5).map { it.id }
             hot.forEachIndexed { i, id -> TrackRow(c, id, hot, i) }
         } else {
             T("Resultados da busca", 22f, true, S.TX, Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp))
@@ -378,7 +371,7 @@ fun NotifsScreen(c: Ctx) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val a = n.artistId?.let { Catalog.artist(it) }
-                if (a != null) Avatar(a.art, 52.dp) else Box(modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0x33FF2E93)), contentAlignment = Alignment.Center) { Ic(Ico.Crown, 26.dp, S.PINK) }
+                if (a != null) Avatar(a.art, 52.dp) else Box(modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0x33FF8A1F)), contentAlignment = Alignment.Center) { Ic(Ico.Crown, 26.dp, S.PINK) }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     T(n.text, 16f, false, S.TX)

@@ -24,6 +24,12 @@ class AppState(private val ctx: Context) {
     var plan by mutableStateOf("Mensal")
     var quality by mutableStateOf("Normal")
     var unread by mutableStateOf(3)
+    // Tipo de conta: "" (ainda não escolheu), "user" (só ouve) ou "artist" (ouve e publica).
+    var accountType by mutableStateOf("")
+    var artistGenre by mutableStateOf("Pop")
+    val myTracks = mutableStateListOf<Track>()
+    val myPosts = mutableStateListOf<Post>()
+    val isArtist: Boolean get() = accountType == "artist"
 
     val liked = mutableStateListOf<String>()
     val recents = mutableStateListOf<String>()
@@ -60,6 +66,20 @@ class AppState(private val ctx: Context) {
             plan = o.optString("plan", "Mensal")
             quality = o.optString("quality", "Normal")
             unread = o.optInt("unread", 3)
+            accountType = o.optString("accountType", "")
+            artistGenre = o.optString("artistGenre", "Pop")
+            val mt = o.optJSONArray("myTracks")
+            if (mt != null) for (i in 0 until mt.length()) {
+                val t = mt.getJSONObject(i)
+                myTracks.add(Track(t.getString("id"), t.getString("title"), "me", "", t.optInt("art"), t.optInt("dur", 180), t.optString("genre", "Pop"), t.optInt("seed"), explicit = t.optBoolean("explicit")))
+            }
+            val mp = o.optJSONArray("myPosts")
+            if (mp != null) for (i in 0 until mp.length()) {
+                val p = mp.getJSONObject(i)
+                val tid = p.optString("trackId", "")
+                myPosts.add(Post(p.getString("id"), "me", p.optString("kind", "Novidade"), p.optString("text"), p.optString("ago", "Agora"), 0, 0, if (tid.isBlank()) null else tid, 0))
+            }
+            syncMe()
             liked.addAll(strings(o.optJSONArray("liked")))
             recents.addAll(strings(o.optJSONArray("recents")))
             savedPlaylists.addAll(strings(o.optJSONArray("savedPlaylists")))
@@ -87,6 +107,23 @@ class AppState(private val ctx: Context) {
         o.put("plan", plan)
         o.put("quality", quality)
         o.put("unread", unread)
+        o.put("accountType", accountType)
+        o.put("artistGenre", artistGenre)
+        val mt = JSONArray()
+        myTracks.forEach { t ->
+            val to = JSONObject()
+            to.put("id", t.id); to.put("title", t.title); to.put("art", t.art); to.put("dur", t.dur)
+            to.put("genre", t.genre); to.put("seed", t.seed); to.put("explicit", t.explicit)
+            mt.put(to)
+        }
+        o.put("myTracks", mt)
+        val mp = JSONArray()
+        myPosts.forEach { p ->
+            val po = JSONObject()
+            po.put("id", p.id); po.put("kind", p.kind); po.put("text", p.text); po.put("ago", p.ago); po.put("trackId", p.trackId ?: "")
+            mp.put(po)
+        }
+        o.put("myPosts", mp)
         o.put("liked", JSONArray(liked.toList()))
         o.put("recents", JSONArray(recents.toList()))
         o.put("savedPlaylists", JSONArray(savedPlaylists.toList()))
@@ -111,7 +148,47 @@ class AppState(private val ctx: Context) {
         prefs.edit().putString("data", o.toString()).apply()
     }
 
+    // Atualiza o perfil do artista no catálogo (nome, gênero e músicas publicadas).
+    fun syncMe() {
+        Catalog.extra.clear()
+        if (isArtist || myTracks.isNotEmpty()) {
+            Catalog.me = Artist("me", name, artistGenre, 1, "Artista no SONORA.", "0")
+            Catalog.extra.addAll(myTracks)
+        } else Catalog.me = null
+    }
+
+    fun becomeArtist(genre: String) {
+        accountType = "artist"
+        artistGenre = genre
+        syncMe()
+        save()
+    }
+
+    fun publishTrack(title: String, genre: String, explicit: Boolean, art: Int, dur: Int): Track {
+        val t = Track("m" + System.currentTimeMillis(), title, "me", "", art, dur.coerceAtLeast(30), genre, (title.hashCode() and 0x7fffffff) % 997, explicit = explicit)
+        myTracks.add(0, t)
+        syncMe()
+        save()
+        return t
+    }
+
+    fun removeTrack(id: String) {
+        myTracks.removeAll { it.id == id }
+        liked.remove(id); recents.remove(id); downloads.remove(id)
+        playlists.forEach { it.tracks.remove(id) }
+        syncMe()
+        save()
+    }
+
+    fun publishPost(kind: String, text: String, trackId: String?) {
+        myPosts.add(0, Post("mp" + System.currentTimeMillis(), "me", kind, text, "Agora", 0, 0, trackId, 0))
+        save()
+    }
+
+    fun removePost(id: String) { myPosts.removeAll { it.id == id }; save() }
+
     fun reset() {
+        accountType = ""; artistGenre = "Pop"; myTracks.clear(); myPosts.clear(); Catalog.extra.clear(); Catalog.me = null
         name = "João"; premium = false; plan = "Mensal"; quality = "Normal"; unread = 3
         liked.clear(); recents.clear(); playlists.clear(); savedPlaylists.clear(); savedAlbums.clear()
         followed.clear(); downloads.clear(); searches.clear(); likedPosts.clear(); savedPosts.clear(); comments.clear()
