@@ -259,27 +259,27 @@ fun Verified(size: Dp = 18.dp) {
     ) { Ic(Ico.Check, size * 0.62f, Color.White) }
 }
 
-// Ícone de ondas do logo: as barras sobem e descem sem parar, como um equalizador tocando.
+// Mesmo ícone de ondas de sempre (5 barras), só que as barras se mexem como se estivesse tocando.
 @Composable
 fun EqIcon(size: Dp = 34.dp, color: Color = S.PINK) {
     val t = rememberInfiniteTransition(label = "eq")
     val periods = listOf(640, 520, 720, 560, 680)
     val phases = listOf(0, 330, 140, 450, 240)
+    val base = listOf(2f, 5.5f, 9f, 5f, 2f) // meia altura de cada barra no ícone original (grade 24)
     val hs = periods.mapIndexed { i, p ->
         t.animateFloat(
-            0.22f, 0.95f,
+            0.6f, 1.2f,
             infiniteRepeatable(tween(p, easing = FastOutSlowInEasing), RepeatMode.Reverse, StartOffset(phases[i], StartOffsetType.FastForward)),
             label = "b$i"
         )
     }
     Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val sw = w * 0.1f
+        val k = this.size.width / 24f
         for (i in 0 until 5) {
-            val x = w * (0.12f + i * 0.19f)
-            val bh = h * hs[i].value
-            drawLine(color, Offset(x, h / 2f - bh / 2f), Offset(x, h / 2f + bh / 2f), strokeWidth = sw, cap = StrokeCap.Round)
+            val x = (4f + i * 4f) * k
+            val half = base[i] * hs[i].value * k
+            val cy = 12f * k
+            drawLine(color, Offset(x, cy - half), Offset(x, cy + half), strokeWidth = 2.2f * k, cap = StrokeCap.Round)
         }
     }
 }
@@ -287,7 +287,7 @@ fun EqIcon(size: Dp = 34.dp, color: Color = S.PINK) {
 @Composable
 fun Logo() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        EqIcon(26.dp, S.PINK)
+        EqIcon(34.dp, S.PINK)
         Spacer(Modifier.width(6.dp))
         T("SONORA", 28f, true, S.TX)
     }
