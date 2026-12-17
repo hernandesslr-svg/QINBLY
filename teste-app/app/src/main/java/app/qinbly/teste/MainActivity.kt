@@ -59,14 +59,25 @@ fun SonoraApp(app: AppState, player: Player) {
 
     // Deixa uma música pronta no mini player (sem tocar).
     LaunchedEffect(Unit) { player.preload(app.recents.firstOrNull() ?: "t28") }
-    // Pede autorização para mostrar a notificação do player (Android 13 ou mais novo).
-    val notifPermission = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    // Pede as autorizações do app logo na primeira vez que a pessoa entra.
+    val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
     ) { }
     LaunchedEffect(app.loggedIn) {
-        if (app.loggedIn && android.os.Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (app.loggedIn) {
+            val sdk = android.os.Build.VERSION.SDK_INT
+            val want = ArrayList<String>()
+            if (sdk >= 33) {
+                want.add(android.Manifest.permission.POST_NOTIFICATIONS)
+                want.add(android.Manifest.permission.READ_MEDIA_AUDIO)
+                want.add(android.Manifest.permission.READ_MEDIA_IMAGES)
+            } else {
+                want.add(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
+            if (sdk >= 31) want.add(android.Manifest.permission.BLUETOOTH_CONNECT)
+            val missing = want.filter { context.checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+            if (missing.isNotEmpty()) permLauncher.launch(missing.toTypedArray())
+        }
     }
     // Enquanto toca, mantém o serviço de reprodução ligado (música continua com a tela apagada).
     LaunchedEffect(Unit) {

@@ -6,6 +6,14 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Notificação do player (Android 13 ou mais novo pede autorização) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Música e áudio do aparelho (escolher a música para publicar) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Fotos (foto de perfil e capa das músicas) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- Dispositivos por perto: fone Bluetooth, caixa de som e carro -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <!-- Tocar música com a tela apagada ou em outro app -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
