@@ -13,8 +13,9 @@ android {
         applicationId = "app.qinbly.teste"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "teste-0.1"
+        // O CI manda o número da execução: cada APK novo tem versionCode maior, então o Android sempre aceita como atualização.
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("versionName") as String?) ?: "teste-0.1"
     }
 
     compileOptions {

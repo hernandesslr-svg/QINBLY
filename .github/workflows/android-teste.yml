@@ -73,7 +73,7 @@ jobs:
           QINBLY_KEY_PASSWORD: ${{ secrets.VYBORA_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace -PversionCode="${{ github.run_number }}" -PversionName="teste-${{ github.run_number }}"
 
       - name: Rename APK
         shell: bash
