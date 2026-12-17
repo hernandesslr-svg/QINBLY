@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
-        android:label="QINBLY Teste"
+        android:label="SONORA Teste"
         android:theme="@style/Theme.Teste">
         <activity
             android:name=".MainActivity"
