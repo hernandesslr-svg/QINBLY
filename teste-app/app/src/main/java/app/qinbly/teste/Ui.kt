@@ -199,7 +199,7 @@ fun Modifier.tap(onClick: () -> Unit): Modifier =
     this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
 
 // Capas de exemplo (degradês), no lugar das fotos.
-private val ARTS = listOf(
+internal val ARTS = listOf(
     listOf(0xFF6D4AFF, 0xFF4A7BFF, 0xFF2D9CFF),
     listOf(0xFF0FB5A6, 0xFF1A8FD0, 0xFF2D6BFF),
     listOf(0xFFE8478B, 0xFFB045C0, 0xFF7B3FE4),

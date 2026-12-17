@@ -103,97 +103,97 @@ fun PlayerScreen(c: Ctx) {
     val dur = if (t.live) 1 else t.dur
     val shown = if (dragging) drag else (p.pos / dur).coerceIn(0f, 1f)
     val liked = c.app.isLiked(t.id)
-    Column(
-        modifier = Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(0f to Color(0xFF2A1A0C), 0.6f to S.BG))
-            .statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp)
-    ) {
-        Row(modifier = Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(44.dp).clip(CircleShape).clickable { c.nav.back() }, contentAlignment = Alignment.Center) { Ic(Ico.ChevD, 30.dp, S.TX) }
-            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                T("TOCANDO AGORA", 12f, true, S.MU)
-                T(if (t.live) "Rádio ao vivo" else "Fila de reprodução", 14f, false, S.TX, maxLines = 1)
+    val soft = Color(0xC7FFFFFF)
+    val kbps = if (c.app.quality == "Alta" && c.app.premium) "320 kbps" else "128 kbps"
+    // A capa preenche a tela toda; um escurecido cresce para baixo para o texto ficar legível.
+    Box(modifier = Modifier.fillMaxSize()) {
+        Art(t.art, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape)
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Brush.verticalGradient(0f to Color(0x4D0A090E), 0.45f to Color(0x8C0A090E), 1f to Color(0xE60A090E))
+            )
+        )
+        if (p.adLeft > 0f) Box(modifier = Modifier.fillMaxSize().background(Color(0xDD000000)), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                T("Anúncio", 22f, true, S.TX)
+                T("${kotlin.math.ceil(p.adLeft).toInt()}s", 36f, true, S.PINK)
+                T("Assine o Premium para ouvir sem anúncios", 14f, false, S.MU, Modifier.padding(top = 6.dp, start = 20.dp, end = 20.dp), center = true)
             }
-            Box(modifier = Modifier.size(44.dp).clip(CircleShape).clickable { c.sheet("track", t.id) }, contentAlignment = Alignment.Center) { Ic(Ico.More, 26.dp, S.TX) }
         }
-        Spacer(Modifier.height(8.dp))
-        Art(t.art, Modifier.fillMaxWidth().aspectRatio(1f).border(1.dp, S.LN, RoundedCornerShape(24.dp)), RoundedCornerShape(24.dp)) {
-            Box(modifier = Modifier.align(Alignment.Center).clip(CircleShape).background(Color(0x22FFFFFF)).size(120.dp), contentAlignment = Alignment.Center) {
-                Ic(Ico.Note, 60.dp, Color(0xAAFFFFFF))
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp)) {
+            Row(modifier = Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(44.dp).clip(CircleShape).clickable { c.nav.back() }, contentAlignment = Alignment.Center) { Ic(Ico.ChevD, 30.dp, Color.White) }
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    T("TOCANDO AGORA", 12f, true, soft)
+                    T(if (t.live) "Rádio ao vivo" else "Fila de reprodução", 14f, false, Color.White, maxLines = 1)
+                }
+                Box(modifier = Modifier.size(44.dp).clip(CircleShape).clickable { c.sheet("track", t.id) }, contentAlignment = Alignment.Center) { Ic(Ico.More, 26.dp, Color.White) }
             }
-            if (p.adLeft > 0f) Box(modifier = Modifier.fillMaxSize().background(Color(0xDD000000)), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    T("Anúncio", 22f, true, S.TX)
-                    T("${kotlin.math.ceil(p.adLeft).toInt()}s", 36f, true, S.PINK)
-                    T("Assine o Premium para ouvir sem anúncios", 14f, false, S.MU, Modifier.padding(top = 6.dp, start = 20.dp, end = 20.dp), center = true)
+            Spacer(Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    T(t.title, 28f, true, Color.White, maxLines = 1)
+                    Box(modifier = Modifier.clickable { if (artist != null) c.openArtist(artist.id) }) { T(artist?.name ?: "", 17f, false, soft, maxLines = 1) }
+                }
+                if (!t.live) Box(modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
+                    val on = c.app.toggle(c.app.liked, t.id)
+                    c.toast(if (on) "Adicionada às curtidas" else "Removida das curtidas")
+                }, contentAlignment = Alignment.Center) { Ic(if (liked) Ico.HeartF else Ico.Heart, 30.dp, if (liked) S.RED else Color.White) }
+            }
+            Spacer(Modifier.height(6.dp))
+            if (t.live) {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(S.RED).padding(horizontal = 9.dp, vertical = 3.dp)) { T("AO VIVO", 13f, true, Color.White) }
+                    Spacer(Modifier.width(10.dp))
+                    T(mmss(p.pos.toInt()), 15f, false, soft)
+                }
+            } else {
+                Slider(
+                    value = shown,
+                    onValueChange = { dragging = true; drag = it },
+                    onValueChangeFinished = { p.seek(drag * dur); dragging = false },
+                    colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = S.PINK, inactiveTrackColor = Color(0x47FFFFFF))
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.weight(1f)) { if (!t.live) T(mmss((shown * dur).toInt()), 14f, false, soft) }
+                Box(
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x4D000000)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(10.dp))
+                        .clickable { c.nav.goTab(Tab.Premium) }.padding(horizontal = 9.dp, vertical = 3.dp)
+                ) { T(kbps, 11f, true, Color.White) }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { if (!t.live) T("-" + mmss(((1f - shown) * dur).toInt()), 14f, false, soft) }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(52.dp).clip(CircleShape).clickable { p.shuffle = !p.shuffle }, contentAlignment = Alignment.Center) {
+                    Ic(Ico.Shuffle, 28.dp, if (p.shuffle) S.PINK else soft)
+                }
+                Box(modifier = Modifier.size(60.dp).clip(CircleShape).clickable { p.prev() }, contentAlignment = Alignment.Center) { Ic(Ico.Prev, 36.dp, Color.White) }
+                Box(modifier = Modifier.size(76.dp).clip(CircleShape).background(PinkBrush).clickable { p.toggle() }, contentAlignment = Alignment.Center) {
+                    Ic(if (p.playing) Ico.Pause else Ico.Play, 40.dp, Color.White)
+                }
+                Box(modifier = Modifier.size(60.dp).clip(CircleShape).clickable { p.next() }, contentAlignment = Alignment.Center) { Ic(Ico.Next, 36.dp, Color.White) }
+                Box(modifier = Modifier.size(52.dp).clip(CircleShape).clickable { p.repeat = (p.repeat + 1) % 3 }, contentAlignment = Alignment.Center) {
+                    Ic(Ico.Repeat, 28.dp, if (p.repeat > 0) S.PINK else soft)
+                    if (p.repeat == 2) T("1", 11f, true, S.PINK, Modifier.align(Alignment.Center))
                 }
             }
-        }
-        Spacer(Modifier.height(18.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                T(t.title, 26f, true, S.TX, maxLines = 1)
-                Box(modifier = Modifier.clickable { if (artist != null) c.openArtist(artist.id) }) { T(artist?.name ?: "", 17f, false, S.MU, maxLines = 1) }
-            }
-            if (!t.live) Box(modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
-                val on = c.app.toggle(c.app.liked, t.id)
-                c.toast(if (on) "Adicionada às curtidas" else "Removida das curtidas")
-            }, contentAlignment = Alignment.Center) { Ic(if (liked) Ico.HeartF else Ico.Heart, 30.dp, if (liked) S.RED else S.TX) }
-        }
-        Spacer(Modifier.height(6.dp))
-        if (t.live) {
-            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(S.RED).padding(horizontal = 9.dp, vertical = 3.dp)) { T("AO VIVO", 13f, true, Color.White) }
+            Spacer(Modifier.height(18.dp))
+            // Só ícones: playlist na esquerda; compartilhar e fila juntos na direita.
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!t.live) Box(modifier = Modifier.size(48.dp).clip(CircleShape).clickable { c.sheet("addto", t.id) }, contentAlignment = Alignment.Center) {
+                    Ic(Ico.PlaylistAdd, 28.dp, Color.White)
+                }
+                Spacer(Modifier.weight(1f))
+                Box(modifier = Modifier.size(48.dp).clip(CircleShape).clickable { c.share("Ouça “${t.title}” de ${artist?.name ?: ""} no SONORA!") }, contentAlignment = Alignment.Center) {
+                    Ic(Ico.Share, 22.dp, Color.White)
+                }
                 Spacer(Modifier.width(10.dp))
-                T(mmss(p.pos.toInt()), 15f, false, S.MU)
+                Box(modifier = Modifier.size(48.dp).clip(CircleShape).clickable { c.nav.open("queue") }, contentAlignment = Alignment.Center) {
+                    Ic(Ico.Queue, 28.dp, Color.White)
+                }
             }
-        } else {
-            Slider(
-                value = shown,
-                onValueChange = { dragging = true; drag = it },
-                onValueChangeFinished = { p.seek(drag * dur); dragging = false },
-                colors = SliderDefaults.colors(thumbColor = S.PINK, activeTrackColor = S.PINK, inactiveTrackColor = Color(0xFF3A3642))
-            )
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
-                T(mmss((shown * dur).toInt()), 14f, false, S.MU, Modifier.weight(1f))
-                T("-" + mmss(((1f - shown) * dur).toInt()), 14f, false, S.MU)
-            }
+            Spacer(Modifier.height(10.dp))
         }
-        Spacer(Modifier.height(10.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(52.dp).clip(CircleShape).clickable { p.shuffle = !p.shuffle }, contentAlignment = Alignment.Center) {
-                Ic(Ico.Shuffle, 28.dp, if (p.shuffle) S.PINK else S.TX)
-            }
-            Box(modifier = Modifier.size(60.dp).clip(CircleShape).clickable { p.prev() }, contentAlignment = Alignment.Center) { Ic(Ico.Prev, 36.dp, S.TX) }
-            Box(modifier = Modifier.size(76.dp).clip(CircleShape).background(PinkBrush).clickable { p.toggle() }, contentAlignment = Alignment.Center) {
-                Ic(if (p.playing) Ico.Pause else Ico.Play, 40.dp, Color.White)
-            }
-            Box(modifier = Modifier.size(60.dp).clip(CircleShape).clickable { p.next() }, contentAlignment = Alignment.Center) { Ic(Ico.Next, 36.dp, S.TX) }
-            Box(modifier = Modifier.size(52.dp).clip(CircleShape).clickable { p.repeat = (p.repeat + 1) % 3 }, contentAlignment = Alignment.Center) {
-                Ic(Ico.Repeat, 28.dp, if (p.repeat > 0) S.PINK else S.TX)
-                if (p.repeat == 2) T("1", 11f, true, S.PINK, Modifier.align(Alignment.Center))
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { c.nav.open("queue") }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Ic(Ico.Queue, 26.dp, S.TX)
-                T("Fila", 13f, false, S.MU)
-            }
-            if (!t.live) Column(modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { c.sheet("addto", t.id) }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Ic(Ico.PlaylistAdd, 26.dp, S.TX)
-                T("Playlist", 13f, false, S.MU)
-            }
-            Column(modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { c.share("Ouça “${t.title}” de ${artist?.name ?: ""} no SONORA!") }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Ic(Ico.Share, 26.dp, S.TX)
-                T("Enviar", 13f, false, S.MU)
-            }
-            Column(modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { c.nav.goTab(Tab.Premium) }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Ic(Ico.Wave, 26.dp, if (c.app.premium && c.app.quality == "Alta") S.PINK else S.TX)
-                T(if (c.app.quality == "Alta" && c.app.premium) "320 kbps" else "128 kbps", 13f, false, S.MU)
-            }
-        }
-        Spacer(Modifier.height(16.dp))
     }
 }

@@ -38,12 +38,14 @@ class MainActivity : ComponentActivity() {
         val app = AppState(applicationContext)
         val p = Player(app)
         player = p
+        PlaybackService.player = p
         setContent { SonoraApp(app, p) }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         if (isFinishing) {
+            PlaybackService.player = null
             stopService(android.content.Intent(this, PlaybackService::class.java))
             player?.release()
         }
@@ -81,13 +83,18 @@ fun SonoraApp(app: AppState, player: Player) {
     }
     // Enquanto toca, mantém o serviço de reprodução ligado (música continua com a tela apagada).
     LaunchedEffect(Unit) {
+        var svcOn = false
         androidx.compose.runtime.snapshotFlow { player.playing to player.current }.collect { (playing, t) ->
             val svc = android.content.Intent(context, PlaybackService::class.java)
-            if (playing && t != null) {
+            if (t != null && (playing || svcOn)) {
+                svcOn = true
                 svc.putExtra("title", t.title)
                 svc.putExtra("artist", Catalog.artist(t.artistId)?.name ?: "")
-                try { context.startForegroundService(svc) } catch (e: Exception) { }
+                try {
+                    if (playing) context.startForegroundService(svc) else context.startService(svc)
+                } catch (e: Exception) { }
             } else {
+                svcOn = false
                 context.stopService(svc)
             }
         }
