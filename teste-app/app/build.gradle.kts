@@ -26,6 +26,25 @@ android {
         jvmTarget = "17"
     }
 
+    // Se o CI entregar a chave de assinatura (mesma do app original), o APK sai com ela:
+    // assim o "Entrar com Google" reconhece o app. Sem a chave, assina com a de depuração.
+    signingConfigs {
+        create("shared") {
+            val path = System.getenv("QINBLY_KEYSTORE_PATH")
+            if (!path.isNullOrBlank()) {
+                storeFile = file(path)
+                storePassword = System.getenv("QINBLY_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("QINBLY_KEY_ALIAS")
+                keyPassword = System.getenv("QINBLY_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            if (!System.getenv("QINBLY_KEYSTORE_PATH").isNullOrBlank()) signingConfig = signingConfigs.getByName("shared")
+        }
+    }
+
     buildFeatures { compose = true }
 }
 
@@ -37,4 +56,5 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
 }

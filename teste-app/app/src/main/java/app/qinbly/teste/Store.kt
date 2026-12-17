@@ -238,6 +238,30 @@ class AppState(private val ctx: Context) {
         return null
     }
 
+    // Entra (ou cria a conta) com o e-mail que o Google devolveu. A conta do Google não tem senha no app.
+    fun googleSignIn(mail: String, nm: String): String? {
+        val e = mail.trim().lowercase()
+        if (e.isEmpty()) return "O Google não devolveu o e-mail."
+        val acc = accounts()
+        val novo = !acc.has(e)
+        if (novo) acc.put(e, JSONObject().put("salt", "google").put("hash", ""))
+        accPrefs.edit().putString("accounts", acc.toString()).putString("session", e).apply()
+        wipe()
+        email = e
+        if (novo) {
+            name = nm.trim().ifEmpty { e.substringBefore("@") }
+            accountType = "user"
+            followed.addAll(listOf("luna", "rafa"))
+            liked.addAll(listOf("t0", "t28", "t24"))
+            syncMe()
+            save()
+        } else {
+            load()
+            syncMe()
+        }
+        return null
+    }
+
     // Entra numa conta que já existe. Devolve a mensagem de erro, ou null se deu certo.
     fun login(mail: String, pass: String): String? {
         val e = mail.trim().lowercase()

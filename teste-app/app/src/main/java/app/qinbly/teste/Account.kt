@@ -116,6 +116,36 @@ fun AuthScreen(c: Ctx) {
     var genre by remember { mutableStateOf("Pop") }
     var error by remember { mutableStateOf("") }
     val create = mode == "Criar conta"
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val gLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        try {
+            val acc = com.google.android.gms.auth.api.signin.GoogleSignIn.getSignedInAccountFromIntent(res.data)
+                .getResult(com.google.android.gms.common.api.ApiException::class.java)
+            val r = c.app.googleSignIn(acc.email ?: "", acc.displayName ?: "")
+            error = r ?: ""
+            if (r == null) c.toast("Bem-vindo(a)!")
+        } catch (e: com.google.android.gms.common.api.ApiException) {
+            when (e.statusCode) {
+                12501 -> { }
+                10 -> error = "O Google ainda não reconhece este app (código 10). Falta registrar o app no Google Cloud."
+                else -> error = "Não deu para entrar com o Google (código ${e.statusCode})."
+            }
+        }
+    }
+    fun googleLogin() {
+        try {
+            val opts = com.google.android.gms.auth.api.signin.GoogleSignInOptions.Builder(
+                com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN
+            ).requestEmail().requestProfile().build()
+            val client = com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(ctx, opts)
+            // Limpa a conta lembrada para sempre mostrar a lista de contas do aparelho.
+            client.signOut().addOnCompleteListener { gLauncher.launch(client.signInIntent) }
+        } catch (e: Exception) {
+            error = "Não deu para abrir o login do Google neste aparelho."
+        }
+    }
 
     fun submit() {
         val m = mail.trim()
@@ -158,7 +188,7 @@ fun AuthScreen(c: Ctx) {
                 Spacer(Modifier.height(18.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).background(Color.White)
-                        .clickable { c.toast("O login com Google ainda não está ligado neste app de teste.") },
+                        .clickable { error = ""; googleLogin() },
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(modifier = Modifier.size(24.dp).clip(CircleShape).border(1.5.dp, Color(0xFFDADCE0), CircleShape), contentAlignment = Alignment.Center) {

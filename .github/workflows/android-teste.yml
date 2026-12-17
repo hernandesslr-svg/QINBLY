@@ -43,9 +43,34 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+      # Assina com a mesma chave do app original (segredos do repositório), só para o Google reconhecer o app.
+      # Sem os segredos, ou se a chave não for a esperada, o APK sai assinado com a chave de depuração.
+      - name: Prepare signing key
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.VYBORA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.VYBORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.VYBORA_KEY_ALIAS }}
+        run: |
+          set -uo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "Sem segredos de assinatura: usando a chave de depuração."; exit 0
+          fi
+          printf "%s" "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/shared.jks"
+          if keytool -list -v -keystore "$RUNNER_TEMP/shared.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" 2>/dev/null | grep -Fq "4B:E4:31:84:70:0B:86:CF:3A:32:60:4F:74:09:DE:94:17:2A:CB:3A"; then
+            echo "QINBLY_KEYSTORE_PATH=$RUNNER_TEMP/shared.jks" >> "$GITHUB_ENV"
+            echo "Chave conferida: vai assinar com ela."
+          else
+            echo "A chave não é a esperada: usando a chave de depuração."
+          fi
+
       - name: Build debug APK
         working-directory: teste-app
         shell: bash
+        env:
+          QINBLY_KEYSTORE_PASSWORD: ${{ secrets.VYBORA_KEYSTORE_PASSWORD }}
+          QINBLY_KEY_ALIAS: ${{ secrets.VYBORA_KEY_ALIAS }}
+          QINBLY_KEY_PASSWORD: ${{ secrets.VYBORA_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
@@ -56,6 +81,7 @@ jobs:
           set -euo pipefail
           mkdir -p out
           cp teste-app/app/build/outputs/apk/debug/app-debug.apk out/QINBLY-Teste.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/QINBLY-Teste.apk | grep -i "SHA-1" || true
           ls -la out
 
       - name: Upload APK
