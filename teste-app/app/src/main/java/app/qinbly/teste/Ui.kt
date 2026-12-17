@@ -1,5 +1,13 @@
 package app.qinbly.teste
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -249,10 +257,31 @@ fun Verified(size: Dp = 18.dp) {
     ) { Ic(Ico.Check, size * 0.62f, Color.White) }
 }
 
+// Ícone de ondas do logo: as barras sobem e descem sem parar, como um equalizador tocando.
+@Composable
+fun EqIcon(size: Dp = 34.dp, color: Color = S.PINK) {
+    val t = rememberInfiniteTransition(label = "eq")
+    val periods = listOf(620, 480, 700, 540, 660)
+    val lows = listOf(0.25f, 0.2f, 0.3f, 0.2f, 0.25f)
+    val hs = periods.mapIndexed { i, p ->
+        t.animateFloat(lows[i], 1f, infiniteRepeatable(tween(p, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b$i")
+    }
+    Canvas(modifier = Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val sw = w * 0.125f
+        for (i in 0 until 5) {
+            val x = w * (0.17f + i * 0.165f)
+            val bh = h * 0.9f * hs[i].value
+            drawLine(color, Offset(x, h / 2f - bh / 2f), Offset(x, h / 2f + bh / 2f), strokeWidth = sw, cap = StrokeCap.Round)
+        }
+    }
+}
+
 @Composable
 fun Logo() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Ic(Ico.Wave, 34.dp, S.PINK)
+        EqIcon(34.dp, S.PINK)
         Spacer(Modifier.width(6.dp))
         T("SONORA", 28f, true, S.TX)
     }
