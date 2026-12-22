@@ -3125,11 +3125,11 @@ private fun NotificationsPage(
                 val olderShown = older
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
                     if (freshShown.isNotEmpty()) {
-                        item(key = "h_new") { Text("Novas", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontSize = 19.sp, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)) }
+                        item(key = "h_new") { Text("Novas", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontFamily = QinblyFont, fontSize = 19.sp, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)) }
                         items(freshShown, key = { it.id }) { NotificationRow(it) }
                     }
                     if (olderShown.isNotEmpty()) {
-                        item(key = "h_old") { Text(if (fresh.isEmpty()) "Recentes" else "Anteriores", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontSize = 19.sp, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
+                        item(key = "h_old") { Text(if (fresh.isEmpty()) "Recentes" else "Anteriores", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontFamily = QinblyFont, fontSize = 19.sp, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
                         items(olderShown, key = { it.id }) { NotificationRow(it) }
                     }
                     if (selectedFilter == "Seguidores" && followBackList.isNotEmpty()) {
@@ -9470,7 +9470,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             // Faixa de cima: "Criar" (story ou nota), quem você segue com story/nota e atalhos para quem você conversa.
             // Título e busca (esboço).
             Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Mensagens", modifier = Modifier.weight(1f), color = RemoteAppearance.screenTextColor, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 28.sp)
+                Text("Mensagens", modifier = Modifier.weight(1f), color = RemoteAppearance.screenTextColor, fontFamily = QinblyFont, fontWeight = FontWeight.Bold, fontSize = 28.sp)
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Nova mensagem") { onSearch() }, contentAlignment = Alignment.Center) {
                     Icon(QinblyFeedCreateIcon, contentDescription = "Nova mensagem", tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(25.dp))
                 }
@@ -11762,7 +11762,17 @@ private fun EditProfilePhotoPage(onBack: () -> Unit, onSaved: () -> Unit, onNoti
 /** Títulos das telas e avisos: a mesma fonte do resto do app (a padrão, ou a que a pessoa escolheu nas configurações). */
 private fun qinblyHeadingFont(style: String): androidx.compose.ui.text.font.FontFamily = nameFontFamily(style)
 
-private fun nameFontFamily(@Suppress("UNUSED_PARAMETER") style: String): androidx.compose.ui.text.font.FontFamily = androidx.compose.ui.text.font.FontFamily.Default
+/** Letra do app: Poppins (geométrica, arredondada e marcante). Semi-negrito e negrito usam a mesma Bold. */
+internal val QinblyFont: androidx.compose.ui.text.font.FontFamily by lazy {
+    androidx.compose.ui.text.font.FontFamily(
+        androidx.compose.ui.text.font.Font(R.font.poppins_regular, FontWeight.Normal),
+        androidx.compose.ui.text.font.Font(R.font.poppins_medium, FontWeight.Medium),
+        androidx.compose.ui.text.font.Font(R.font.poppins_bold, FontWeight.SemiBold),
+        androidx.compose.ui.text.font.Font(R.font.poppins_bold, FontWeight.Bold)
+    )
+}
+
+private fun nameFontFamily(@Suppress("UNUSED_PARAMETER") style: String): androidx.compose.ui.text.font.FontFamily = QinblyFont
 
 @Composable
 private fun SettingsPage(prefs: android.content.SharedPreferences, username: String, nameFontStyle: String, appFontStyle: String, onAppFontChange: (String) -> Unit, onNameFontChange: (String) -> Unit, onBack: () -> Unit, onNotice: (String) -> Unit, onEditProfile: () -> Unit, onAuth: () -> Unit, onSwitchAccounts: () -> Unit, onLogout: () -> Unit, onOpenConversation: (String) -> Unit = {}) {
