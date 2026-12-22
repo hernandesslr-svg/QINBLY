@@ -662,6 +662,9 @@ internal fun QinblyVerifiedBadge(size: Dp = 16.dp) {
 }
 
 /** Texto curto de cada tipo de notificação (usado na lista e na notificação do sistema). */
+/** Pedido da tela Mensagens: abre as notificações já em "Seguidores", "Atividades" ou "Sistema". */
+internal object QinblyNotifJump { var filter: String = "" }
+
 internal fun qinblyNotificationText(kind: String): String = when (kind) {
     "verification_approved" -> "Sua conta foi verificada! Parabéns."
     "verification_rejected" -> "Seu pedido de verificação não foi aprovado."
@@ -2926,7 +2929,7 @@ private fun NotificationsPage(
     val cachedNotifications = remember { QinblyApi.getCachedNotifications() }
     var notifications by remember { mutableStateOf(cachedNotifications) }
     var loading by remember { mutableStateOf(cachedNotifications.isEmpty()) }
-    var selectedFilter by remember { mutableStateOf("Todas") }
+    var selectedFilter by remember { mutableStateOf(QinblyNotifJump.filter.ifBlank { "Todas" }.also { QinblyNotifJump.filter = "" }) }
     val notifContext = androidx.compose.ui.platform.LocalContext.current
     val notifPrefs = remember { notifContext.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
     var showNotifSettings by remember { mutableStateOf(false) }
@@ -3661,7 +3664,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                     if (query != queryField.text) queryField = androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))
                 }
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
+                    if (searchContext != "home") IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) } else Spacer(Modifier.width(10.dp))
                     Row(
                         Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(20.dp)).background(QiblyTheme.text.copy(alpha = 0.08f))
                             .then(if (!searching) Modifier.border(1.5.dp, QinblyBrand.Accent, RoundedCornerShape(20.dp)) else Modifier).padding(horizontal = 12.dp),
@@ -3669,7 +3672,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                     ) {
                         Icon(Icons.Default.Search, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp))
                         Box(Modifier.weight(1f)) {
-                            if (queryField.text.isEmpty()) Text(if (searchContext == "messages") "Buscar nos contatos" else "Pessoas e publicações", color = Muted.copy(alpha = 0.7f), fontSize = 14.sp, maxLines = 1)
+                            if (queryField.text.isEmpty()) Text(if (searchContext == "messages") "Buscar nos contatos" else "Pesquisar vídeos, pessoas e lugares", color = Muted.copy(alpha = 0.7f), fontSize = 14.sp, maxLines = 1)
                             androidx.compose.foundation.text.BasicTextField(
                                 value = queryField,
                                 onValueChange = { v ->
@@ -3703,13 +3706,13 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                 }
                 if (!searching) {
                     if (searchContext != "messages") LazyRow(Modifier.padding(top = 14.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(listOf("Tudo" to "Todos", "Pessoas" to "Usuários", "Publicações" to "Fotos", "Vídeos" to "Vídeos", "Hashtags" to "Hashtags")) { (label, target) ->
+                        items(listOf("Tudo" to "Todos", "Vídeos" to "Vídeos", "Fotos" to "Fotos", "Pessoas" to "Usuários")) { (label, target) ->
                             val on = activeTab == target
                             Box(
-                                Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) QinblyBrand.Action.copy(alpha = 0.16f) else QiblyTheme.text.copy(alpha = 0.08f))
+                                Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) QiblyTheme.text.copy(alpha = 0.16f) else QiblyTheme.text.copy(alpha = 0.08f))
                                     .clickable { filter = target }.padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center
-                            ) { Text(label, color = if (on) QinblyBrand.Action else QiblyTheme.text, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold) }
+                            ) { Text(label, color = QiblyTheme.text, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold) }
                         }
                     }
                 } else if (searchContext != "messages") {
@@ -3756,11 +3759,10 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                             // Cada filtro mostra só o que o nome diz: Tudo = pessoas + publicações; Pessoas; Publicações (fotos e vídeos); Vídeos.
                             val showPeople = activeTab == "Todos" || activeTab == "Usuários"
                             val showPosts = activeTab == "Todos" || activeTab == "Fotos" || activeTab == "Vídeos"
-                            if (showPeople) {
-                                val people = if (activeTab == "Todos") allPeople.take(4) else allPeople
+                            if (activeTab == "Usuários") {
                                 item(key = "sg-people-title") { Text("Pessoas", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)) }
-                                if (people.isEmpty()) item(key = "sg-people-empty") { Text("Nenhuma pessoa para sugerir agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
-                                items(people.size, key = { "sg-p-" + people[it].username }) { i -> Box(Modifier.padding(horizontal = 16.dp)) { QinblySearchPersonCompact(people[i], prefs, openUser, onError) } }
+                                if (allPeople.isEmpty()) item(key = "sg-people-empty") { Text("Nenhuma pessoa para sugerir agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+                                items(allPeople.size, key = { "sg-p-" + allPeople[it].username }) { i -> Box(Modifier.padding(horizontal = 16.dp)) { QinblySearchPersonCompact(allPeople[i], prefs, openUser, onError) } }
                             }
                             if (showPosts) {
                                 val feedPosts = discoverMixed
@@ -3769,23 +3771,26 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                     "Fotos" -> feedPosts.take(60)
                                     else -> suggestedPosts
                                 }
-                                val title = when (activeTab) { "Vídeos" -> "Vídeos para você"; "Fotos" -> "Publicações para você"; else -> "Fotos e vídeos para você" }
-                                if (posts.isNotEmpty()) {
-                                    item(key = "sg-title") { Text(title, color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp)) }
-                                    val rows = posts.chunked(3)
-                                    items(rows.size, key = { "sg-row-$it" }) { r ->
-                                        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            rows[r].forEach { p ->
-                                                Box(Modifier.weight(1f).aspectRatio(3f / 4f).background(Color(0xFF1B1B22)).clickable { videoViewerId = p.id }) {
-                                                    QinblyPostThumb(p, Modifier.fillMaxSize())
-                                                    if (p.mediaType.equals("video", true) && p.mediaUrl.isNotBlank()) QinblyGridAutoVideo(p.mediaUrl, videoViewerId == null, Modifier.fillMaxSize())
-                                                    if (p.mediaType.equals("video", true)) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp))
-                                                }
-                                            }
-                                            repeat(3 - rows[r].size) { Spacer(Modifier.weight(1f)) }
+                                val rows = posts.chunked(2)
+                                val firstRows = rows.take(2)
+                                val restRows = rows.drop(2)
+                                item(key = "sg-top-space") { Spacer(Modifier.height(10.dp)) }
+                                items(firstRows.size, key = { "sg-row-$it" }) { r -> QinblySearchRow(firstRows[r], videoViewerId == null) { videoViewerId = it } }
+                                // Terceira linha: sugestões de pessoas para seguir (só em "Tudo").
+                                if (activeTab == "Todos" && allPeople.isNotEmpty()) item(key = "sg-people-panel") {
+                                    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("Sugestões de pessoas", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                                            Text("Ver mais ›", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { filter = "Usuários" }.padding(6.dp))
                                         }
+                                        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            items(allPeople.take(10).size, key = { "sg-card-" + allPeople[it].username }) { i -> QinblySuggestPersonCard(allPeople[i], prefs, openUser, onError) }
+                                        }
+                                        Spacer(Modifier.height(8.dp))
                                     }
-                                } else item(key = "sg-posts-empty") { Text(if (activeTab == "Vídeos") "Nenhum vídeo para mostrar agora." else "Nenhuma publicação para mostrar agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) }
+                                }
+                                items(restRows.size, key = { "sg-row-r$it" }) { r -> QinblySearchRow(restRows[r], videoViewerId == null) { videoViewerId = it } }
+                                if (posts.isEmpty()) item(key = "sg-posts-empty") { Text(if (activeTab == "Vídeos") "Nenhum vídeo para mostrar agora." else "Nenhuma publicação para mostrar agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
                             }
                         }
                     }
@@ -3972,6 +3977,50 @@ private fun QinblyMiniAction(label: String, filled: Boolean, enabled: Boolean = 
 }
 
 /** Pessoa sugerida na abertura da busca (linha estreita: foto redonda, nome, @ e botão Seguir na frente). */
+/** Cartão da busca: capa arredondada, só a quantidade de curtidas embaixo (e o play nos vídeos). */
+@Composable
+private fun QinblySearchCard(p: QinblyApi.PostSummary, playVideo: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val n = QinblyEngagement.likeCount(p).toLong()
+    val likes = if (n >= 1000) String.format(java.util.Locale("pt", "BR"), "%.1f mil", n / 1000.0) else n.toString()
+    val isVideo = p.mediaType.equals("video", true)
+    Box(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFF1B1B22)).clickable(onClick = onClick)) {
+        QinblyPostThumb(p, Modifier.fillMaxSize())
+        if (isVideo && p.mediaUrl.isNotBlank()) QinblyGridAutoVideo(p.mediaUrl, playVideo, Modifier.fillMaxSize())
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(48.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
+        Row(Modifier.align(Alignment.BottomStart).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(Icons.Default.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+            Text(likes, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        if (isVideo) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp))
+    }
+}
+
+/** Uma linha da grade da busca: dois cartões lado a lado. */
+@Composable
+private fun QinblySearchRow(row: List<QinblyApi.PostSummary>, playVideo: Boolean, onOpen: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        row.forEach { p -> QinblySearchCard(p, playVideo, Modifier.weight(1f).aspectRatio(3f / 4f)) { onOpen(p.id) } }
+        if (row.size < 2) Spacer(Modifier.weight(1f))
+    }
+}
+
+/** Cartão de "Sugestões de pessoas": foto, nome e botão de seguir. */
+@Composable
+private fun QinblySuggestPersonCard(user: QinblyApi.UserSummary, prefs: android.content.SharedPreferences, onProfile: (String) -> Unit, onError: (String) -> Unit) {
+    Column(
+        Modifier.width(128.dp).clip(RoundedCornerShape(18.dp)).background(QiblyTheme.card).clickable { onProfile(user.username) }.padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        QiblyAccountAvatar(user.username, user.avatarUrl, 64.dp, displayName = user.displayName) { onProfile(user.username) }
+        Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text("@" + user.username, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        val following = QinblyEngagement.isFollowing(prefs, user.username, user.isFollowing)
+        QinblyMiniAction(if (following) "Seguindo" else "Seguir", filled = !following, enabled = !QinblyEngagement.isFollowBusy(user.username)) {
+            QinblyEngagement.toggleFollow(prefs, user.username, user.id, user.displayName, onError, notifySuccess = false)
+        }
+    }
+}
+
 @Composable
 private fun QinblySearchPersonCompact(user: QinblyApi.UserSummary, prefs: android.content.SharedPreferences, onProfile: (String) -> Unit, onError: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -8933,6 +8982,8 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
     var selectedFilter by remember { mutableStateOf("Todas") }
     // Avisos ainda não vistos (mesma conta do antigo sino do Início): aparecem na linha "Notificações" daqui.
     var unreadNotifications by remember { mutableIntStateOf(0) }
+    var notifList by remember { mutableStateOf<List<QinblyApi.NotificationSummary>>(emptyList()) }
+    var notifSeen by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(prefs.getString("token", null)) {
         val token = prefs.getString("token", null)
         if (token.isNullOrBlank()) {
@@ -8943,6 +8994,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.getNotifications(token) }
                     val seenIds = context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount().getStringSet("notif_seen_ids", emptySet()).orEmpty()
                     unreadNotifications = loaded.count { it.readAt.isBlank() && it.kind != "message" && it.id !in seenIds }
+                    notifList = loaded; notifSeen = seenIds
                 } catch (_: Exception) {
                     // Mantém o último contador se a rede estiver indisponível.
                 }
@@ -9417,13 +9469,11 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
         if (recipientUsername.isBlank()) {
             // Faixa de cima: "Criar" (story ou nota), quem você segue com story/nota e atalhos para quem você conversa.
             // Título e busca (esboço).
-            Text("Mensagens", modifier = Modifier.fillMaxWidth().padding(start = 4.dp), color = RemoteAppearance.screenTextColor, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 28.sp)
-            Row(
-                Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(21.dp)).background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(21.dp)).clickable { onSearch() }.padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(Icons.Default.Search, contentDescription = null, tint = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.size(19.dp))
-                Text("Buscar", color = RemoteAppearance.screenSecondaryTextColor, fontSize = 15.sp)
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Mensagens", modifier = Modifier.weight(1f), color = RemoteAppearance.screenTextColor, fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 28.sp)
+                Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Nova mensagem") { onSearch() }, contentAlignment = Alignment.Center) {
+                    Icon(QinblyFeedCreateIcon, contentDescription = "Nova mensagem", tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(25.dp))
+                }
             }
             // Sem filtros (Todas / Não lidas): tela limpa. Pedidos de mensagem aparecem numa linha no topo, com a foto e o nome de quem pediu.
             val pendingReqs = inbox.filter { isPendingReq(it) && it.username.lowercase() !in declinedReq }
@@ -9457,6 +9507,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             }
             // Bolinhas de quem está online agora: rola para o lado; tocar abre a conversa da pessoa.
             val onlineNow = inbox.filter { it.online && !isPendingReq(it) }
+            if (onlineNow.isNotEmpty()) Text("Ativos agora", modifier = Modifier.padding(start = 4.dp), color = RemoteAppearance.screenSecondaryTextColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             if (onlineNow.isNotEmpty()) androidx.compose.foundation.lazy.LazyRow(
                 Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 4.dp)
             ) {
@@ -9472,22 +9523,44 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
             }
             // Notificações ficam aqui (antes era o sino do Início): uma linha só, abaixo das bolinhas. Seguidores e avisos do sistema são abas dentro dela.
             if (selectedFilter != "Solicitações") {
+                val nowMs = System.currentTimeMillis()
+                val followItems = notifList.filter { it.kind == "follow" || it.kind == "follow_accepted" }
+                val activityItems = notifList.filter { it.kind != "system" && it.kind != "follow" && it.kind != "follow_accepted" && it.kind != "follow_request" && it.kind != "message" }
+                val systemItems = notifList.filter { it.kind == "system" }
+                fun nameOf(n: QinblyApi.NotificationSummary) = n.actorDisplayName.ifBlank { n.actorUsername.ifBlank { QinblyBrand.Name } }
+                // Cada linha: título, resumo da mais recente, hora e bolinha com as não vistas. Tocar abre as notificações já no filtro certo.
                 listOf(
-                    Triple("Notificações", "Seguidores, curtidas, comentários e avisos", unreadNotifications)
-                ).forEach { (title, subtitle, badge) ->
+                    Triple("Novos seguidores", "Seguidores", followItems),
+                    Triple("Atividade", "Atividades", activityItems),
+                    Triple("Notificações do sistema", "Sistema", systemItems)
+                ).forEach { (title, filter, items) ->
+                    val latest = items.maxByOrNull { it.createdAt }
+                    val badge = items.count { it.readAt.isBlank() && it.id !in notifSeen }
+                    val subtitle = when {
+                        latest == null -> when (filter) { "Seguidores" -> "Nenhum seguidor novo"; "Atividades" -> "Nenhuma atividade ainda"; else -> "Nenhum aviso" }
+                        filter == "Sistema" -> "Aviso do sistema"
+                        else -> nameOf(latest) + " " + qinblyNotificationText(latest.kind)
+                    }
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(onClick = onNotifications).padding(vertical = 4.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { QinblyNotifJump.filter = filter; onNotifications() }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Box(Modifier.size(52.dp).clip(CircleShape).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
-                            Icon(if (title == "Notificações") QinblyFeedBellIcon else QinblyNavProfileLine, contentDescription = null, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(25.dp))
+                            when (filter) {
+                                "Seguidores" -> Icon(Icons.Outlined.PersonAdd, contentDescription = null, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(25.dp))
+                                "Atividades" -> Icon(Icons.Default.Favorite, contentDescription = null, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(24.dp))
+                                else -> Icon(QinblyFeedBellIcon, contentDescription = null, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(25.dp))
+                            }
                         }
                         Column(Modifier.weight(1f)) {
                             Text(title, color = RemoteAppearance.screenTextColor, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
-                            Text(subtitle, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 13.sp, maxLines = 1)
+                            Text(subtitle, color = RemoteAppearance.screenSecondaryTextColor, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
-                        if (badge > 0) Box(Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp).clip(CircleShape).background(QinblyBrand.Notify).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-                            Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (latest != null) Text(postRelativeTime(latest.createdAt, nowMs), color = RemoteAppearance.screenSecondaryTextColor, fontSize = 12.sp, maxLines = 1)
+                            if (badge > 0) Box(Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp).clip(CircleShape).background(QinblyBrand.Notify).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                                Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
                         }
                     }
                 }
