@@ -7722,11 +7722,35 @@ private fun QinblyTrendingAllScreen(
     }
 }
 
+/** Botãozinho do cabeçalho com menu: país do feed e idioma de tradução. Mostra o valor escolhido + setinha e abre a lista de opções. */
+@Composable
+private fun QinblyHeaderPill(label: String, description: String, options: List<Pair<String, String>>, tint: Color, leading: androidx.compose.ui.graphics.vector.ImageVector? = null, onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(QiblyTheme.soft).clickable(onClickLabel = description) { open = true }.padding(start = if (leading != null) 10.dp else 12.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (leading != null) Icon(leading, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            Text(label, color = tint, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { (value, shown) ->
+                DropdownMenuItem(text = { Text(shown, fontWeight = if (value == label) FontWeight.Bold else FontWeight.Normal) }, onClick = { open = false; onPick(value) })
+            }
+        }
+    }
+}
+
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername: String, photoRefreshKey: Int, nameFontStyle: String, onNotice: (String) -> Unit, onOpenProfile: (String) -> Unit, onAddStory: () -> Unit, onSearch: () -> Unit, onNotifications: () -> Unit, onCreateWith: (String, String) -> Unit = { _, _ -> }, onOpenConversation: (String) -> Unit = {}, onGoTab: (Int) -> Unit = {}, onSettings: () -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount() }
+    // Seletor de país do feed ("Mundo", "Brasil"...) e idioma de tradução ("PT", "EN"...) no cabeçalho do Início; a escolha fica salva.
+    var feedCountry by remember { mutableStateOf(prefs.getString("feed_country", "Mundo") ?: "Mundo") }
+    var feedLang by remember { mutableStateOf(prefs.getString("feed_lang", "PT") ?: "PT") }
     var posts by remember { mutableStateOf(QinblyCache.feed.ifEmpty { QinblyApi.getCachedPosts(context) }) }
     var loading by remember { mutableStateOf(posts.isEmpty()) }
     var refreshKey by remember { mutableIntStateOf(0) }
@@ -8041,10 +8065,20 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         ) {
         // Topo (igual à foto): só três botões redondos. Lápis (escrever) à esquerda; busca e sino (notificações) à direita. Na aba Vídeos somem, mas o espaço fica.
         if (onVideoTab) Spacer(Modifier.fillMaxWidth().height(44.dp)) else Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Escrever") { onCreateWith("text", "") }, contentAlignment = Alignment.Center) {
-                Icon(QinblyFeedCreateIcon, contentDescription = "Escrever", tint = hdrText, modifier = Modifier.size(25.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(44.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Escrever") { onCreateWith("text", "") }, contentAlignment = Alignment.Center) {
+                    Icon(QinblyFeedCreateIcon, contentDescription = "Escrever", tint = hdrText, modifier = Modifier.size(25.dp))
+                }
+                QinblyHeaderPill(
+                    label = feedCountry, description = "Escolher país do feed", tint = hdrText, leading = Icons.Outlined.Language,
+                    options = listOf("Mundo", "Brasil", "Estados Unidos", "México", "Portugal", "Japão", "Índia", "Nigéria").map { it to it }
+                ) { feedCountry = it; prefs.edit().putString("feed_country", it).apply(); onNotice("Feed: $it") }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QinblyHeaderPill(
+                    label = feedLang, description = "Idioma de tradução", tint = hdrText,
+                    options = listOf("PT" to "PT · Português", "EN" to "EN · English", "ES" to "ES · Español", "FR" to "FR · Français", "DE" to "DE · Deutsch", "JA" to "JA · 日本語")
+                ) { feedLang = it; prefs.edit().putString("feed_lang", it).apply(); onNotice("Tradução em $it") }
                 Box(Modifier.size(44.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Buscar", onClick = onSearch), contentAlignment = Alignment.Center) {
                     Icon(QinblyNavSearchLine, contentDescription = "Buscar", tint = hdrText, modifier = Modifier.size(25.dp))
                 }
