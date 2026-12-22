@@ -11011,45 +11011,9 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
                 .filter { profileTab != "Vídeos" || it.mediaType == "video" }
                 .filter { profileTab != "Fotos" || it.mediaType == "image" }
                 .sortedByDescending { it.pinned }
-            if (profileTab == "Publicações" || profileTab == "Vídeos") {
-                // Lista vertical de publicações mistas; "Vídeos" usa o mesmo cartão/player da tela de início, sem modificar o cabeçalho ou as demais abas.
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
-                ) {
-                    visiblePosts.forEach { post ->
-                        QinblyPostCard(
-                            post = post,
-                            prefs = profilePrefs,
-                            nameFontStyle = "",
-                            onNotice = onNotice,
-                            onOpenProfile = { },
-                            onOpenViewer = { viewerPostId = it.id },
-                            onComment = { openProfileComments(it) },
-                            onShare = { sharePost = it },
-                            onPostsTransform = { change -> profilePosts = change(profilePosts); postsCount = profilePosts.size },
-                            onRefresh = { reloadKey++ }
-                        )
-                    }
-                }
-            } else {
-                LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(visiblePosts.size) { index ->
-                        val post = visiblePosts[index]
-                        Box(Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(8.dp)).background(qinblyPlaceholderColor).clickable { if (post.mediaUrl.isNotBlank()) viewerPostId = post.id }) {
-                            if (post.mediaUrl.isNotBlank() && post.mediaType != "video") QinblyFaceThumb(post.mediaUrl, Modifier.fillMaxSize(), 0.75f, "Publicação")
-                            else if (post.mediaUrl.isNotBlank()) AsyncImage(model = post.mediaUrl, contentDescription = "Publicação", modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                            else {
-                                val tileBg = if (post.mediaType == "text") qinblyTextBgBrush(post.textBg) else null
-                                if (tileBg != null) Box(Modifier.fillMaxSize().background(tileBg), contentAlignment = Alignment.Center) {
-                                    Text(qinblySplitCaption(post.caption).first.ifBlank { post.caption }, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(8.dp), maxLines = 5, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                }
-                                else Text(post.caption.ifBlank { QinblyBrand.Name }, color = RemoteAppearance.screenTextColor, modifier = Modifier.align(Alignment.Center).padding(8.dp), maxLines = 4)
-                            }
-                            if (post.mediaType == "video") Icon(Icons.Default.PlayCircle, contentDescription = "Vídeo", tint = RemoteAppearance.screenTextColor, modifier = Modifier.align(Alignment.TopEnd).padding(5.dp))
-                        }
-                    }
-                }
+            // Grade de 3 colunas: só a quantia de curtidas em cada publicação. Tocar abre a publicação (e dá para rolar para as próximas).
+            QinblyProfileGrid(visiblePosts) { post ->
+                if (post.mediaUrl.isNotBlank() || post.mediaUrls.isNotEmpty()) viewerPostId = post.id else openProfileComments(post)
             }
         }
     }
@@ -12307,6 +12271,42 @@ private fun saveProfilePhotoToDevice(context: android.content.Context, imageUrl:
     }.start()
 }
 
+/** Quadradinho do perfil: só a capa e a quantia de curtidas (sem comentários). */
+@Composable
+private fun QinblyProfileTile(post: QinblyApi.PostSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val n = QinblyEngagement.likeCount(post).toLong()
+    val likes = if (n >= 1000) String.format(java.util.Locale("pt", "BR"), "%.1f mil", n / 1000.0) else n.toString()
+    Box(modifier.clip(RoundedCornerShape(8.dp)).background(qinblyPlaceholderColor).clickable(onClick = onClick)) {
+        if (post.mediaUrl.isNotBlank()) QinblyPostThumb(post, Modifier.fillMaxSize())
+        else {
+            val tileBg = if (post.mediaType == "text") qinblyTextBgBrush(post.textBg) else null
+            Box(Modifier.fillMaxSize().then(if (tileBg != null) Modifier.background(tileBg) else Modifier), contentAlignment = Alignment.Center) {
+                Text(qinblySplitCaption(post.caption).first.ifBlank { post.caption }.ifBlank { QinblyBrand.Name }, color = if (tileBg != null) Color.White else RemoteAppearance.screenTextColor,
+                    fontWeight = FontWeight.SemiBold, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 5, modifier = Modifier.padding(8.dp))
+            }
+        }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(36.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
+        Row(Modifier.align(Alignment.BottomStart).padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Icon(Icons.Default.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+            Text(likes, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        if (post.mediaType == "video") Icon(Icons.Default.PlayArrow, contentDescription = "Vídeo", tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(18.dp))
+    }
+}
+
+/** Grade de publicações do perfil: 3 por linha, cada uma mostrando só as curtidas. */
+@Composable
+private fun QinblyProfileGrid(posts: List<QinblyApi.PostSummary>, onOpen: (QinblyApi.PostSummary) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        posts.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEach { p -> QinblyProfileTile(p, Modifier.weight(1f).aspectRatio(3f / 4f)) { onOpen(p) } }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (String) -> Unit, onNotice: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -12528,23 +12528,10 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                profilePosts.filter { (selectedTab != "Vídeos" || it.mediaType == "video") }.sortedByDescending { it.pinned }
-                    .filter { selectedTab != "Fotos" || it.mediaType == "image" }
-                    .forEach { post ->
-                        QinblyPostCard(
-                            post = post,
-                            prefs = prefs,
-                            nameFontStyle = "",
-                            onNotice = onNotice,
-                            onOpenProfile = { },
-                            onOpenViewer = { viewerPostId = it.id },
-                            onComment = { openPublicComments(it) },
-                            onShare = { sharePost = it },
-                            onPostsTransform = { change -> profilePosts = change(profilePosts) },
-                            onRefresh = { reloadKey++ }
-                        )
-                    }
+            val shownPublic = profilePosts.filter { (selectedTab != "Vídeos" || it.mediaType == "video") }.sortedByDescending { it.pinned }
+                .filter { selectedTab != "Fotos" || it.mediaType == "image" }
+            QinblyProfileGrid(shownPublic) { post ->
+                if (post.mediaUrl.isNotBlank() || post.mediaUrls.isNotEmpty()) viewerPostId = post.id else openPublicComments(post)
             }
         }
         Spacer(Modifier.height(24.dp))
