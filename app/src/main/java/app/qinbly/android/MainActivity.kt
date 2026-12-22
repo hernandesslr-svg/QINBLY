@@ -2580,11 +2580,10 @@ private fun QinblyApp() {
                         unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
                     )
                     NavigationBarItem(selected = onHomeNav, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Descobrir"; tab = 0 }, icon = { QinblyNavPill(onHomeNav, videoChrome) { Icon(if (onHomeNav) QinblyNavHomeFilled else QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Início", onHomeNav), alwaysShowLabel = true, colors = navColors)
-                    NavigationBarItem(selected = onVideosNav, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (onVideosNav) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Vídeos"; tab = 0 }, icon = { QinblyNavPill(onVideosNav, videoChrome) { Icon(if (onVideosNav) QinblyNavVideosFilled else QinblyNavVideosLine, contentDescription = "Vídeos", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Vídeos", onVideosNav), alwaysShowLabel = true, colors = navColors)
-                    NavigationBarItem(selected = false, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; showCreateOptions = true }, icon = {
-                        // Criar: sinal de mais, igual aos outros ícones da barra (sem caixa preta).
-                        QinblyNavPill(false, videoChrome) { Icon(QinblyNavPlusLine, contentDescription = "Criar publicação", modifier = Modifier.size(29.dp), tint = navInk) }
-                    }, label = qinblyNavLabel("Criar", false), alwaysShowLabel = true, colors = navColors)
+                    NavigationBarItem(selected = onVideosNav, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (onVideosNav) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Vídeos"; tab = 0 }, icon = { QinblyNavPill(onVideosNav, videoChrome) { Icon(if (onVideosNav) QinblyNavVideosFilled else QinblyNavVideosLine, contentDescription = "Clipes", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Clipes", onVideosNav), alwaysShowLabel = true, colors = navColors)
+                    NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; searchFromNav = true; showSearchDialog = true }, icon = {
+                        QinblyNavPill(showSearchDialog, videoChrome) { Icon(QinblyNavSearchLine, contentDescription = "Busca", modifier = Modifier.size(29.dp), tint = navInk) }
+                    }, label = qinblyNavLabel("Busca", showSearchDialog), alwaysShowLabel = true, colors = navColors)
                     NavigationBarItem(
                         selected = (tab == 1 || showNotifications) && !showSearchDialog,
                         onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
@@ -2622,7 +2621,6 @@ private fun QinblyApp() {
                         alwaysShowLabel = true,
                         colors = navColors
                     )
-                    NavigationBarItem(selected = tab == 4 && !showNotifications && !showSearchDialog, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }, icon = { QinblyNavPill(tab == 4 && !showNotifications && !showSearchDialog, videoChrome) { Icon(if (tab == 4 && !showNotifications && !showSearchDialog) QinblyNavProfileFilled else QinblyNavProfileLine, contentDescription = "Perfil", modifier = Modifier.size(29.dp), tint = navInk) } }, label = qinblyNavLabel("Perfil", tab == 4 && !showNotifications && !showSearchDialog), alwaysShowLabel = true, colors = navColors)
                 }
             }
             }
@@ -8040,14 +8038,19 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 }
         ) {
         // Topo (igual à foto): só três botões redondos. Lápis (escrever) à esquerda; busca e sino (notificações) à direita. Na aba Vídeos somem, mas o espaço fica.
-        if (onVideoTab) Spacer(Modifier.fillMaxWidth().height(44.dp)) else Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Escrever") { onCreateWith("text", "") }, contentAlignment = Alignment.Center) {
-                Icon(QinblyFeedCreateIcon, contentDescription = "Escrever", tint = hdrText, modifier = Modifier.size(25.dp))
+        if (onVideoTab) Spacer(Modifier.fillMaxWidth().height(44.dp)) else Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            // Só os letreiros, sem borda: "Para você" (Descobrir) e "Seguindo". À direita, a bolinha do perfil.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                val forYou = selectedFeedTab != "Seguindo"
+                Text("Para você", color = if (forYou) hdrText else hdrText.copy(alpha = 0.5f), fontSize = 20.sp, fontWeight = if (forYou) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { selectedFeedTab = "Descobrir" })
+                Text("Seguindo", color = if (!forYou) hdrText else hdrText.copy(alpha = 0.5f), fontSize = 20.sp, fontWeight = if (!forYou) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { selectedFeedTab = "Seguindo" })
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(44.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Buscar", onClick = onSearch), contentAlignment = Alignment.Center) {
-                    Icon(QinblyNavSearchLine, contentDescription = "Buscar", tint = hdrText, modifier = Modifier.size(25.dp))
-                }
+            val myAvatar = QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty()
+            Box(Modifier.size(40.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Abrir perfil") { onGoTab(4) }, contentAlignment = Alignment.Center) {
+                if (myAvatar.isNotBlank()) AsyncImage(model = myAvatar, contentDescription = "Meu perfil", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                else QinblyInitialAvatar(currentUsername.ifBlank { "?" })
             }
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.Transparent))
@@ -8084,6 +8087,22 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 if (selectedFeedTab == "Descobrir") item(key = "home-stories") {
                     Column {
                         QinblyStoriesRow(onNotice, onOpenProfile, onOpenConversation, onAddStory)
+                    }
+                }
+                if (selectedFeedTab == "Descobrir" || selectedFeedTab == "Seguindo") item(key = "home-composer") {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).height(48.dp).clip(RoundedCornerShape(24.dp))
+                            .background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(24.dp))
+                            .clickable(onClickLabel = "Escrever publicação") { onCreateWith("text", "") }.padding(start = 16.dp, end = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("No que você está pensando?", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 15.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = "Galeria") { onCreateWith("gallery", "") }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.PhotoLibrary, contentDescription = "Galeria", tint = RemoteAppearance.feedTextColor, modifier = Modifier.size(24.dp))
+                        }
+                        Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = "Câmera") { onCreateWith("camera", "") }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.PhotoCamera, contentDescription = "Câmera", tint = RemoteAppearance.feedTextColor, modifier = Modifier.size(24.dp))
+                        }
                     }
                 }
                 if (selectedFeedTab == "Em alta") item(key = "explore-chips") {
