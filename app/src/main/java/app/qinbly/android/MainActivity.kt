@@ -5727,6 +5727,10 @@ private fun QinblyPhotoViewerDialog(
                                         }.start()
                                     }
                                 )
+                                Text(
+                                    qinblyCount((c.likes + (if (cLiked && !c.likedByMe) 1 else if (!cLiked && c.likedByMe) -1 else 0)).coerceAtLeast(0)),
+                                    color = Muted, fontSize = 14.sp, modifier = Modifier.padding(start = mdp(6f))
+                                )
                             }
                         }
                     }
