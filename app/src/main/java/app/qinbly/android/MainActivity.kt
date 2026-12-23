@@ -10825,8 +10825,8 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
 private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String, ring: Color, plus: Boolean, onPlus: () -> Unit = {}, onClick: () -> Unit) {
     val ms = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     // Medidas do esboço: anel de 58 dp com linha de 2 dp (escura, a cor do texto), foto de 48 dp, nome de 11 sp a 4 dp, + de 20 dp cinza.
-    Column(Modifier.width(70.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
+    Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
             val unseen = ring == QinblyBrand.Accent
             val favorite = ring == QinblyBrand.FavoriteRing
             val seen = ring == Color(0xFF4A4066)
@@ -10838,9 +10838,9 @@ private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String
                 else -> androidx.compose.ui.graphics.SolidColor(ink.copy(alpha = 0.22f))
             }
             Box(Modifier.fillMaxSize().clip(CircleShape).border(3.dp, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
-            QiblyAccountAvatar(username, avatarUrl, 60.dp) { onClick() }
+            QiblyAccountAvatar(username, avatarUrl, 68.dp) { onClick() }
             if (plus) Box(
-                Modifier.align(Alignment.BottomEnd).offset(x = 1.dp, y = 1.dp).size(24.dp).clip(CircleShape).background(Color(0xFFDDE1E4)).border(2.dp, RemoteAppearance.screenBackgroundColor, CircleShape).clickable { onPlus() },
+                Modifier.align(Alignment.BottomEnd).offset(x = 1.dp, y = 1.dp).size(26.dp).clip(CircleShape).background(Color(0xFFDDE1E4)).border(2.dp, RemoteAppearance.screenBackgroundColor, CircleShape).clickable { onPlus() },
                 contentAlignment = Alignment.Center
             ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color(0xFF2A2E31), modifier = Modifier.size(14.dp)) }
         }
