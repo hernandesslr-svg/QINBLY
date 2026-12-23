@@ -240,6 +240,20 @@ object QinblyApi {
         val likers: List<Pair<String, String>> = emptyList()
     )
 
+    /** Traduz um texto para o idioma do celular (serviço público de tradução). Devolve null se não conseguir. */
+    fun translateText(text: String, to: String): String? = try {
+        val url = URL("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + java.net.URLEncoder.encode(to, "UTF-8") + "&dt=t&q=" + java.net.URLEncoder.encode(text.take(4000), "UTF-8"))
+        val c = (url.openConnection() as HttpURLConnection).apply { connectTimeout = 10000; readTimeout = 15000; requestMethod = "GET" }
+        try {
+            if (c.responseCode !in 200..299) null else {
+                val parts = org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() }).optJSONArray(0)
+                val sb = StringBuilder()
+                if (parts != null) for (i in 0 until parts.length()) sb.append(parts.optJSONArray(i)?.optString(0).orEmpty())
+                sb.toString().ifBlank { null }
+            }
+        } finally { c.disconnect() }
+    } catch (_: Exception) { null }
+
     /** Converte uma publicação do JSON da API. `fallback` (dono do perfil) preenche o autor quando a lista não o traz. */
     private fun parsePost(post: JSONObject, fallback: JSONObject? = null): PostSummary {
         val author = post.optJSONObject("author") ?: JSONObject()

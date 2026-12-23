@@ -5651,11 +5651,15 @@ private fun QinblyPhotoViewerDialog(
                     // Legenda (nome em negrito com selo) e hashtags em azul.
                     val (legend, tags) = remember(post.id) { qinblySplitCaption(post.caption) }
                     val name = post.displayName.ifBlank { post.username }
+                    var trOn by remember(post.id) { mutableStateOf(false) }
+                    var trText by remember(post.id) { mutableStateOf("") }
+                    var trBusy by remember(post.id) { mutableStateOf(false) }
+                    val trScope = rememberCoroutineScope()
                     if (legend.isNotBlank()) Text(
                         androidx.compose.ui.text.buildAnnotatedString {
                             withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Medium)) { append(name) }
                             if (post.verified) { append(" "); appendInlineContent("vbadge", "[v]") }
-                            append("  " + legend)
+                            append("  " + (if (trOn && trText.isNotBlank()) trText else legend))
                         },
                         inlineContent = mapOf("vbadge" to androidx.compose.foundation.text.InlineTextContent(
                             androidx.compose.ui.text.Placeholder(18.sp, 18.sp, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter)
@@ -5663,7 +5667,28 @@ private fun QinblyPhotoViewerDialog(
                         color = QiblyTheme.text, fontSize = 18.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = mdp(14f))
                     )
                     if (tags.isNotEmpty()) Text(tags.joinToString(" "), color = QinblyBrand.TextAccent, fontSize = 18.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = mdp(6f)))
-                    Box(Modifier.padding(top = mdp(10f))) { LivePostTime(post.createdAt, Muted, fontSizeSp = 15f) }
+                    Row(Modifier.padding(top = mdp(10f)), verticalAlignment = Alignment.CenterVertically) {
+                        LivePostTime(post.createdAt, Muted, fontSizeSp = 15f)
+                        if (legend.isNotBlank()) {
+                            Text("  •  ", color = Muted, fontSize = 15.sp)
+                            Text(
+                                if (trBusy) "Traduzindo..." else if (trOn) "Ver original" else "Ver tradução",
+                                color = QiblyTheme.text, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                                modifier = Modifier.clickable(enabled = !trBusy) {
+                                    if (trOn) trOn = false
+                                    else if (trText.isNotBlank()) trOn = true
+                                    else {
+                                        trBusy = true
+                                        trScope.launch {
+                                            val out = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyApi.translateText(legend, java.util.Locale.getDefault().language.ifBlank { "pt" }) }
+                                            trBusy = false
+                                            if (out == null) onNotice("Não consegui traduzir agora.") else { trText = out; trOn = true }
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
                 }
                 if (post.comments > 0 || previews.isNotEmpty()) {
                     Box(Modifier.fillMaxWidth().padding(top = mdp(14f)).height(1.dp).background(line))
