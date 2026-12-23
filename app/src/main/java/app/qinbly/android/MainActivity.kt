@@ -6803,7 +6803,7 @@ private fun QinblyPostCard(
                     onNotice = onNotice,
                     onComment = { onComment(post) },
                     onShare = { onShare(post) },
-                    showRepostCount = false,
+                    showRepostCount = true,
                     modifier = Modifier.offset(x = (-5).dp),
                     edgePad = 0.dp
                 )
