@@ -151,7 +151,7 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
     const buildPosts = async (rows: any[]) => {
       if (!rows.length) return [];
       const f = inList(rows.map((r) => r.id));
-      const [likes, comms, reps, saved, votes, tagRows, following] = await Promise.all([
+      const [likes, comms, reps, saved, votes, tagRows, following, viewRows] = await Promise.all([
         rest(`post_likes?post_id=in.(${f})&select=post_id,user_id,created_at&order=created_at.desc`),
         rest(`comments?post_id=in.(${f})&select=post_id`),
         rest(`post_reposts?original_post_id=in.(${f})&select=original_post_id,user_id`),
@@ -159,7 +159,10 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
         rest(`poll_votes?post_id=in.(${f})&select=post_id,option_index,user_id`),
         rest(`post_tags?post_id=in.(${f})&select=post_id,tagged_user_id`),
         myFollowing([...new Set(rows.map((r) => r.user_id).filter(Boolean))]),
+        rest(`post_views?post_id=in.(${f})&select=post_id&limit=50000`),
       ]);
+      const viewCount = new Map<string, number>();
+      for (const v of (viewRows || [])) viewCount.set(v.post_id, (viewCount.get(v.post_id) || 0) + 1);
       const tagProfiles = await profilesByIds((tagRows || []).map((t: any) => t.tagged_user_id));
       // Os 3 últimos que curtiram cada publicação (bolinhas "Curtido por").
       const recentLikers = new Map<string, string[]>();
@@ -178,6 +181,7 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
           scheduledAt: p.publish_at && Date.parse(p.publish_at) > Date.now() ? p.publish_at : "",
           author: authorDto(p.profiles), authorId: p.user_id,
           likes: cnt(likes, "post_id", p.id), comments: cnt(comms, "post_id", p.id),
+          views: viewCount.get(p.id) || 0,
           likers: (recentLikers.get(p.id) || []).map((uid) => authorDto(likerProfiles.get(uid))).filter((u: any) => u.username),
           likedByMe: mine(likes, "post_id"), savedByMe: !!viewerId && (saved || []).some((x: any) => x.post_id === p.id),
           repostedByMe: mine((reps || []).map((r: any) => ({ post_id: r.original_post_id, user_id: r.user_id })), "post_id"),

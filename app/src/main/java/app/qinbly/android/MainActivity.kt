@@ -4000,27 +4000,14 @@ private fun QinblyMiniAction(label: String, filled: Boolean, enabled: Boolean = 
 private fun QinblySearchCard(p: QinblyApi.PostSummary, playVideo: Boolean, modifier: Modifier = Modifier, big: Boolean = true, onClick: () -> Unit) {
     fun short(n: Long): String = if (n >= 1000) String.format(java.util.Locale("pt", "BR"), "%.1f mil", n / 1000.0) else n.toString()
     val isVideo = p.mediaType.equals("video", true)
-    val (legend, _) = remember(p.id) { qinblySplitCaption(p.caption) }
     Box(modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF1B1B22)).clickable(onClick = onClick)) {
         QinblyPostThumb(p, Modifier.fillMaxSize())
         if (isVideo && p.mediaUrl.isNotBlank()) QinblyGridAutoVideo(p.mediaUrl, playVideo, Modifier.fillMaxSize())
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (big) 74.dp else 44.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f)))))
-        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (big && legend.isNotBlank()) Text(legend, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Icon(Icons.Default.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                    Text(short(QinblyEngagement.likeCount(p).toLong()), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                    Text(short(p.comments.toLong()), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                }
-                if (big) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Icon(Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                    Text(short(QinblyEngagement.repostCount(p).toLong()), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                }
-            }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f)))))
+        // Só as visualizações (sem legenda, curtidas, comentários nem compartilhamentos).
+        Row(Modifier.align(Alignment.BottomStart).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(Icons.Outlined.Visibility, contentDescription = "Visualizações", tint = Color.White, modifier = Modifier.size(15.dp))
+            Text(short(p.views.toLong()), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         if (isVideo) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x990D0F10)).padding(horizontal = 7.dp, vertical = 3.dp)) {
             Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))

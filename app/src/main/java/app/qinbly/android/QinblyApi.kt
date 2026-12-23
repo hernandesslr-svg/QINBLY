@@ -237,7 +237,9 @@ object QinblyApi {
         /** Preenchido quando o post aparece no feed porque alguém que você segue repostou. */
         val repostedByUsername: String = "", val repostedByName: String = "", val repostedByAvatar: String = "", val repostedAt: String = "",
         /** Os 3 últimos que curtiram (usuário, foto): as bolinhas do "Curtido por". */
-        val likers: List<Pair<String, String>> = emptyList()
+        val likers: List<Pair<String, String>> = emptyList(),
+        /** Visualizações da publicação (a Busca mostra só isso). */
+        val views: Int = 0
     )
 
     /** Traduz um texto para o idioma do celular (serviço público de tradução). Devolve null se não conseguir. */
@@ -272,6 +274,7 @@ object QinblyApi {
         displayName = author.optString("displayName", author.optString("display_name")).ifBlank { fallback?.optString("displayName").orEmpty() },
         likes = post.optInt("likes"),
         comments = post.optInt("comments"),
+        views = post.optInt("views"),
         avatarUrl = author.optString("avatarUrl", author.optString("avatar_url")).ifBlank { fallback?.optString("avatarUrl").orEmpty() },
         likedByMe = post.optBoolean("likedByMe"),
         savedByMe = post.optBoolean("savedByMe"),
