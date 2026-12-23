@@ -10219,6 +10219,8 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                                 Text(cap.ifBlank { "Publicação" }, color = QiblyTheme.text, style = MaterialTheme.typography.bodyLarge)
                                             }
                                         }
+                                        // Legenda logo abaixo da mídia; o perfil de quem postou vem depois.
+                                        if (sp != null && hasMedia && cap.isNotBlank()) Text(cap, color = QiblyTheme.text, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
                                         if (sp != null) {
                                             Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                                                 Box(Modifier.size(42.dp).clip(CircleShape).background(QiblyTheme.soft).clickable { if (sp.avatarUrl.isNotBlank()) chatPhotoUrl = sp.avatarUrl else QinblyTagNav.profile = sp.username }, contentAlignment = Alignment.Center) {
@@ -10228,7 +10230,6 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                                                 Text(sp.displayName.ifBlank { sp.username }, color = QiblyTheme.text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).clickable { QinblyTagNav.profile = sp.username })
                                                 if (sp.verified) QinblyVerifiedBadge(14.dp)
                                             }
-                                            if (hasMedia && cap.isNotBlank()) Text(cap, color = QiblyTheme.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 55.dp, top = 2.dp))
                                         }
                                         // Recado escrito junto com a publicação: aparece embaixo dela, para ficar claro a que publicação ele se refere.
                                         if (note.isNotBlank()) Text(note, color = textColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
