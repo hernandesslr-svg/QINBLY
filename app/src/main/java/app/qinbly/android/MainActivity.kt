@@ -5678,16 +5678,16 @@ private fun QinblyPhotoViewerDialog(
                     val trScope = rememberCoroutineScope()
                     if (legend.isNotBlank()) Text(
                         androidx.compose.ui.text.buildAnnotatedString {
-                            withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Medium)) { append(name) }
+                            withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)) { append(name) }
                             if (post.verified) { append(" "); appendInlineContent("vbadge", "[v]") }
                             append("  " + (if (trOn && trText.isNotBlank()) trText else legend))
                         },
                         inlineContent = mapOf("vbadge" to androidx.compose.foundation.text.InlineTextContent(
                             androidx.compose.ui.text.Placeholder(18.sp, 18.sp, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter)
                         ) { QinblyVerifiedBadge(17.dp) }),
-                        color = QiblyTheme.text, fontSize = 18.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = mdp(14f))
+                        color = QiblyTheme.text, fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = mdp(14f))
                     )
-                    if (tags.isNotEmpty()) Text(tags.joinToString(" "), color = QinblyBrand.TextAccent, fontSize = 18.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = mdp(6f)))
+                    if (tags.isNotEmpty()) Text(tags.joinToString(" "), color = QinblyBrand.TextAccent, fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = mdp(6f)))
                     Row(Modifier.padding(top = mdp(10f)), verticalAlignment = Alignment.CenterVertically) {
                         LivePostTime(post.createdAt, Muted, fontSizeSp = 15f)
                         if (legend.isNotBlank()) {
@@ -5723,10 +5723,10 @@ private fun QinblyPhotoViewerDialog(
                             Row(Modifier.fillMaxWidth().padding(top = mdp(18f)), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     androidx.compose.ui.text.buildAnnotatedString {
-                                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Medium)) { append(c.displayName.ifBlank { c.username }) }
+                                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)) { append(c.displayName.ifBlank { c.username }) }
                                         append("  " + c.body)
                                     },
-                                    color = QiblyTheme.text, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 2,
+                                    color = QiblyTheme.text, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f).clickable { onComment(post) }
                                 )
