@@ -158,7 +158,8 @@ internal fun QinblyProfileTop(
     name: String,
     verified: Boolean,
     onAbout: (() -> Unit)?,
-    below: @Composable () -> Unit = {}
+    below: @Composable () -> Unit = {},
+    large: Boolean = false
 ) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -170,7 +171,7 @@ internal fun QinblyProfileTop(
         }
         // O nome fica embaixo da foto, sem @.
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(name, color = RemoteAppearance.screenTextColor, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(name, color = RemoteAppearance.screenTextColor, fontSize = if (large) 18.sp else 17.sp, fontWeight = if (large) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (verified) QinblyVerifiedBadge(18.dp)
             if (onAbout != null) QinblyAccentIcon(Icons.Outlined.Info, contentDescription = "Sobre este perfil",
                 modifier = Modifier.size(18.dp).clickable(onClick = onAbout))
@@ -852,8 +853,9 @@ internal fun QinblyBioEditDialog(initial: String, initialPronouns: String = "", 
 
 /** Tamanho da foto do perfil e das bolinhas de favoritos: acompanham a largura da tela (em telas largas ficam maiores). */
 @Composable
-internal fun qinblyAvatarDp(): androidx.compose.ui.unit.Dp =
-    (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.29f).dp.coerceIn(112.dp, 168.dp)
+internal fun qinblyAvatarDp(big: Boolean = false): androidx.compose.ui.unit.Dp =
+    if (big) (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.29f).dp.coerceIn(112.dp, 168.dp)
+    else (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.23f).dp.coerceIn(108.dp, 140.dp)
 
 @Composable
 internal fun qinblyFavDp(): androidx.compose.ui.unit.Dp =

@@ -11042,10 +11042,26 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
         }
         QinblyHighlightsRow(username.removePrefix("@"), profilePrefs, mine = true, onNotice = onNotice)
         Spacer(Modifier.height(12.dp))
-        QinblyProfileTabBar(
-            listOf("Publicações" to Icons.Default.GridView, "Vídeos" to Icons.Outlined.OndemandVideo, "Fotos" to Icons.Outlined.PhotoLibrary, "Salvos" to Icons.Default.BookmarkBorder),
-            profileTab
-        ) { profileTab = it }
+        // Abas em superfície limpa, separadas por um divisor sutil.
+        Row(
+            Modifier.fillMaxWidth()
+                .background(RemoteAppearance.screenBackgroundColor)
+                .padding(top = 4.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            listOf("Publicações", "Vídeos", "Fotos", "Salvos").forEach { item ->
+                Column(Modifier.weight(1f).clickable { profileTab = item }.padding(top = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Aba selecionada: ícone preenchido e sublinhado fino na cor do texto.
+                    val tabOn = profileTab == item
+                    // Abas em texto sublinhado (esboço); "Salvos" leva um cadeado porque só a própria pessoa vê.
+                    Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(item, color = if (tabOn) RemoteAppearance.screenTextColor else RemoteAppearance.screenSecondaryTextColor, fontSize = 14.sp, fontWeight = if (tabOn) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
+                        if (item == "Salvos") Icon(Icons.Outlined.Lock, contentDescription = "Só você vê", tint = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.size(13.dp))
+                    }
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (tabOn) RemoteAppearance.screenTextColor else Color.Transparent))
+                }
+            }
+        }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(QiblyTheme.border))
         if (profileTab == "Salvos") {
             val shownSaved = savedPosts.filter { QinblyEngagement.isSaved(it) }
@@ -12384,10 +12400,10 @@ private fun QinblyProfileTabBar(tabs: List<Pair<String, androidx.compose.ui.grap
 
 /** Quadradinho do perfil: só a capa e a quantia de curtidas (sem comentários). */
 @Composable
-private fun QinblyProfileTile(post: QinblyApi.PostSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun QinblyProfileTile(post: QinblyApi.PostSummary, modifier: Modifier = Modifier, tight: Boolean = false, onClick: () -> Unit) {
     val n = QinblyEngagement.likeCount(post).toLong()
     val likes = if (n >= 1000) String.format(java.util.Locale("pt", "BR"), "%.1f mil", n / 1000.0) else n.toString()
-    Box(modifier.background(qinblyPlaceholderColor).clickable(onClick = onClick)) {
+    Box(modifier.clip(RoundedCornerShape(if (tight) 0.dp else 8.dp)).background(qinblyPlaceholderColor).clickable(onClick = onClick)) {
         if (post.mediaUrl.isNotBlank()) QinblyPostThumb(post, Modifier.fillMaxSize())
         else {
             val tileBg = if (post.mediaType == "text") qinblyTextBgBrush(post.textBg) else null
@@ -12407,11 +12423,12 @@ private fun QinblyProfileTile(post: QinblyApi.PostSummary, modifier: Modifier = 
 
 /** Grade de publicações do perfil: 3 por linha, cada uma mostrando só as curtidas. */
 @Composable
-private fun QinblyProfileGrid(posts: List<QinblyApi.PostSummary>, onOpen: (QinblyApi.PostSummary) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+private fun QinblyProfileGrid(posts: List<QinblyApi.PostSummary>, tight: Boolean = false, onOpen: (QinblyApi.PostSummary) -> Unit) {
+    val gap = if (tight) 2.dp else 4.dp
+    Column(Modifier.fillMaxWidth().padding(horizontal = if (tight) 0.dp else 4.dp, vertical = if (tight) 2.dp else 4.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
         posts.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                row.forEach { p -> QinblyProfileTile(p, Modifier.weight(1f).aspectRatio(0.92f)) { onOpen(p) } }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                row.forEach { p -> QinblyProfileTile(p, Modifier.weight(1f).aspectRatio(if (tight) 0.92f else 0.75f), tight) { onOpen(p) } }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
@@ -12514,7 +12531,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = RemoteAppearance.screenTextColor) }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                QinblyProfileUsernameTitle(handle = publicUsername.removePrefix("@"), arrow = false, onClick = null, verified = user.optBoolean("verified"))
+                QinblyProfileUsernameTitle(handle = publicUsername.removePrefix("@"), arrow = false, onClick = null)
             }
             IconButton(onClick = { showMoreOptions = true }) { Icon(Icons.Default.MoreHoriz, contentDescription = "Opções deste perfil", tint = RemoteAppearance.screenTextColor) }
         }
@@ -12526,9 +12543,9 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
         var showTopPosts by remember { mutableStateOf(false) }
         QinblyProfileTop(
             avatar = {
-                Box(Modifier.size(qinblyAvatarDp()), contentAlignment = Alignment.Center) {
-                    if (QinblyStoryRings.hasUnseen(publicUsername)) Box(Modifier.size(qinblyAvatarDp()).border(3.dp, QinblyBrand.RingBrush, CircleShape))
-                    Box(Modifier.size(qinblyAvatarDp() - 12.dp).clip(CircleShape).background(QiblyTheme.card).clickable {
+                Box(Modifier.size(qinblyAvatarDp(big = true)), contentAlignment = Alignment.Center) {
+                    if (QinblyStoryRings.hasUnseen(publicUsername)) Box(Modifier.size(qinblyAvatarDp(big = true)).border(3.dp, QinblyBrand.RingBrush, CircleShape))
+                    Box(Modifier.size(qinblyAvatarDp(big = true) - 12.dp).clip(CircleShape).background(QiblyTheme.card).clickable {
                         if (profilePhotoUrl.isNotBlank()) { expandedImage = profilePhotoUrl }
                     }) {
                         if (profilePhotoUrl.isNotBlank()) AsyncImage(model = profilePhotoUrl, contentDescription = "Foto de $displayName", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -12539,6 +12556,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
             name = displayName,
             verified = user.optBoolean("verified"),
             onAbout = null,
+            large = true,
             below = { QinblyProfileStatsInline(posts = maxOf(user.optInt("posts_count"), user.optInt("postsCount"), profilePosts.size), likes = profilePosts.sumOf { it.likes }, following = user.optInt("following"), followers = user.optInt("followers"), onFollowing = { openConnections("following") }, onFollowers = { openConnections("followers") }, onLikes = { showTopPosts = true }, showLikes = false) }
         )
         if (showTopPosts) QinblyTopPostsSheet(publicUsername, onOpenPost = { id -> QinblyDeepLink.postId = id }) { showTopPosts = false }
@@ -12643,7 +12661,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
         } else {
             val shownPublic = profilePosts.filter { (selectedTab != "Vídeos" || it.mediaType == "video") }.sortedByDescending { it.pinned }
                 .filter { selectedTab != "Fotos" || it.mediaType == "image" }
-            QinblyProfileGrid(shownPublic) { post ->
+            QinblyProfileGrid(shownPublic, tight = true) { post ->
                 if (post.mediaUrl.isNotBlank() || post.mediaUrls.isNotEmpty()) viewerPostId = post.id else openPublicComments(post)
             }
         }
