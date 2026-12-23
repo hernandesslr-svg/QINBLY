@@ -9769,11 +9769,13 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { QinblyNotifJump.filter = filter; onNotifications() }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Box(Modifier.size(52.dp).clip(CircleShape).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
+                        // Esboço aprovado: cada ícone com o contorno colorido (azul, vermelho, laranja-sol) sobre fundo claro da mesma cor.
+                        val rowTint = when (filter) { "Seguidores" -> Color(0xFF2F7BEA); "Atividades" -> Color(0xFFE5322D); else -> Color(0xFFF2A100) }
+                        Box(Modifier.size(52.dp).clip(CircleShape).background(rowTint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                             when (filter) {
-                                "Seguidores" -> Icon(Icons.Outlined.PersonAdd, contentDescription = null, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(25.dp))
-                                "Atividades" -> Icon(Icons.Default.Favorite, contentDescription = null, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(24.dp))
-                                else -> Icon(QinblyFeedBellIcon, contentDescription = null, tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(25.dp))
+                                "Seguidores" -> Icon(Icons.Outlined.PersonAdd, contentDescription = null, tint = rowTint, modifier = Modifier.size(25.dp))
+                                "Atividades" -> Icon(Icons.Default.FavoriteBorder, contentDescription = null, tint = rowTint, modifier = Modifier.size(24.dp))
+                                else -> Icon(QinblyFeedBellIcon, contentDescription = null, tint = rowTint, modifier = Modifier.size(25.dp))
                             }
                         }
                         Column(Modifier.weight(1f)) {
