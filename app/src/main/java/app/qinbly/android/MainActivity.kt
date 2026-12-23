@@ -2627,17 +2627,18 @@ private fun QinblyApp() {
                     )
                     // Perfil: a sua foto numa bolinha (antes ficava no topo do Início). Selecionado: anel ao redor.
                     val onProfileNav = tab == 4 && !showNotifications && !showSearchDialog
+                    val profileNavClick: () -> Unit = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 }
                     NavigationBarItem(
                         selected = onProfileNav,
-                        onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 },
+                        onClick = profileNavClick,
                         icon = {
-                            val navAvatar = QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty()
+                            // Mesma foto em cache de todo o app (já abre com a foto certa, sem a letra e sem piscar).
+                            val navAvatar = qinblyOwnAvatarUrl()
                             Box(
-                                Modifier.size(44.dp).then(if (onProfileNav) Modifier.border(2.dp, navInk, CircleShape).padding(3.dp) else Modifier).clip(CircleShape).background(QiblyTheme.soft),
+                                Modifier.size(44.dp).then(if (onProfileNav) Modifier.border(2.dp, navInk, CircleShape) else Modifier),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (navAvatar.isNotBlank()) AsyncImage(model = navAvatar, contentDescription = "Perfil", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                else QinblyInitialAvatar(loggedInUser.ifBlank { "?" })
+                                QiblyAccountAvatar(loggedInUser, navAvatar, if (onProfileNav) 38.dp else 44.dp, onClick = profileNavClick)
                             }
                         },
                         label = null,
@@ -5584,7 +5585,7 @@ private fun QinblyPhotoViewerDialog(
             }
         }
         val cLikeState = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
-        val ownAvatar = remember { QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty() }
+        val ownAvatar = qinblyOwnAvatarUrl()
         var previews by remember(post.id) { mutableStateOf(QinblyApi.getCachedComments(post.id).filter { it.parentId.isBlank() }.take(2)) }
         LaunchedEffect(post.id) {
             val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QinblyApi.getComments(post.id) }.getOrNull() }
@@ -5777,9 +5778,8 @@ private fun QinblyPhotoViewerDialog(
             // Campo para comentar (fixo embaixo), com a sua foto, a carinha e o presente.
             Box(Modifier.fillMaxWidth().height(1.dp).background(line))
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = mdp(24f), vertical = mdp(12f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(mdp(26f))) {
-                Box(Modifier.size(mdp(98f)).border(2.dp, QiblyTheme.text.copy(alpha = 0.5f), CircleShape).padding(4.dp).clip(CircleShape)) {
-                    if (ownAvatar.isNotBlank()) AsyncImage(model = ownAvatar, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    else QinblyInitialAvatar(currentUsername.removePrefix("@"))
+                Box(Modifier.size(mdp(98f)).border(2.dp, QiblyTheme.text.copy(alpha = 0.5f), CircleShape).padding(4.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
+                    QiblyAccountAvatar(currentUsername.removePrefix("@"), ownAvatar, mdp(98f) - 12.dp) { }
                 }
                 Row(
                     Modifier.weight(1f).height(mdp(91f)).clip(RoundedCornerShape(mdp(46f))).border(1.dp, QiblyTheme.text.copy(alpha = 0.16f), RoundedCornerShape(mdp(46f))).clickable { onComment(post) }.padding(horizontal = mdp(32f)),
@@ -8380,11 +8380,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                                 .clickable(onClickLabel = "Escrever publicação") { onCreateWith("text", "") }.padding(start = 5.dp, end = 12.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            val myAv = QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty()
-                            Box(Modifier.size(34.dp).clip(CircleShape).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
-                                if (myAv.isNotBlank()) AsyncImage(model = myAv, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                else QinblyInitialAvatar(currentUsername.ifBlank { "?" })
-                            }
+                            QiblyAccountAvatar(currentUsername, qinblyOwnAvatarUrl(), 34.dp) { onCreateWith("text", "") }
                             Text("No que você está pensando?", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 16.sp, maxLines = 1, modifier = Modifier.weight(1f))
                             Icon(Icons.Outlined.PhotoLibrary, contentDescription = "Galeria", tint = RemoteAppearance.feedTextColor, modifier = Modifier.size(20.dp).clickable { onCreateWith("gallery", "") })
                             Icon(Icons.Outlined.PhotoCamera, contentDescription = "Câmera", tint = RemoteAppearance.feedTextColor, modifier = Modifier.size(20.dp).clickable { onCreateWith("camera", "") })
@@ -10897,6 +10893,15 @@ private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String
     }
 }
 
+
+/** Foto de quem está logado: usa a da bandeja de stories se já chegou; senão a última salva no aparelho (assim nunca aparece só a letra). */
+@Composable
+internal fun qinblyOwnAvatarUrl(): String {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val fromTray = QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty()
+    if (fromTray.isNotBlank()) return fromTray
+    return remember { ctx.getSharedPreferences("qinbly_profile_snapshot", android.content.Context.MODE_PRIVATE).getString("avatar", "").orEmpty() }
+}
 
 @Composable
 internal fun QiblyAccountAvatar(username: String, fallbackUrl: String, diameter: Dp, storyRing: Boolean = false, displayName: String = "", backdrop: Color? = null, silverEdge: Boolean = false, onClick: () -> Unit) {
