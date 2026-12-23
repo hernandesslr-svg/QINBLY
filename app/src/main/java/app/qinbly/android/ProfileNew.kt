@@ -171,7 +171,7 @@ internal fun QinblyProfileTop(
         }
         // O nome fica embaixo da foto, sem @.
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(name, color = RemoteAppearance.screenTextColor, fontSize = if (large) 18.sp else 17.sp, fontWeight = if (large) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(name, color = RemoteAppearance.screenTextColor, fontSize = if (large) 18.sp else 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (verified) QinblyVerifiedBadge(18.dp)
             if (onAbout != null) QinblyAccentIcon(Icons.Outlined.Info, contentDescription = "Sobre este perfil",
                 modifier = Modifier.size(18.dp).clickable(onClick = onAbout))
@@ -256,7 +256,7 @@ internal fun QinblyGrayButton(label: String, modifier: Modifier = Modifier, fill
     val bg = if (filled) QinblyBrand.Action else if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF2F2F4)
     val shape = RoundedCornerShape(19.dp)
     Box(modifier.height(38.dp).clip(shape).background(bg).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = if (filled) Color.White else RemoteAppearance.screenTextColor, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = if (filled) Color.White else RemoteAppearance.screenTextColor, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
