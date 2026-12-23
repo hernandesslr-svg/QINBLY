@@ -6315,12 +6315,12 @@ private fun QinblyCommentsDialog(
                             val footLeft = footReps - footShown
                             Row(Modifier.fillMaxWidth().padding(start = 52.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                                 if (!footOpen) {
-                                    Text("Ver respostas", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold,
+                                    Text(if (footReps == 1) "Ver 1 resposta" else "Ver $footReps respostas", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Normal,
                                         modifier = Modifier.clickable { expandedThreads.add(footTop); replyShown[footTop] = 3 })
                                 } else {
-                                    if (footLeft > 0) Text("Ver mais $footLeft", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold,
+                                    if (footLeft > 0) Text("Ver mais $footLeft", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Normal,
                                         modifier = Modifier.clickable { replyShown[footTop] = footShown + 10 })
-                                    Text("Ocultar", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold,
+                                    Text("Ocultar", color = RemoteAppearance.commentSecondaryTextColor, fontSize = 12.sp, fontWeight = FontWeight.Normal,
                                         modifier = Modifier.clickable { expandedThreads.remove(footTop); replyShown.remove(footTop) })
                                 }
                             }
@@ -6366,7 +6366,7 @@ private fun QinblyCommentsDialog(
                                             comment.displayName.ifBlank { comment.username }.ifBlank { "Usuário" },
                                             color = RemoteAppearance.commentTextColor,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = if (isReply) 14.5.sp else 15.5.sp,
+                                            fontSize = QinblyType.Name,
                                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
                                         )
                                         Text(if (comment.createdAt.isBlank()) "agora" else postRelativeTime(comment.createdAt, System.currentTimeMillis()), color = RemoteAppearance.commentSecondaryTextColor, fontSize = 13.sp)
@@ -6379,7 +6379,7 @@ private fun QinblyCommentsDialog(
                                         Text(
                                             "Responder",
                                             color = RemoteAppearance.commentSecondaryTextColor,
-                                            fontSize = 13.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.clickable {
                                                 // Esboço aprovado: a faixa "Respondendo a ..." marca a pessoa; o campo fica vazio e o teclado abre sozinho.
