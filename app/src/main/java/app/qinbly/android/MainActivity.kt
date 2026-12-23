@@ -62,6 +62,8 @@ import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.History
@@ -3792,7 +3794,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                     if (bi == peopleAt) item(key = "sg-people-panel") {
                                         Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
                                             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Group, contentDescription = null, tint = QinblyBrand.TextAccent, modifier = Modifier.size(22.dp))
+                                                androidx.compose.material3.Icon(Icons.Outlined.Group, contentDescription = null, tint = QinblyBrand.TextAccent, modifier = Modifier.size(22.dp))
                                                 Text("Sugestões de pessoas", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
                                                 Text("Ver mais ›", color = QinblyBrand.TextAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { filter = "Usuários" }.padding(6.dp))
                                             }
@@ -5541,7 +5543,7 @@ private fun QinblyPhotoViewerDialog(
                             if (post.verified) QinblyVerifiedBadge(14.dp)
                         }
                         if (post.authorCity.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Icon(androidx.compose.material.icons.Icons.Outlined.LocationOn, contentDescription = null, tint = Muted, modifier = Modifier.size(11.dp))
+                            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = Muted, modifier = Modifier.size(11.dp))
                             Text(qinblyFullPlace(post.authorCity), color = Muted, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     }
@@ -5643,7 +5645,7 @@ private fun QinblyPhotoViewerDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Adicione um comentário...", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Icon(androidx.compose.material.icons.Icons.Outlined.EmojiEmotions, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Outlined.EmojiEmotions, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -10106,7 +10108,7 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
                     Triple("Documento", Icons.Outlined.Description, Color(0xFF8A8A8E)),
                     Triple("Galeria", Icons.Outlined.Image, QinblyBrand.Accent),
                     Triple("Áudio", Icons.Outlined.Headphones, Color(0xFFF97316)),
-                    Triple("Localização", androidx.compose.material.icons.Icons.Outlined.LocationOn, Color(0xFF16A34A)),
+                    Triple("Localização", Icons.Outlined.LocationOn, Color(0xFF16A34A)),
                     Triple("Contato", Icons.Outlined.PersonOutline, Color(0xFF8A8A8E)),
                     Triple("Enquete", QinblyCreateIcons.poll, Color(0xFFEAB308))
                 )
@@ -12041,7 +12043,7 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, username: Str
                     when (key) {
                         "account" -> Icons.Outlined.PersonOutline
                         "privacy" -> Icons.Outlined.Lock
-                        "location" -> androidx.compose.material.icons.Icons.Outlined.LocationOn
+                        "location" -> Icons.Outlined.LocationOn
                         "content" -> Icons.Outlined.Tune
                         "appearance" -> Icons.Outlined.DarkMode
                         "accessibility" -> Icons.Outlined.Accessibility
@@ -12176,7 +12178,7 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, username: Str
                     item { SettingsLink("Contas silenciadas", "Quem você parou de ver no feed", Icons.Outlined.NotificationsOff) { showMutedAccounts = true } }
                 }
                 "location" -> {
-                    item { VideoPrefSwitch("Usar minha localização", "Para saber sua cidade. Desligado, o app não pede sua posição", "setting_location_enabled", true, prefs, androidx.compose.material.icons.Icons.Outlined.LocationOn) }
+                    item { VideoPrefSwitch("Usar minha localização", "Para saber sua cidade. Desligado, o app não pede sua posição", "setting_location_enabled", true, prefs, Icons.Outlined.LocationOn) }
                     item { Text("O QUE FICA GUARDADO", color = RemoteAppearance.screenSecondaryTextColor, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)) }
                     item { Text("A cidade do seu perfil e a posição de cada aviso que você publicou no Mural.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
                     item { SettingsLink("Apagar dados de localização", "Remove seus avisos do Mural e a cidade guardada", Icons.Outlined.DeleteOutline) { showClearLocation = true } }
