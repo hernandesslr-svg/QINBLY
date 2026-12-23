@@ -2625,6 +2625,25 @@ private fun QinblyApp() {
                         alwaysShowLabel = true,
                         colors = navColors
                     )
+                    // Perfil: a sua foto numa bolinha (antes ficava no topo do Início). Selecionado: anel ao redor.
+                    val onProfileNav = tab == 4 && !showNotifications && !showSearchDialog
+                    NavigationBarItem(
+                        selected = onProfileNav,
+                        onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 4) navTopRequest++; tab = 4 },
+                        icon = {
+                            val navAvatar = QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty()
+                            Box(
+                                Modifier.size(28.dp).then(if (onProfileNav) Modifier.border(2.dp, navInk, CircleShape).padding(2.dp) else Modifier).clip(CircleShape).background(QiblyTheme.soft),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (navAvatar.isNotBlank()) AsyncImage(model = navAvatar, contentDescription = "Perfil", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                else QinblyInitialAvatar(loggedInUser.ifBlank { "?" })
+                            }
+                        },
+                        label = qinblyNavLabel("Perfil", onProfileNav),
+                        alwaysShowLabel = true,
+                        colors = navColors
+                    )
                 }
             }
             }
@@ -8314,11 +8333,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                     Text("Seguindo", color = if (!forYou) hdrText else hdrText.copy(alpha = 0.62f), fontSize = 15.sp, fontWeight = if (!forYou) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
                         modifier = Modifier.padding(horizontal = 6.dp).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { selectedFeedTab = "Seguindo" })
                 }
-                val myAvatar = QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty()
-                Box(Modifier.size(46.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Abrir perfil") { onGoTab(4) }, contentAlignment = Alignment.Center) {
-                    if (myAvatar.isNotBlank()) AsyncImage(model = myAvatar, contentDescription = "Meu perfil", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    else QinblyInitialAvatar(currentUsername.ifBlank { "?" })
-                }
+                // A bolinha do perfil desceu para a barra de baixo (item "Perfil").
             }
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.Transparent))
