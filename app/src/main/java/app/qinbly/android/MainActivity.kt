@@ -6710,8 +6710,8 @@ private fun QinblyPostCard(
             val myUser = prefs.getString("username", "").orEmpty().removePrefix("@")
             val followingAuthor = QinblyEngagement.isFollowing(prefs, post.username, post.isFollowing)
             Row(Modifier.fillMaxWidth().padding(start = 11.dp, end = 4.dp, top = 8.dp, bottom = 0.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Esboço: bolinha de 36 dp; nome (14 sp, negrito) com o selo; embaixo "2 h · globo" em 12 sp cinza; três pontinhos na ponta.
-                QinblyPostAvatar(post, onOpenProfile, size = 36.dp)
+                // Esboço: bolinha de 46 dp; nome (14 sp, negrito) com o selo; embaixo "2 h · globo" em 12 sp cinza; três pontinhos na ponta.
+                QinblyPostAvatar(post, onOpenProfile, size = 46.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
