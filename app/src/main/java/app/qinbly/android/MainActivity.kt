@@ -11041,26 +11041,10 @@ private fun ProfilePage(scrollToTopRequest: Int, username: String, displayName: 
         }
         QinblyHighlightsRow(username.removePrefix("@"), profilePrefs, mine = true, onNotice = onNotice)
         Spacer(Modifier.height(12.dp))
-        // Abas em superfície limpa, separadas por um divisor sutil.
-        Row(
-            Modifier.fillMaxWidth()
-                .background(RemoteAppearance.screenBackgroundColor)
-                .padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            listOf("Publicações", "Vídeos", "Fotos", "Salvos").forEach { item ->
-                Column(Modifier.weight(1f).clickable { profileTab = item }.padding(top = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Aba selecionada: ícone preenchido e sublinhado fino na cor do texto.
-                    val tabOn = profileTab == item
-                    // Abas em texto sublinhado (esboço); "Salvos" leva um cadeado porque só a própria pessoa vê.
-                    Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(item, color = if (tabOn) RemoteAppearance.screenTextColor else RemoteAppearance.screenSecondaryTextColor, fontSize = 14.sp, fontWeight = if (tabOn) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
-                        if (item == "Salvos") Icon(Icons.Outlined.Lock, contentDescription = "Só você vê", tint = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.size(13.dp))
-                    }
-                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (tabOn) RemoteAppearance.screenTextColor else Color.Transparent))
-                }
-            }
-        }
+        QinblyProfileTabBar(
+            listOf("Publicações" to Icons.Default.GridView, "Vídeos" to Icons.Outlined.OndemandVideo, "Fotos" to Icons.Outlined.PhotoLibrary, "Salvos" to Icons.Default.BookmarkBorder),
+            profileTab
+        ) { profileTab = it }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(QiblyTheme.border))
         if (profileTab == "Salvos") {
             val shownSaved = savedPosts.filter { QinblyEngagement.isSaved(it) }
@@ -12380,12 +12364,29 @@ private fun saveProfilePhotoToDevice(context: android.content.Context, imageUrl:
     }.start()
 }
 
+/** Abas do perfil só com ícones (esboço): grade, vídeos, fotos (e salvos, com cadeado). A aba escolhida leva o traço embaixo. */
+@Composable
+private fun QinblyProfileTabBar(tabs: List<Pair<String, androidx.compose.ui.graphics.vector.ImageVector>>, selected: String, onSelect: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(RemoteAppearance.screenBackgroundColor).padding(top = 4.dp)) {
+        tabs.forEach { (key, icon) ->
+            val on = selected == key
+            Column(Modifier.weight(1f).clickable { onSelect(key) }.padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.padding(bottom = 10.dp)) {
+                    Icon(icon, contentDescription = key, tint = if (on) RemoteAppearance.screenTextColor else RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.size(26.dp))
+                    if (key == "Salvos") Icon(Icons.Outlined.Lock, contentDescription = "Só você vê", tint = RemoteAppearance.screenSecondaryTextColor, modifier = Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 2.dp).size(12.dp))
+                }
+                Box(Modifier.fillMaxWidth().height(3.dp).background(if (on) RemoteAppearance.screenTextColor else Color.Transparent))
+            }
+        }
+    }
+}
+
 /** Quadradinho do perfil: só a capa e a quantia de curtidas (sem comentários). */
 @Composable
 private fun QinblyProfileTile(post: QinblyApi.PostSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val n = QinblyEngagement.likeCount(post).toLong()
     val likes = if (n >= 1000) String.format(java.util.Locale("pt", "BR"), "%.1f mil", n / 1000.0) else n.toString()
-    Box(modifier.clip(RoundedCornerShape(8.dp)).background(qinblyPlaceholderColor).clickable(onClick = onClick)) {
+    Box(modifier.background(qinblyPlaceholderColor).clickable(onClick = onClick)) {
         if (post.mediaUrl.isNotBlank()) QinblyPostThumb(post, Modifier.fillMaxSize())
         else {
             val tileBg = if (post.mediaType == "text") qinblyTextBgBrush(post.textBg) else null
@@ -12406,10 +12407,10 @@ private fun QinblyProfileTile(post: QinblyApi.PostSummary, modifier: Modifier = 
 /** Grade de publicações do perfil: 3 por linha, cada uma mostrando só as curtidas. */
 @Composable
 private fun QinblyProfileGrid(posts: List<QinblyApi.PostSummary>, onOpen: (QinblyApi.PostSummary) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         posts.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                row.forEach { p -> QinblyProfileTile(p, Modifier.weight(1f).aspectRatio(3f / 4f)) { onOpen(p) } }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                row.forEach { p -> QinblyProfileTile(p, Modifier.weight(1f).aspectRatio(0.92f)) { onOpen(p) } }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
@@ -12512,7 +12513,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = RemoteAppearance.screenTextColor) }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                QinblyProfileUsernameTitle(handle = publicUsername.removePrefix("@"), arrow = false, onClick = null)
+                QinblyProfileUsernameTitle(handle = publicUsername.removePrefix("@"), arrow = false, onClick = null, verified = user.optBoolean("verified"))
             }
             IconButton(onClick = { showMoreOptions = true }) { Icon(Icons.Default.MoreHoriz, contentDescription = "Opções deste perfil", tint = RemoteAppearance.screenTextColor) }
         }
@@ -12537,7 +12538,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
             name = displayName,
             verified = user.optBoolean("verified"),
             onAbout = null,
-            below = { QinblyProfileStatsInline(posts = maxOf(user.optInt("posts_count"), user.optInt("postsCount"), profilePosts.size), likes = profilePosts.sumOf { it.likes }, following = user.optInt("following"), followers = user.optInt("followers"), onFollowing = { openConnections("following") }, onFollowers = { openConnections("followers") }, onLikes = { showTopPosts = true }) }
+            below = { QinblyProfileStatsInline(posts = maxOf(user.optInt("posts_count"), user.optInt("postsCount"), profilePosts.size), likes = profilePosts.sumOf { it.likes }, following = user.optInt("following"), followers = user.optInt("followers"), onFollowing = { openConnections("following") }, onFollowers = { openConnections("followers") }, onLikes = { showTopPosts = true }, showLikes = false) }
         )
         if (showTopPosts) QinblyTopPostsSheet(publicUsername, onOpenPost = { id -> QinblyDeepLink.postId = id }) { showTopPosts = false }
         if (showAbout) QinblyProfileAbout(if (joinMonth in 1..12) "${monthNames[joinMonth - 1]} ${joinedDate.take(4)}" else "", publicParts.country, birthday = publicParts.birthday) { showAbout = false }
@@ -12588,21 +12589,23 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
                     Text("Mensagem", color = RemoteAppearance.screenTextColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
+            val iconBg = if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF2F2F4)
+            Box(Modifier.width(48.dp).height(38.dp).clip(RoundedCornerShape(19.dp)).background(iconBg).clickable {
+                try {
+                    val share = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "Perfil de $displayName no ${QinblyBrand.Name}: @$publicUsername") }
+                    context.startActivity(Intent.createChooser(share, "Compartilhar perfil"))
+                } catch (_: Exception) { onNotice("Não foi possível abrir o compartilhamento neste aparelho.") }
+            }, contentAlignment = Alignment.Center) { Icon(Icons.Default.Share, contentDescription = "Compartilhar perfil", tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(19.dp)) }
+            Box(Modifier.width(48.dp).height(38.dp).clip(RoundedCornerShape(19.dp)).background(iconBg).clickable { showMoreOptions = true }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Mais opções", tint = RemoteAppearance.screenTextColor, modifier = Modifier.size(24.dp))
+            }
         }
         QinblyHighlightsRow(publicUsername, prefs, mine = publicUsername.equals(prefs.getString("username", "").orEmpty().removePrefix("@"), ignoreCase = true), onNotice = onNotice)
         Spacer(Modifier.height(18.dp))
-        Row(
-            Modifier.fillMaxWidth().background(RemoteAppearance.screenBackgroundColor).padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            listOf("Publicações", "Vídeos", "Fotos").forEach { section ->
-                Column(Modifier.weight(1f).clickable { selectedTab = section }.padding(top = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val sectionOn = selectedTab == section
-                    Text(section, color = if (sectionOn) RemoteAppearance.screenTextColor else RemoteAppearance.screenSecondaryTextColor, fontSize = 14.sp, fontWeight = if (sectionOn) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(bottom = 10.dp))
-                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (sectionOn) RemoteAppearance.screenTextColor else Color.Transparent))
-                }
-            }
-        }
+        QinblyProfileTabBar(
+            listOf("Publicações" to Icons.Default.GridView, "Vídeos" to Icons.Outlined.OndemandVideo, "Fotos" to Icons.Outlined.PhotoLibrary),
+            selectedTab
+        ) { selectedTab = it }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(QiblyTheme.border))
         if (loading) {
             Box(Modifier.fillMaxWidth().padding(30.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }

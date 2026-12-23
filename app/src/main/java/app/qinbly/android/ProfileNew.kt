@@ -139,7 +139,7 @@ private val QinblyPoppins: androidx.compose.ui.text.font.FontFamily = androidx.c
 
 /** Nome de usuário (sem @) com a setinha de trocar de conta, para ficar na barra de cima do perfil. */
 @Composable
-internal fun QinblyProfileUsernameTitle(handle: String, arrow: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun QinblyProfileUsernameTitle(handle: String, arrow: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, verified: Boolean = false) {
     if (handle.isBlank()) return
     Row(
         modifier.then(if (arrow && onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
@@ -147,6 +147,7 @@ internal fun QinblyProfileUsernameTitle(handle: String, arrow: Boolean, onClick:
         horizontalArrangement = Arrangement.Center
     ) {
         Text(handle.removePrefix("@"), color = RemoteAppearance.screenTextColor, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (verified) Box(Modifier.padding(start = 5.dp)) { QinblyVerifiedBadge(18.dp) }
         if (arrow) Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Trocar de conta", tint = RemoteAppearance.screenTextColor, modifier = Modifier.padding(start = 4.dp).size(24.dp))
     }
 }
@@ -169,7 +170,7 @@ internal fun QinblyProfileTop(
         }
         // O nome fica embaixo da foto, sem @.
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(name, color = RemoteAppearance.screenTextColor, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(name, color = RemoteAppearance.screenTextColor, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (verified) QinblyVerifiedBadge(18.dp)
             if (onAbout != null) QinblyAccentIcon(Icons.Outlined.Info, contentDescription = "Sobre este perfil",
                 modifier = Modifier.size(18.dp).clickable(onClick = onAbout))
@@ -852,7 +853,7 @@ internal fun QinblyBioEditDialog(initial: String, initialPronouns: String = "", 
 /** Tamanho da foto do perfil e das bolinhas de favoritos: acompanham a largura da tela (em telas largas ficam maiores). */
 @Composable
 internal fun qinblyAvatarDp(): androidx.compose.ui.unit.Dp =
-    (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.23f).dp.coerceIn(108.dp, 140.dp)
+    (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.29f).dp.coerceIn(112.dp, 168.dp)
 
 @Composable
 internal fun qinblyFavDp(): androidx.compose.ui.unit.Dp =
