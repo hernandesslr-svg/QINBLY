@@ -5526,14 +5526,6 @@ private fun QinblyPhotoViewerDialog(
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
             }
         }
-        val cLikeState = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
-        val ownAvatar = remember { QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty() }
-        var previews by remember(post.id) { mutableStateOf(QinblyApi.getCachedComments(post.id).filter { it.parentId.isBlank() }.take(2)) }
-        LaunchedEffect(post.id) {
-            val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QinblyApi.getComments(post.id) }.getOrNull() }
-            if (fresh != null) previews = fresh.filter { it.parentId.isBlank() }.take(2)
-        }
-        // Medidas tiradas do modelo (852 px de largura): tudo é proporcional à largura da tela do aparelho, sem depender do tamanho de letra do sistema.
         val u = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 852f
         val dens = androidx.compose.ui.platform.LocalDensity.current
         fun mdp(px: Float) = (px * u).dp
