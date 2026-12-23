@@ -5722,7 +5722,7 @@ private fun QinblyPhotoViewerDialog(
                                 Text(
                                     androidx.compose.ui.text.buildAnnotatedString {
                                         withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)) { append(c.displayName.ifBlank { c.username }) }
-                                        append("  " + c.body)
+                                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Medium)) { append("  " + c.body) }
                                     },
                                     color = QiblyTheme.text, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -6374,7 +6374,7 @@ private fun QinblyCommentsDialog(
                                     val commentSticker = QinblyStickers.idOf(comment.body)
                                     if (comment.stickerUrl.isNotBlank()) Box(Modifier.padding(top = 8.dp).combinedClickable(onClick = {}, onLongClick = { menuFor = comment.id })) { AsyncImage(model = comment.stickerUrl, contentDescription = "Figurinha", modifier = Modifier.size(96.dp)) }
                                     else if (commentSticker != null) Box(Modifier.padding(top = 8.dp).combinedClickable(onClick = {}, onLongClick = { menuFor = comment.id })) { QinblyStickerView(commentSticker, 96.dp) }
-                                    else QinblyRichText(comment.body, RemoteAppearance.commentTextColor, Modifier.padding(top = 2.dp), fontSize = QinblyType.Body, onLongClick = { menuFor = comment.id })
+                                    else QinblyRichText(comment.body, RemoteAppearance.commentTextColor, Modifier.padding(top = 2.dp), fontSize = QinblyType.Body, fontWeight = FontWeight.Medium, onLongClick = { menuFor = comment.id })
                                     Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                                         Text(
                                             "Responder",
