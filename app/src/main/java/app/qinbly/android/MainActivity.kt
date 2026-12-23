@@ -5586,7 +5586,7 @@ private fun QinblyPhotoViewerDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Adicione um comentário...", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Icon(androidx.compose.material.icons.Icons.Outlined.SentimentSatisfiedAlt, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp))
+                    Icon(androidx.compose.material.icons.Icons.Outlined.EmojiEmotions, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp))
                 }
             }
         }
