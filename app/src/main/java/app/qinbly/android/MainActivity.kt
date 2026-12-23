@@ -3768,25 +3768,41 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                     "Fotos" -> feedPosts.take(60)
                                     else -> suggestedPosts
                                 }
-                                val rows = posts.chunked(2)
-                                val firstRows = rows.take(2)
-                                val restRows = rows.drop(2)
-                                item(key = "sg-top-space") { Spacer(Modifier.height(10.dp)) }
-                                items(firstRows.size, key = { "sg-row-$it" }) { r -> QinblySearchRow(firstRows[r], videoViewerId == null) { videoViewerId = it } }
-                                // Terceira linha: sugestões de pessoas para seguir (só em "Tudo").
-                                if (activeTab == "Todos" && allPeople.isNotEmpty()) item(key = "sg-people-panel") {
-                                    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text("Sugestões de pessoas", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                                            Text("Ver mais ›", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { filter = "Usuários" }.padding(6.dp))
-                                        }
-                                        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            items(allPeople.take(10).size, key = { "sg-card-" + allPeople[it].username }) { i -> QinblySuggestPersonCard(allPeople[i], prefs, openUser, onError) }
-                                        }
-                                        Spacer(Modifier.height(8.dp))
+                                // Grade do esboço: blocos de 3 (um grande + dois empilhados, alternando o lado) e linhas de 2, misturando tamanhos.
+                                val blocks = run {
+                                    val out = mutableListOf<Pair<Int, List<QinblyApi.PostSummary>>>()
+                                    val order = listOf(0, 2, 3, 1, 3)
+                                    var i = 0
+                                    var k = 0
+                                    while (i < posts.size) {
+                                        val left = posts.size - i
+                                        var kind = order[k % order.size]
+                                        if ((kind == 0 || kind == 1) && left < 3) kind = 3
+                                        val take = if (kind == 0 || kind == 1) 3 else minOf(2, left)
+                                        out += kind to posts.subList(i, i + take)
+                                        i += take
+                                        k++
                                     }
+                                    out
                                 }
-                                items(restRows.size, key = { "sg-row-r$it" }) { r -> QinblySearchRow(restRows[r], videoViewerId == null) { videoViewerId = it } }
+                                val peopleAt = if (activeTab == "Todos" && allPeople.isNotEmpty()) minOf(2, blocks.size) else -1
+                                item(key = "sg-top-space") { Spacer(Modifier.height(10.dp)) }
+                                for (bi in 0..blocks.size) {
+                                    if (bi == peopleAt) item(key = "sg-people-panel") {
+                                        Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                                            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Group, contentDescription = null, tint = QinblyBrand.TextAccent, modifier = Modifier.size(22.dp))
+                                                Text("Sugestões de pessoas", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                                                Text("Ver mais ›", color = QinblyBrand.TextAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { filter = "Usuários" }.padding(6.dp))
+                                            }
+                                            LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                items(allPeople.take(10).size, key = { "sg-card-" + allPeople[it].username }) { i -> QinblySuggestPersonCard(allPeople[i], prefs, openUser, onError) }
+                                            }
+                                            Spacer(Modifier.height(8.dp))
+                                        }
+                                    }
+                                    if (bi < blocks.size) item(key = "sg-blk-$bi") { QinblySearchBlock(blocks[bi].first, blocks[bi].second, videoViewerId == null) { videoViewerId = it } }
+                                }
                                 if (posts.isEmpty()) item(key = "sg-posts-empty") { Text(if (activeTab == "Vídeos") "Nenhum vídeo para mostrar agora." else "Nenhuma publicação para mostrar agora.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
                             }
                         }
@@ -3974,30 +3990,63 @@ private fun QinblyMiniAction(label: String, filled: Boolean, enabled: Boolean = 
 }
 
 /** Pessoa sugerida na abertura da busca (linha estreita: foto redonda, nome, @ e botão Seguir na frente). */
-/** Cartão da busca: capa arredondada, só a quantidade de curtidas embaixo (e o play nos vídeos). */
+/** Cartão da busca: capa arredondada; legenda e números (curtidas, comentários, compartilhamentos) em cima da foto; vídeo com selo de play. */
 @Composable
-private fun QinblySearchCard(p: QinblyApi.PostSummary, playVideo: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val n = QinblyEngagement.likeCount(p).toLong()
-    val likes = if (n >= 1000) String.format(java.util.Locale("pt", "BR"), "%.1f mil", n / 1000.0) else n.toString()
+private fun QinblySearchCard(p: QinblyApi.PostSummary, playVideo: Boolean, modifier: Modifier = Modifier, big: Boolean = true, onClick: () -> Unit) {
+    fun short(n: Long): String = if (n >= 1000) String.format(java.util.Locale("pt", "BR"), "%.1f mil", n / 1000.0) else n.toString()
     val isVideo = p.mediaType.equals("video", true)
-    Box(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFF1B1B22)).clickable(onClick = onClick)) {
+    val (legend, _) = remember(p.id) { qinblySplitCaption(p.caption) }
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF1B1B22)).clickable(onClick = onClick)) {
         QinblyPostThumb(p, Modifier.fillMaxSize())
         if (isVideo && p.mediaUrl.isNotBlank()) QinblyGridAutoVideo(p.mediaUrl, playVideo, Modifier.fillMaxSize())
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(48.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
-        Row(Modifier.align(Alignment.BottomStart).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(Icons.Default.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-            Text(likes, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (big) 74.dp else 44.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f)))))
+        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (big && legend.isNotBlank()) Text(legend, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Icon(Icons.Default.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                    Text(short(QinblyEngagement.likeCount(p).toLong()), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                    Text(short(p.comments.toLong()), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+                if (big) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Icon(Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                    Text(short(QinblyEngagement.repostCount(p).toLong()), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
         }
-        if (isVideo) Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp))
+        if (isVideo) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x990D0F10)).padding(horizontal = 7.dp, vertical = 3.dp)) {
+            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+        }
     }
 }
 
-/** Uma linha da grade da busca: dois cartões lado a lado. */
+/**
+ * Bloco da grade da busca (como no esboço): 0 = 3 fotos com a grande à esquerda; 1 = a grande à direita;
+ * 2 = duas fotos largas e baixas; 3 = duas fotos médias.
+ */
 @Composable
-private fun QinblySearchRow(row: List<QinblyApi.PostSummary>, playVideo: Boolean, onOpen: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        row.forEach { p -> QinblySearchCard(p, playVideo, Modifier.weight(1f).aspectRatio(3f / 4f)) { onOpen(p.id) } }
-        if (row.size < 2) Spacer(Modifier.weight(1f))
+private fun QinblySearchBlock(kind: Int, row: List<QinblyApi.PostSummary>, playVideo: Boolean, onOpen: (String) -> Unit) {
+    val pad = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+    if ((kind == 0 || kind == 1) && row.size >= 3) {
+        val tall: @Composable (Modifier) -> Unit = { m -> QinblySearchCard(row[0], playVideo, m.aspectRatio(0.96f)) { onOpen(row[0].id) } }
+        val stack: @Composable (Modifier) -> Unit = { m ->
+            Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                QinblySearchCard(row[1], playVideo, Modifier.fillMaxWidth().aspectRatio(2.4f), big = false) { onOpen(row[1].id) }
+                QinblySearchCard(row[2], playVideo, Modifier.fillMaxWidth().aspectRatio(1.7f)) { onOpen(row[2].id) }
+            }
+        }
+        Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+            if (kind == 0) { tall(Modifier.weight(1f)); stack(Modifier.weight(1f)) } else { stack(Modifier.weight(1f)); tall(Modifier.weight(1f)) }
+        }
+    } else {
+        val ratio = if (kind == 2) 2.3f else 1.7f
+        Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { p -> QinblySearchCard(p, playVideo, Modifier.weight(1f).aspectRatio(ratio), big = kind != 2) { onOpen(p.id) } }
+            if (row.size < 2) Spacer(Modifier.weight(1f))
+        }
     }
 }
 
@@ -4005,16 +4054,23 @@ private fun QinblySearchRow(row: List<QinblyApi.PostSummary>, playVideo: Boolean
 @Composable
 private fun QinblySuggestPersonCard(user: QinblyApi.UserSummary, prefs: android.content.SharedPreferences, onProfile: (String) -> Unit, onError: (String) -> Unit) {
     Column(
-        Modifier.width(128.dp).clip(RoundedCornerShape(18.dp)).background(QiblyTheme.card).clickable { onProfile(user.username) }.padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+        Modifier.width(132.dp).clip(RoundedCornerShape(16.dp)).background(QiblyTheme.card).border(1.dp, QiblyTheme.text.copy(alpha = 0.08f), RoundedCornerShape(16.dp)).clickable { onProfile(user.username) }.padding(horizontal = 10.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        QiblyAccountAvatar(user.username, user.avatarUrl, 64.dp, displayName = user.displayName) { onProfile(user.username) }
-        Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        Text("@" + user.username, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        val following = QinblyEngagement.isFollowing(prefs, user.username, user.isFollowing)
-        QinblyMiniAction(if (following) "Seguindo" else "Seguir", filled = !following, enabled = !QinblyEngagement.isFollowBusy(user.username)) {
-            QinblyEngagement.toggleFollow(prefs, user.username, user.id, user.displayName, onError, notifySuccess = false)
+        QiblyAccountAvatar(user.username, user.avatarUrl, 72.dp, displayName = user.displayName) { onProfile(user.username) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(user.displayName.ifBlank { user.username }, color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (user.verified) QinblyVerifiedBadge(13.dp)
         }
+        Text("@" + user.username, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        val following = QinblyEngagement.isFollowing(prefs, user.username, user.isFollowing)
+        val busy = QinblyEngagement.isFollowBusy(user.username)
+        Box(
+            Modifier.padding(top = 3.dp).fillMaxWidth().height(34.dp).clip(RoundedCornerShape(10.dp))
+                .background(if (following) QiblyTheme.text.copy(alpha = 0.10f) else Color(0xFF0D0F10))
+                .clickable(enabled = !busy) { QinblyEngagement.toggleFollow(prefs, user.username, user.id, user.displayName, onError, notifySuccess = false) },
+            contentAlignment = Alignment.Center
+        ) { Text(if (following) "Seguindo" else "Seguir", color = if (following) QiblyTheme.text else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
     }
 }
 
