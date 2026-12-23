@@ -12638,7 +12638,7 @@ private fun PublicProfilePage(username: String, onBack: () -> Unit, onMessage: (
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 QinblyProfileUsernameTitle(handle = publicUsername.removePrefix("@"), arrow = false, onClick = null)
             }
-            IconButton(onClick = { showMoreOptions = true }) { Icon(Icons.Default.MoreHoriz, contentDescription = "Opções deste perfil", tint = RemoteAppearance.screenTextColor) }
+            Spacer(Modifier.size(48.dp)) // sem os 3 pontinhos: as opções ficam no botão de baixo do perfil
         }
         val publicParts = qinblyBioParts(bio)
         val joinedDate = listOf("createdAt", "created_at", "joined_at").map { user.optString(it) }.firstOrNull { it.matches(Regex("\\d{4}-\\d{2}.*")) }.orEmpty()
