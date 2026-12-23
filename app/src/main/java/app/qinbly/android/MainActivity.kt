@@ -8088,10 +8088,10 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         // Topo (igual à foto): só três botões redondos. Lápis (escrever) à esquerda; busca e sino (notificações) à direita. Na aba Vídeos somem, mas o espaço fica.
         if (onVideoTab) Spacer(Modifier.fillMaxWidth().height(44.dp)) else Column(Modifier.fillMaxWidth()) {
             // Esboço: linha de cima de 44 dp com a bolinha do perfil (36 dp) na direita; logo embaixo, só os letreiros "Para você" e "Seguindo".
-            Row(Modifier.fillMaxWidth().height(44.dp).padding(start = 18.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
                 val myAvatar = QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty()
-                Box(Modifier.size(36.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Abrir perfil") { onGoTab(4) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(46.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Abrir perfil") { onGoTab(4) }, contentAlignment = Alignment.Center) {
                     if (myAvatar.isNotBlank()) AsyncImage(model = myAvatar, contentDescription = "Meu perfil", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     else QinblyInitialAvatar(currentUsername.ifBlank { "?" })
                 }
@@ -10568,7 +10568,7 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QinblyStoryMute.sync(prefs) } }
     val myStoryEntry = storyTray.firstOrNull { it.mine }
     val trayOthers = storyTray.filter { !it.mine && it.stories.isNotEmpty() }.sortedBy { QinblyStoryMute.isMuted(prefs, it.username) }
-    if (!hostOnly) androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
+    if (!hostOnly) androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
         item(key = "story-create") {
             val mine = myStoryEntry
             val myName = prefs.getString("username", "").orEmpty()
@@ -10638,26 +10638,26 @@ private fun QinblyStoriesRow(onNotice: (String) -> Unit, onOpenProfile: (String)
 private fun QinblyStoryBubble(username: String, avatarUrl: String, label: String, ring: Color, plus: Boolean, onPlus: () -> Unit = {}, onClick: () -> Unit) {
     val ms = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     // Medidas do esboço: anel de 58 dp com linha de 2 dp (escura, a cor do texto), foto de 48 dp, nome de 11 sp a 4 dp, + de 20 dp cinza.
-    Column(Modifier.width(58.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
+    Column(Modifier.width(70.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
             val unseen = ring == QinblyBrand.Accent
             val favorite = ring == QinblyBrand.FavoriteRing
             val seen = ring == Color(0xFF4A4066)
             val ink = if (QiblyTheme.dark) Color(0xFFF5F6FA) else Color(0xFF2A2E31)
             val ringBrush: Brush = when {
-                unseen -> androidx.compose.ui.graphics.SolidColor(ink)
+                unseen -> QinblyBrand.RingBrush
                 favorite -> androidx.compose.ui.graphics.SolidColor(QinblyBrand.FavoriteRing)
                 seen -> androidx.compose.ui.graphics.SolidColor(ink.copy(alpha = 0.35f))
                 else -> androidx.compose.ui.graphics.SolidColor(ink.copy(alpha = 0.22f))
             }
-            Box(Modifier.fillMaxSize().clip(CircleShape).border(2.dp, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
-            QiblyAccountAvatar(username, avatarUrl, 48.dp) { onClick() }
+            Box(Modifier.fillMaxSize().clip(CircleShape).border(3.dp, ringBrush, CircleShape).clickable(indication = null, interactionSource = ms) { onClick() })
+            QiblyAccountAvatar(username, avatarUrl, 60.dp) { onClick() }
             if (plus) Box(
-                Modifier.align(Alignment.BottomEnd).offset(x = 1.dp, y = 1.dp).size(20.dp).clip(CircleShape).background(Color(0xFFDDE1E4)).border(2.dp, RemoteAppearance.screenBackgroundColor, CircleShape).clickable { onPlus() },
+                Modifier.align(Alignment.BottomEnd).offset(x = 1.dp, y = 1.dp).size(24.dp).clip(CircleShape).background(Color(0xFFDDE1E4)).border(2.dp, RemoteAppearance.screenBackgroundColor, CircleShape).clickable { onPlus() },
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color(0xFF2A2E31), modifier = Modifier.size(12.dp)) }
+            ) { Icon(Icons.Default.Add, contentDescription = "Criar story", tint = Color(0xFF2A2E31), modifier = Modifier.size(14.dp)) }
         }
-        Text(label, color = RemoteAppearance.feedTextColor, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        Text(label, color = RemoteAppearance.feedTextColor, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
