@@ -6520,7 +6520,7 @@ private fun QinblyPostCard(
                         Text(
                             post.displayName.ifBlank { post.username }.ifBlank { QinblyBrand.Name },
                             color = RemoteAppearance.feedTextColor, fontSize = 14.sp, lineHeight = 17.sp,
-                            fontWeight = FontWeight.Bold, fontFamily = nameFontFamily(nameFontStyle),
+                            fontWeight = FontWeight.Medium, fontFamily = nameFontFamily(nameFontStyle),
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false).clickable { if (post.username.isNotBlank()) onOpenProfile(post.username) }
                         )
@@ -11757,13 +11757,13 @@ private fun EditProfilePhotoPage(onBack: () -> Unit, onSaved: () -> Unit, onNoti
 /** Títulos das telas e avisos: a mesma fonte do resto do app (a padrão, ou a que a pessoa escolheu nas configurações). */
 private fun qinblyHeadingFont(style: String): androidx.compose.ui.text.font.FontFamily = nameFontFamily(style)
 
-/** Letra do app: Poppins (geométrica, arredondada e marcante). Semi-negrito e negrito usam a mesma Bold. */
+/** Letra do app: Inter (sem serifa, moderna e discreta). Regular nos textos, Medium nos nomes, SemiBold e Bold nos títulos. */
 internal val QinblyFont: androidx.compose.ui.text.font.FontFamily by lazy {
     androidx.compose.ui.text.font.FontFamily(
-        androidx.compose.ui.text.font.Font(R.font.poppins_regular, FontWeight.Normal),
-        androidx.compose.ui.text.font.Font(R.font.poppins_medium, FontWeight.Medium),
-        androidx.compose.ui.text.font.Font(R.font.poppins_bold, FontWeight.SemiBold),
-        androidx.compose.ui.text.font.Font(R.font.poppins_bold, FontWeight.Bold)
+        androidx.compose.ui.text.font.Font(R.font.inter_regular, FontWeight.Normal),
+        androidx.compose.ui.text.font.Font(R.font.inter_medium, FontWeight.Medium),
+        androidx.compose.ui.text.font.Font(R.font.inter_semibold, FontWeight.SemiBold),
+        androidx.compose.ui.text.font.Font(R.font.inter_bold, FontWeight.Bold)
     )
 }
 
