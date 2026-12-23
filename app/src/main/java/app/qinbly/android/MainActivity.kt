@@ -5568,7 +5568,7 @@ private fun QinblyPhotoViewerDialog(
                     QiblyAccountAvatar(post.username, post.avatarUrl, mdp(107f), storyRing = true) { onOpenProfile(post.username) }
                     Column(Modifier.weight(1f).clickable { onOpenProfile(post.username) }) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(post.displayName.ifBlank { post.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            Text(post.displayName.ifBlank { post.username }, color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             if (post.verified) QinblyVerifiedBadge(18.dp)
                         }
                         if (post.authorCity.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -6647,15 +6647,14 @@ private fun QinblyPostCard(
                         Text(
                             post.displayName.ifBlank { post.username }.ifBlank { QinblyBrand.Name },
                             color = RemoteAppearance.feedTextColor, fontSize = 17.sp, lineHeight = 21.sp,
-                            fontWeight = FontWeight.Medium, fontFamily = nameFontFamily(nameFontStyle),
+                            fontWeight = FontWeight.SemiBold, fontFamily = nameFontFamily(nameFontStyle),
                             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false).clickable { if (post.username.isNotBlank()) onOpenProfile(post.username) }
                         )
                         if (post.verified) { Spacer(Modifier.width(4.dp)); QinblyVerifiedBadge(17.dp) }
                     }
                     if (post.repostedByUsername.isBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        LivePostTime(post.createdAt, headSecondary, short = true, fontSizeSp = 15f, suffix = " ·")
-                        Icon(Icons.Outlined.Language, contentDescription = "Público", tint = headSecondary, modifier = Modifier.size(15.dp))
+                        LivePostTime(post.createdAt, headSecondary, short = false, fontSizeSp = 15f)
                     }
                     if (post.repostedByUsername.isNotBlank()) QinblyPostTimeLine(post, headSecondary, onOpenProfile)
                 }
