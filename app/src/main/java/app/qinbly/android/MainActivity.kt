@@ -3656,6 +3656,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
     Box(Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }, color = Night, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxSize()) {
+                var fieldFocused by remember { mutableStateOf(false) }
                 var queryField by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))) }
                 LaunchedEffect(query) {
                     if (query != queryField.text) queryField = androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))
@@ -3682,7 +3683,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                                 cursorBrush = androidx.compose.ui.graphics.SolidColor(QinblyBrand.Accent),
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { saveHistory(query) }),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().onFocusChanged { fieldFocused = it.isFocused }
                             )
                         }
                         if (query.isNotEmpty()) Box(
@@ -3729,7 +3730,7 @@ private fun SearchUsersDialog(searchContext: String, onDismiss: () -> Unit, onOp
                 val bottomPad = 20.dp + qinblyNavBarPadding()
                 when {
                     !searching && activeTab != "Hashtags" -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPad)) {
-                        if (history.isNotEmpty() && (activeTab == "Todos" || searchContext == "messages")) {
+                        if (history.isNotEmpty() && (activeTab == "Todos" || searchContext == "messages") && (fieldFocused || searchContext == "messages")) {
                             item {
                                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text("Recentes", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
