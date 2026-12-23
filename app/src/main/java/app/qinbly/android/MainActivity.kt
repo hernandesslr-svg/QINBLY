@@ -1230,7 +1230,7 @@ private fun QinblyCollapsibleText(
 
 /** Fonte própria do app, Qinbly Sans (derivada da Hanken Grotesk, licença OFL em licenses/QinblySans-OFL.txt). Usada nos textos e legendas das publicações. */
 // Fonte padrão do Android (a mesma da tela de atualização do app), em todo o aplicativo.
-private val QinblySans: androidx.compose.ui.text.font.FontFamily = androidx.compose.ui.text.font.FontFamily.Default
+private val QinblySans: androidx.compose.ui.text.font.FontFamily get() = QinblyFont
 
 /** Fundos coloridos da publicação de texto: 1..6 (0 = sem fundo). Mesma paleta no editor e no feed. */
 private val QinblyTextBgPairs = listOf(
