@@ -74,22 +74,25 @@ internal fun rememberQinblyPhotoLauncher(onCamera: (() -> Unit)? = null, onResul
 
 /** Várias fotos (até max). Recebe lista vazia se a pessoa fechou sem escolher. */
 @Composable
-internal fun rememberQinblyMultiPhotoLauncher(max: Int, onCamera: (() -> Unit)? = null, locked: () -> List<Uri> = { emptyList() }, onResult: (List<Uri>) -> Unit): QinblyPhotoLauncher {
+internal fun rememberQinblyMultiPhotoLauncher(max: Int, onCamera: (() -> Unit)? = null, locked: () -> List<Uri> = { emptyList() }, allowVideo: () -> Boolean = { false }, onResult: (List<Uri>) -> Unit): QinblyPhotoLauncher {
     var open by remember { mutableStateOf(false) }
     var lockedAtOpen by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var videoAtOpen by remember { mutableStateOf(false) }
     val lockedNow by androidx.compose.runtime.rememberUpdatedState(locked)
+    val videoNow by androidx.compose.runtime.rememberUpdatedState(allowVideo)
     if (open) QinblyPhotoPickerDialog(
-        max = max.coerceAtLeast(2), onCamera = onCamera, locked = lockedAtOpen,
+        max = max.coerceAtLeast(2), onCamera = onCamera, locked = lockedAtOpen, allowVideo = videoAtOpen,
         onDone = { open = false; onResult(it) },
         onClose = { open = false; onResult(emptyList()) },
         onCameraHandled = { open = false }
     )
-    return remember { QinblyPhotoLauncher { lockedAtOpen = lockedNow(); open = true } }
+    return remember { QinblyPhotoLauncher { lockedAtOpen = lockedNow(); videoAtOpen = videoNow(); open = true } }
 }
 
 @Composable
 private fun QinblyPhotoPickerDialog(
-    max: Int, onCamera: (() -> Unit)?, locked: List<Uri>, onDone: (List<Uri>) -> Unit, onClose: () -> Unit, onCameraHandled: () -> Unit
+    max: Int, onCamera: (() -> Unit)?, locked: List<Uri>, onDone: (List<Uri>) -> Unit, onClose: () -> Unit, onCameraHandled: () -> Unit,
+    allowVideo: Boolean = false
 ) {
     val context = LocalContext.current
     val multi = max > 1
@@ -98,18 +101,18 @@ private fun QinblyPhotoPickerDialog(
     // Fotos que já estão no editor ficam travadas no começo da lista (sempre as primeiras); as novas entram depois.
     val selected = remember { mutableStateListOf<Uri>().also { it.addAll(locked) } }
     var showCamera by remember { mutableStateOf(false) }
-    val perms = if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(android.Manifest.permission.READ_MEDIA_IMAGES)
+    val perms = if (android.os.Build.VERSION.SDK_INT >= 33) (if (allowVideo) arrayOf(android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO) else arrayOf(android.Manifest.permission.READ_MEDIA_IMAGES))
         else arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted = hasGalleryPermission(context) }
     val systemSingle = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) onDone(listOf(uri)) }
     val systemMulti = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(max.coerceAtLeast(2))) { uris -> if (uris.isNotEmpty()) onDone((locked + uris.filter { it !in locked }).take(max)) }
     fun openSystem() {
-        val req = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        val req = PickVisualMediaRequest(if (allowVideo) ActivityResultContracts.PickVisualMedia.ImageAndVideo else ActivityResultContracts.PickVisualMedia.ImageOnly)
         try { if (multi) systemMulti.launch(req) else systemSingle.launch(req) } catch (_: Exception) { }
     }
     LaunchedEffect(Unit) { if (!granted) permissionLauncher.launch(perms) }
     LaunchedEffect(granted) {
-        if (granted) items = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadRecentMedia(context).filter { !it.video } }
+        if (granted) items = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadRecentMedia(context).filter { allowVideo || !it.video } }
     }
     if (showCamera) QinblyCameraCapture(onResult = { u -> showCamera = false; onDone(listOf(u)) }, onDismiss = { showCamera = false })
 
@@ -145,7 +148,7 @@ private fun QinblyPhotoPickerDialog(
                     Box(Modifier.padding(top = 8.dp).width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x66FFFFFF)))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         val hasNew = selected.isNotEmpty() && selected.toList() != locked
-                        Text(if (multi && selected.isNotEmpty()) "${selected.size} selecionada(s)" else "Escolher foto", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                        Text(if (multi && selected.isNotEmpty()) "${selected.size} selecionada(s)" else if (allowVideo) "Escolher foto ou vídeo" else "Escolher foto", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
                             modifier = Modifier.weight(1f))
                         if (multi) Text("Pronto", color = if (!hasNew) Color(0x66FFFFFF) else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
                             modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (!hasNew) Color(0x22FFFFFF) else QinblyBrand.Accent)
@@ -168,10 +171,12 @@ private fun QinblyPhotoPickerDialog(
                         val idx = selected.indexOf(g.uri)
                         Box(Modifier.aspectRatio(1f).clickable {
                             if (!multi) onDone(listOf(g.uri))
+                            else if (g.video) { if (selected.isEmpty()) onDone(listOf(g.uri)) }
                             else if (idx >= 0) selected.remove(g.uri) else if (selected.size < max) selected.add(g.uri)
                         }) {
-                            MediaThumb(g.uri, false, Modifier.fillMaxSize())
-                            if (multi) Box(
+                            MediaThumb(g.uri, g.video, Modifier.fillMaxSize())
+                            if (g.video) QinblyIconOf(QinblyIcon.PlayArrow, Color.White, 20.dp, Modifier.align(Alignment.BottomStart).padding(6.dp))
+                            if (multi && !g.video) Box(
                                 Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape)
                                     .background(if (idx >= 0) QinblyBrand.Accent else Color(0x66000000)),
                                 contentAlignment = Alignment.Center

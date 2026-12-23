@@ -2560,7 +2560,7 @@ private fun QinblyApp() {
                     contentColor = if (videoChrome || navDark) Color.White else Color.Black,
                     tonalElevation = 0.dp,
                     // Na aba Vídeos a barra fica mais baixa, quase rente aos botões do celular.
-                    modifier = Modifier.height(72.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                    modifier = Modifier.height(64.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
                         .then(if (!videoChrome && chatChrome == null) Modifier.drawBehind { drawLine(if (QiblyTheme.dark) QinblyBrand.AccentLine else Color(0xFFE3E6EA), Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx()) } else Modifier)
                 ) {
                     // Pedido vindo da barra do visualizador de foto: faz o mesmo que tocar no botão da barra.
@@ -2586,11 +2586,11 @@ private fun QinblyApp() {
                         unselectedIconColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor,
                         unselectedTextColor = if (videoChrome || navDark) Color.White else if (chatChrome == true) Color(0xFF111111) else navigationUnselectedColor
                     )
-                    NavigationBarItem(selected = onHomeNav, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Descobrir"; tab = 0 }, icon = { QinblyNavPill(onHomeNav, videoChrome) { Icon(if (onHomeNav) QinblyNavHomeFilled else QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(26.dp), tint = navInk) } }, label = qinblyNavLabel("Início", onHomeNav), alwaysShowLabel = true, colors = navColors)
-                    NavigationBarItem(selected = onVideosNav, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (onVideosNav) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Vídeos"; tab = 0 }, icon = { QinblyNavPill(onVideosNav, videoChrome) { Icon(if (onVideosNav) QinblyNavVideosFilled else QinblyNavVideosLine, contentDescription = "Clipes", modifier = Modifier.size(26.dp), tint = navInk) } }, label = qinblyNavLabel("Clipes", onVideosNav), alwaysShowLabel = true, colors = navColors)
+                    NavigationBarItem(selected = onHomeNav, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (tab == 0) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Descobrir"; tab = 0 }, icon = { QinblyNavPill(onHomeNav, videoChrome) { Icon(if (onHomeNav) QinblyNavHomeFilled else QinblyNavHomeLine, contentDescription = "Início", modifier = Modifier.size(26.dp), tint = navInk) } }, label = null, alwaysShowLabel = false, colors = navColors)
+                    NavigationBarItem(selected = onVideosNav, onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; if (onVideosNav) navTopRequest++; QinblyKeep.state("feed.tab", "Descobrir").value = "Vídeos"; tab = 0 }, icon = { QinblyNavPill(onVideosNav, videoChrome) { Icon(if (onVideosNav) QinblyNavVideosFilled else QinblyNavVideosLine, contentDescription = "Clipes", modifier = Modifier.size(26.dp), tint = navInk) } }, label = null, alwaysShowLabel = false, colors = navColors)
                     NavigationBarItem(selected = showSearchDialog, onClick = { QinblyResume.clear(); showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; messageRecipient = ""; showAuth = false; searchFromNav = true; showSearchDialog = true }, icon = {
                         QinblyNavPill(showSearchDialog, videoChrome) { Icon(QinblyNavSearchLine, contentDescription = "Busca", modifier = Modifier.size(26.dp), tint = navInk) }
-                    }, label = qinblyNavLabel("Busca", showSearchDialog), alwaysShowLabel = true, colors = navColors)
+                    }, label = null, alwaysShowLabel = false, colors = navColors)
                     NavigationBarItem(
                         selected = (tab == 1 || showNotifications) && !showSearchDialog,
                         onClick = { QinblyResume.clear(); showSearchDialog = false; showSettings = false; showEditProfile = false; showNotifications = false; publicProfileUsername = ""; showAuth = false; if (tab == 1) navTopRequest++; tab = 1 },
@@ -2621,8 +2621,8 @@ private fun QinblyApp() {
                                 }
                             }
                         },
-                        label = qinblyNavLabel("Mensagens", (tab == 1 || showNotifications) && !showSearchDialog),
-                        alwaysShowLabel = true,
+                        label = null,
+                        alwaysShowLabel = false,
                         colors = navColors
                     )
                     // Perfil: a sua foto numa bolinha (antes ficava no topo do Início). Selecionado: anel ao redor.
@@ -2633,15 +2633,15 @@ private fun QinblyApp() {
                         icon = {
                             val navAvatar = QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty()
                             Box(
-                                Modifier.size(28.dp).then(if (onProfileNav) Modifier.border(2.dp, navInk, CircleShape).padding(2.dp) else Modifier).clip(CircleShape).background(QiblyTheme.soft),
+                                Modifier.size(44.dp).then(if (onProfileNav) Modifier.border(2.dp, navInk, CircleShape).padding(3.dp) else Modifier).clip(CircleShape).background(QiblyTheme.soft),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (navAvatar.isNotBlank()) AsyncImage(model = navAvatar, contentDescription = "Perfil", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                 else QinblyInitialAvatar(loggedInUser.ifBlank { "?" })
                             }
                         },
-                        label = qinblyNavLabel("Perfil", onProfileNav),
-                        alwaysShowLabel = true,
+                        label = null,
+                        alwaysShowLabel = false,
                         colors = navColors
                     )
                 }
@@ -13753,7 +13753,7 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             }
         }
     }
-    val multiPhotoPicker = rememberQinblyMultiPhotoLauncher(6, onCamera = { onSwitchMode("camera") }, locked = { if (addMorePhotos) (if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)) else emptyList() }) { uris ->
+    val multiPhotoPicker = rememberQinblyMultiPhotoLauncher(6, onCamera = { onSwitchMode("camera") }, locked = { if (addMorePhotos) (if (gallerySelection.isNotEmpty()) gallerySelection.toList() else listOfNotNull(sourceUri ?: selectedUri)) else emptyList() }, allowVideo = { !addMorePhotos && !handOffMode }) { uris ->
         if (addMorePhotos) {
             // "+" do editor: a lista escolhida substitui a atual; se a primeira mudou, o editor passa a editar a nova primeira.
             addMorePhotos = false
@@ -13768,6 +13768,17 @@ private fun PostPage(onNotice: (String) -> Unit, onCameraCancelled: () -> Unit, 
             return@rememberQinblyMultiPhotoLauncher
         }
         if (uris.isNotEmpty() && handOff(uris.first())) return@rememberQinblyMultiPhotoLauncher
+        // Um vídeo escolhido na galeria vai sozinho para o editor, como um vídeo da câmera.
+        if (uris.size == 1 && context.contentResolver.getType(uris.first())?.startsWith("video/") == true) {
+            gallerySelection.clear()
+            sourceUri = uris.first()
+            selectedUri = uris.first()
+            selectedType = "vídeo"
+            galleryOpen = false
+            publishSettings = false
+            showComposer = true
+            return@rememberQinblyMultiPhotoLauncher
+        }
         if (uris.isNotEmpty()) {
             gallerySelection.clear()
             gallerySelection.addAll(uris.take(6))
