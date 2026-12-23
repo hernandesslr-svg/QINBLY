@@ -2516,7 +2516,7 @@ private fun QinblyApp() {
     ) {
         val baseDensity = androidx.compose.ui.platform.LocalDensity.current
         androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(baseDensity.density, baseDensity.fontScale * QINBLY_TEXT_SCALE * (if (QiblyTheme.largeText) 1.18f else 1f)),
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(baseDensity.density, /* o tamanho da letra do app não segue a fonte grande do sistema: 14/15/17/18/21 valem como estão na tabela */ QINBLY_TEXT_SCALE * (if (QiblyTheme.largeText) 1.18f else 1f)),
             // Sem o brilho/fundo transparente que aparece ao tocar (quadrado em volta de fotos, botões e linhas) em nenhum lugar do app.
             androidx.compose.foundation.LocalIndication provides QinblyNoIndication,
             androidx.compose.material3.LocalRippleConfiguration provides null
