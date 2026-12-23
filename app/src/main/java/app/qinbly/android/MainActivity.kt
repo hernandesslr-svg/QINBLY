@@ -65,6 +65,7 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.Redeem
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.History
@@ -5246,7 +5247,8 @@ private fun QinblyPostActionBar(
     compact: Boolean = false,
     showSave: Boolean = true,
     showRepostCount: Boolean = true,
-    edgePad: Dp = 10.dp
+    edgePad: Dp = 10.dp,
+    scale: Float = 1f
 ) {
     if (vertical) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -5272,14 +5274,14 @@ private fun QinblyPostActionBar(
         val background = Color.Transparent
         // Mesma fileira do cartão com foto (ícones 28dp, números 15sp, 12dp entre os botões): curtir, comentar, repostar e enviar à esquerda; salvar na ponta direita.
         androidx.compose.runtime.CompositionLocalProvider(
-            LocalQinblyActionIconSize provides 22.dp,
-            LocalQinblyActionTextSize provides 13.sp,
-            LocalQinblyActionHPad provides 4.dp
+            LocalQinblyActionIconSize provides (22 * scale).dp,
+            LocalQinblyActionTextSize provides (13 * scale).sp,
+            LocalQinblyActionHPad provides (4 * scale).dp
         ) {
         Row(
-            modifier.fillMaxWidth().background(background).heightIn(min = 36.dp).padding(horizontal = edgePad),
+            modifier.fillMaxWidth().background(background).heightIn(min = (36 * scale).dp).padding(horizontal = edgePad),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy((10 * scale).dp)
         ) {
             QinblyLikeButton(QinblyEngagement.isLiked(post), QinblyEngagement.likeCount(post), { QinblyEngagement.toggleLike(prefs, post, onNotice) }, tone, false)
             QinblyCommentButton(post.comments, onComment, tone, false)
@@ -5529,6 +5531,7 @@ private fun QinblyPhotoViewerDialog(
             val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QinblyApi.getComments(post.id) }.getOrNull() }
             if (fresh != null) previews = fresh.filter { it.parentId.isBlank() }.take(2)
         }
+        val k = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 393f).coerceIn(1f, 1.7f)
         val postMenu: @Composable () -> Unit = {
             MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurface = QiblyTheme.text, onSurfaceVariant = QiblyTheme.text, surface = QiblyTheme.card)) {
                 QinblyPostMenu(
@@ -5538,38 +5541,48 @@ private fun QinblyPhotoViewerDialog(
                     onReport = { reportPost = post },
                     onBlock = { blockingAuthor = true },
                     onEdit = { editingCaption = true },
+                    horizontalIcon = true,
                     withActions = true, themed = true,
                     onShare = { onShare(post) },
                     saveCurrent = { saveProfilePhotoToDevice(context, images.getOrNull(pager.currentPage).orEmpty().ifBlank { post.mediaUrl }, onNotice) }
                 )
             }
         }
+        val cLikeState = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+        val ownAvatar = remember { QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty() }
+        var previews by remember(post.id) { mutableStateOf(QinblyApi.getCachedComments(post.id).filter { it.parentId.isBlank() }.take(2)) }
+        LaunchedEffect(post.id) {
+            val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QinblyApi.getComments(post.id) }.getOrNull() }
+            if (fresh != null) previews = fresh.filter { it.parentId.isBlank() }.take(2)
+        }
+        val line = QiblyTheme.text.copy(alpha = 0.10f)
         Column(Modifier.fillMaxSize().background(bg).statusBarsPadding()) {
-            // Topo: voltar e "Publicação".
-            Row(Modifier.fillMaxWidth().height(44.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
-                Text("Publicação", color = QiblyTheme.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            // Topo: voltar, "Publicação" e as opções, com uma linha fina embaixo.
+            Row(Modifier.fillMaxWidth().height((46 * k).dp).padding(start = 4.dp, end = (8 * k).dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onDismiss) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text, modifier = Modifier.size((24 * k).dp)) }
+                Text("Publicação", color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = (17 * k).sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
                 postMenu()
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(line))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                // Quem postou: foto, nome com selo, cidade e as opções.
-                Row(Modifier.fillMaxWidth().padding(start = 11.dp, end = 4.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    QiblyAccountAvatar(post.username, post.avatarUrl, 36.dp, storyRing = true) { onOpenProfile(post.username) }
+                // Quem postou: foto com anel, nome com selo, cidade com pino e as opções.
+                Row(Modifier.fillMaxWidth().padding(start = (10 * k).dp, end = (8 * k).dp, top = (8 * k).dp, bottom = (8 * k).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((10 * k).dp)) {
+                    QiblyAccountAvatar(post.username, post.avatarUrl, (46 * k).dp, storyRing = true) { onOpenProfile(post.username) }
                     Column(Modifier.weight(1f).clickable { onOpenProfile(post.username) }) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(post.displayName.ifBlank { post.username }, color = QiblyTheme.text, fontWeight = FontWeight.Medium, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                            if (post.verified) QinblyVerifiedBadge(14.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(post.displayName.ifBlank { post.username }, color = QiblyTheme.text, fontWeight = FontWeight.Bold, fontSize = (15 * k).sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            if (post.verified) QinblyVerifiedBadge((16 * k).dp)
                         }
-                        if (post.authorCity.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = Muted, modifier = Modifier.size(11.dp))
-                            Text(qinblyFullPlace(post.authorCity), color = Muted, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        if (post.authorCity.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = QiblyTheme.text, modifier = Modifier.size((13 * k).dp))
+                            Text(qinblyFullPlace(post.authorCity), color = QiblyTheme.text, fontSize = (12 * k).sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     }
                     postMenu()
                 }
-                // A foto: quadrada (ou 4:5), com o contador "1/N" no canto; passa de lado com o dedo, zoom com dois dedos, toque duplo curte.
+                // A foto ocupa a largura toda, com o contador "1/N"; passa de lado com o dedo, zoom com dois dedos, toque duplo curte.
                 val ratio = (ratios[0] ?: 1f).coerceIn(0.8f, 1f)
-                Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).aspectRatio(ratio).clip(RoundedCornerShape(12.dp))) {
+                Box(Modifier.fillMaxWidth().aspectRatio(ratio).clipToBounds()) {
                     androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
                         Box(
                             Modifier.fillMaxSize().clipToBounds().pointerInput(post.id) {
@@ -5602,85 +5615,95 @@ private fun QinblyPhotoViewerDialog(
                     }
                     QinblyTapHeartLayer(tapHearts, Modifier.matchParentSize())
                     if (images.size > 1) Box(
-                        Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xBF0D0F10)).padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) { Text("${pager.currentPage + 1}/${images.size}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                        Modifier.align(Alignment.TopEnd).padding((12 * k).dp).clip(RoundedCornerShape((18 * k).dp)).background(Color(0xB30D0F10)).padding(horizontal = (12 * k).dp, vertical = (6 * k).dp)
+                    ) { Text("${pager.currentPage + 1}/${images.size}", color = Color.White, fontSize = (14 * k).sp, fontWeight = FontWeight.SemiBold) }
                 }
-                // Curtir, comentar, compartilhar e salvar (os mesmos botões do resto do app).
-                QinblyPostActionBar(post, prefs, QinblyTone.Screen, onNotice, onComment = { onComment(post) }, onShare = { onShare(post) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp), showRepost = false)
+                // Curtir, comentar, compartilhar e salvar.
+                QinblyPostActionBar(post, prefs, QinblyTone.Screen, onNotice, onComment = { onComment(post) }, onShare = { onShare(post) }, modifier = Modifier.fillMaxWidth().padding(top = (6 * k).dp), showRepost = false, edgePad = (12 * k).dp, scale = 1.18f * k)
                 val likeN = QinblyEngagement.likeCount(post)
-                Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp)) {
-                    if (likeN > 0) Text(if (likeN == 1) "Curtido por 1 pessoa" else "Curtido por ${qinblyCount(likeN)} pessoas", color = QiblyTheme.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                    // Legenda e hashtags.
+                Column(Modifier.fillMaxWidth().padding(horizontal = (12 * k).dp)) {
+                    if (likeN > 0) Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            append("Curtido por ")
+                            withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(if (likeN == 1) "1 pessoa" else "${qinblyCount(likeN)} pessoas") }
+                        },
+                        color = QiblyTheme.text, fontSize = (13 * k).sp, modifier = Modifier.padding(top = (6 * k).dp)
+                    )
+                    // Legenda (nome em negrito com selo) e hashtags em azul.
                     val (legend, tags) = remember(post.id) { qinblySplitCaption(post.caption) }
                     val name = post.displayName.ifBlank { post.username }
                     if (legend.isNotBlank()) Text(
                         androidx.compose.ui.text.buildAnnotatedString {
-                            withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)) { append(name) }
+                            withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(name) }
                             if (post.verified) { append(" "); appendInlineContent("vbadge", "[v]") }
                             append("  " + legend)
                         },
                         inlineContent = mapOf("vbadge" to androidx.compose.foundation.text.InlineTextContent(
-                            androidx.compose.ui.text.Placeholder(13.sp, 13.sp, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter)
-                        ) { QinblyVerifiedBadge(13.dp) }),
-                        color = QiblyTheme.text, fontSize = 12.5.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp)
+                            androidx.compose.ui.text.Placeholder((15 * k).sp, (15 * k).sp, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter)
+                        ) { QinblyVerifiedBadge((15 * k).dp) }),
+                        color = QiblyTheme.text, fontSize = (14.5f * k).sp, lineHeight = (19 * k).sp, modifier = Modifier.padding(top = (10 * k).dp)
                     )
-                    if (tags.isNotEmpty()) Text(tags.joinToString(" "), color = QinblyBrand.TextAccent, fontSize = 12.5.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
-                    Box(Modifier.padding(top = 4.dp)) { LivePostTime(post.createdAt, Muted, fontSizeSp = 10.5f) }
-                    // Comentários em destaque.
-                    if (post.comments > 0) Text(
-                        if (post.comments == 1) "Ver 1 comentário" else "Ver todos os ${qinblyCount(post.comments)} comentários",
-                        color = Muted, fontSize = 11.5.sp, modifier = Modifier.padding(top = 10.dp).clickable { onComment(post) }
-                    )
-                    previews.forEach { c ->
-                        val cLiked = cLikeState[c.id] ?: c.likedByMe
-                        Row(Modifier.fillMaxWidth().padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                androidx.compose.ui.text.buildAnnotatedString {
-                                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)) { append(c.displayName.ifBlank { c.username }) }
-                                    append("  " + c.body)
-                                },
-                                color = QiblyTheme.text, fontSize = 11.5.sp, lineHeight = 15.sp, maxLines = 2,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).clickable { onComment(post) }
-                            )
-                            Icon(
-                                if (cLiked) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder, contentDescription = "Curtir comentário",
-                                tint = if (cLiked) QinblyBrand.Liked else Muted,
-                                modifier = Modifier.padding(start = 8.dp).size(16.dp).clickable {
-                                    val token = prefs.getString("token", null)
-                                    if (token.isNullOrBlank()) { onNotice("Entre na sua conta para curtir comentários."); return@clickable }
-                                    val before = cLiked
-                                    cLikeState[c.id] = !before
-                                    Thread {
-                                        try {
-                                            val now = QinblyApi.toggleCommentLike(token, c.id)
-                                            android.os.Handler(android.os.Looper.getMainLooper()).post { cLikeState[c.id] = now }
-                                        } catch (e: Exception) {
-                                            android.os.Handler(android.os.Looper.getMainLooper()).post { cLikeState[c.id] = before; onNotice(e.message ?: "Não foi possível curtir o comentário.") }
-                                        }
-                                    }.start()
-                                }
-                            )
+                    if (tags.isNotEmpty()) Text(tags.joinToString(" "), color = QinblyBrand.TextAccent, fontSize = (14.5f * k).sp, lineHeight = (19 * k).sp, modifier = Modifier.padding(top = (4 * k).dp))
+                    Box(Modifier.padding(top = (6 * k).dp)) { LivePostTime(post.createdAt, Muted, fontSizeSp = 12f * k) }
+                }
+                if (post.comments > 0 || previews.isNotEmpty()) {
+                    Box(Modifier.fillMaxWidth().padding(top = (10 * k).dp).height(1.dp).background(line))
+                    Column(Modifier.fillMaxWidth().padding(horizontal = (12 * k).dp, vertical = (8 * k).dp)) {
+                        if (post.comments > 0) Text(
+                            if (post.comments == 1) "Ver 1 comentário" else "Ver todos os ${qinblyCount(post.comments)} comentários",
+                            color = Muted, fontSize = (13.5f * k).sp, modifier = Modifier.clickable { onComment(post) }
+                        )
+                        previews.forEach { c ->
+                            val cLiked = cLikeState[c.id] ?: c.likedByMe
+                            Row(Modifier.fillMaxWidth().padding(top = (8 * k).dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    androidx.compose.ui.text.buildAnnotatedString {
+                                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(c.displayName.ifBlank { c.username }) }
+                                        append("  " + c.body)
+                                    },
+                                    color = QiblyTheme.text, fontSize = (14 * k).sp, lineHeight = (18 * k).sp, maxLines = 2,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).clickable { onComment(post) }
+                                )
+                                Icon(
+                                    if (cLiked) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder, contentDescription = "Curtir comentário",
+                                    tint = if (cLiked) QinblyBrand.Liked else Muted,
+                                    modifier = Modifier.padding(start = 8.dp).size((20 * k).dp).clickable {
+                                        val token = prefs.getString("token", null)
+                                        if (token.isNullOrBlank()) { onNotice("Entre na sua conta para curtir comentários."); return@clickable }
+                                        val before = cLiked
+                                        cLikeState[c.id] = !before
+                                        Thread {
+                                            try {
+                                                val now = QinblyApi.toggleCommentLike(token, c.id)
+                                                android.os.Handler(android.os.Looper.getMainLooper()).post { cLikeState[c.id] = now }
+                                            } catch (e: Exception) {
+                                                android.os.Handler(android.os.Looper.getMainLooper()).post { cLikeState[c.id] = before; onNotice(e.message ?: "Não foi possível curtir o comentário.") }
+                                            }
+                                        }.start()
+                                    }
+                                )
+                            }
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
                 }
+                Spacer(Modifier.height(12.dp))
             }
-            // Campo para comentar (fixo embaixo).
-            Box(Modifier.fillMaxWidth().height(1.dp).background(QiblyTheme.text.copy(alpha = 0.08f)))
-            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Box(Modifier.size(34.dp).border(1.5.dp, QiblyTheme.text.copy(alpha = 0.55f), CircleShape).padding(3.dp).clip(CircleShape)) {
+            // Campo para comentar (fixo embaixo), com a sua foto, a carinha e o presente.
+            Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = (12 * k).dp, vertical = (10 * k).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((10 * k).dp)) {
+                Box(Modifier.size((46 * k).dp).border(2.dp, QiblyTheme.text.copy(alpha = 0.5f), CircleShape).padding(4.dp).clip(CircleShape)) {
                     if (ownAvatar.isNotBlank()) AsyncImage(model = ownAvatar, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     else QinblyInitialAvatar(currentUsername.removePrefix("@"))
                 }
                 Row(
-                    Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(18.dp)).border(1.dp, QiblyTheme.text.copy(alpha = 0.14f), RoundedCornerShape(18.dp)).clickable { onComment(post) }.padding(horizontal = 14.dp),
+                    Modifier.weight(1f).height((42 * k).dp).clip(RoundedCornerShape((21 * k).dp)).border(1.dp, QiblyTheme.text.copy(alpha = 0.16f), RoundedCornerShape((21 * k).dp)).clickable { onComment(post) }.padding(horizontal = (16 * k).dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Adicione um comentário...", color = Muted, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                    Icon(Icons.Outlined.EmojiEmotions, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp))
+                    Text("Adicione um comentário...", color = Muted, fontSize = (14 * k).sp, modifier = Modifier.weight(1f))
+                    Icon(Icons.Outlined.EmojiEmotions, contentDescription = null, tint = QiblyTheme.text, modifier = Modifier.size((24 * k).dp))
                 }
-                Icon(Icons.Outlined.CardGiftcard, contentDescription = null, tint = Muted, modifier = Modifier.size(22.dp).clickable { onComment(post) })
+                Icon(Icons.Outlined.Redeem, contentDescription = null, tint = QiblyTheme.text, modifier = Modifier.size((28 * k).dp).clickable { onComment(post) })
             }
         }
         if (editingCaption) QinblyEditCaptionDialog(post, prefs, onNotice, onDismiss = { editingCaption = false }, onDeleted = { onDismiss() }) { _ -> editingCaption = false; onDismiss() }
@@ -7031,6 +7054,7 @@ private fun QinblyPostMenu(
     onEdit: () -> Unit,
     barsIcon: Boolean = false,
     equalsIcon: Boolean = false,
+    horizontalIcon: Boolean = false,
     withActions: Boolean = false,
     themed: Boolean = false,
     onShare: (() -> Unit)? = null,
@@ -7076,6 +7100,7 @@ private fun QinblyPostMenu(
         IconButton(onClick = { expanded = true }) {
             if (equalsIcon) QinblyEqualsIcon(tint ?: QiblyTheme.text, scale = 0.72f)
             else if (barsIcon) QinblyMenuBarsIcon(qinblyIconTint(QinblyTone.Feed))
+            else if (horizontalIcon) Icon(Icons.Default.MoreHoriz, contentDescription = "Opções da publicação", tint = tint ?: QiblyTheme.text)
             else if (tint != null) Icon(Icons.Default.MoreVert, contentDescription = "Opções da publicação", tint = tint)
             else Icon(Icons.Default.MoreVert, contentDescription = "Opções da publicação")
         }
