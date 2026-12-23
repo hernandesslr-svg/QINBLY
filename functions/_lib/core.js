@@ -80,12 +80,20 @@ export const verifyJwt = async (env, token) => {
 export const tokenOf = (req) => (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
 
 /** Usuario logado a partir do token Bearer, ou null. */
+// A conta confirmada fica 30 s na memória do servidor: cada tela faz várias chamadas seguidas e antes cada uma
+// gastava uma ida ao banco só para reconfirmar que a conta existe. (A assinatura e a validade do token continuam sendo conferidas todas as vezes.)
+const accountSeen = new Map();
+const ACCOUNT_TTL_MS = 30_000;
 export const authUser = async (env, token) => {
   if (!token) return null;
   const p = await verifyJwt(env, token);
   if (!p || p.role !== "authenticated" || !p.sub) return null;
+  const hit = accountSeen.get(p.sub);
+  if (hit && Date.now() - hit.at < ACCOUNT_TTL_MS) return { id: hit.id, email: hit.email, sid: p.sid || "" };
   const acc = await env.DB.prepare("SELECT id, email FROM accounts WHERE id = ?").bind(p.sub).first();
-  if (!acc) return null;
+  if (!acc) { accountSeen.delete(p.sub); return null; }
+  if (accountSeen.size > 500) accountSeen.clear();
+  accountSeen.set(p.sub, { id: acc.id, email: acc.email || "", at: Date.now() });
   return { id: acc.id, email: acc.email || "", sid: p.sid || "" };
 };
 

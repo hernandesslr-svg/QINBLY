@@ -163,11 +163,12 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       ]);
       const viewCount = new Map<string, number>();
       for (const v of (viewRows || [])) viewCount.set(v.post_id, (viewCount.get(v.post_id) || 0) + 1);
-      const tagProfiles = await profilesByIds((tagRows || []).map((t: any) => t.tagged_user_id));
       // Os 3 últimos que curtiram cada publicação (bolinhas "Curtido por").
       const recentLikers = new Map<string, string[]>();
       for (const l of (likes || [])) { const arr = recentLikers.get(l.post_id) || []; if (arr.length < 3) { arr.push(l.user_id); recentLikers.set(l.post_id, arr); } }
-      const likerProfiles = await profilesByIds([...recentLikers.values()].flat());
+      // Marcados e quem curtiu: uma única busca de perfis (antes eram duas, uma depois da outra).
+      const tagProfiles = await profilesByIds([...(tagRows || []).map((t: any) => t.tagged_user_id), ...[...recentLikers.values()].flat()]);
+      const likerProfiles = tagProfiles;
       const cnt = (list: any[], key: string, id: string) => (list || []).filter((x) => x[key] === id).length;
       return rows.map((p) => {
         const mine = (list: any[], key: string) => !!viewerId && (list || []).some((x) => x[key] === p.id && x.user_id === viewerId);
