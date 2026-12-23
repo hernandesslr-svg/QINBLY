@@ -8330,17 +8330,17 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
                 if (selectedFeedTab == "Descobrir" || selectedFeedTab == "Seguindo") item(key = "home-composer") {
                     Column {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 11.dp).padding(top = 7.dp, bottom = 8.dp).height(35.dp).clip(RoundedCornerShape(18.dp))
-                                .background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(18.dp))
+                            Modifier.fillMaxWidth().padding(horizontal = 11.dp).padding(top = 7.dp, bottom = 8.dp).height(44.dp).clip(RoundedCornerShape(22.dp))
+                                .background(QiblyTheme.card).border(1.dp, QiblyTheme.border, RoundedCornerShape(22.dp))
                                 .clickable(onClickLabel = "Escrever publicação") { onCreateWith("text", "") }.padding(start = 5.dp, end = 12.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             val myAv = QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty()
-                            Box(Modifier.size(26.dp).clip(CircleShape).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(32.dp).clip(CircleShape).background(QiblyTheme.soft), contentAlignment = Alignment.Center) {
                                 if (myAv.isNotBlank()) AsyncImage(model = myAv, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                 else QinblyInitialAvatar(currentUsername.ifBlank { "?" })
                             }
-                            Text("No que você está pensando?", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                            Text("No que você está pensando?", color = RemoteAppearance.feedSecondaryTextColor, fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
                             Icon(Icons.Outlined.PhotoLibrary, contentDescription = "Galeria", tint = RemoteAppearance.feedTextColor, modifier = Modifier.size(20.dp).clickable { onCreateWith("gallery", "") })
                             Icon(Icons.Outlined.PhotoCamera, contentDescription = "Câmera", tint = RemoteAppearance.feedTextColor, modifier = Modifier.size(20.dp).clickable { onCreateWith("camera", "") })
                         }
