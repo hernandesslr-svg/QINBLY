@@ -256,7 +256,7 @@ internal fun QinblyGrayButton(label: String, modifier: Modifier = Modifier, fill
     val bg = if (filled) QinblyBrand.Action else if (QiblyTheme.dark) Color(0x1AFFFFFF) else Color(0xFFF2F2F4)
     val shape = RoundedCornerShape(19.dp)
     Box(modifier.height(38.dp).clip(shape).background(bg).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = if (filled) Color.White else RemoteAppearance.screenTextColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = if (filled) Color.White else RemoteAppearance.screenTextColor, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
