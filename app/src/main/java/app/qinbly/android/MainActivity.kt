@@ -8088,7 +8088,7 @@ private fun FeedPage(scrollToTopRequest: Int, onlineUsers: Int, currentUsername:
         // Topo (igual à foto): só três botões redondos. Lápis (escrever) à esquerda; busca e sino (notificações) à direita. Na aba Vídeos somem, mas o espaço fica.
         if (onVideoTab) Spacer(Modifier.fillMaxWidth().height(44.dp)) else Column(Modifier.fillMaxWidth()) {
             // Esboço: linha de cima de 44 dp com a bolinha do perfil (36 dp) na direita; logo embaixo, só os letreiros "Para você" e "Seguindo".
-            Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(68.dp).padding(start = 18.dp, end = 12.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
                 val myAvatar = QinblyStoryRings.trayCache.firstOrNull { it.mine }?.avatarUrl.orEmpty()
                 Box(Modifier.size(46.dp).clip(CircleShape).background(QiblyTheme.soft).clickable(onClickLabel = "Abrir perfil") { onGoTab(4) }, contentAlignment = Alignment.Center) {
