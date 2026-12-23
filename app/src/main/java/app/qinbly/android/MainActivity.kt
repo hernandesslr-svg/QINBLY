@@ -4777,6 +4777,19 @@ private data class OwnProfileSnapshot(
     val frame: Int, val joined: String, val posts: List<QinblyApi.PostSummary>
 )
 
+/** Legenda/mídia editada: aparece na hora em todas as telas abertas (feed, perfil, publicação aberta), sem atualizar. */
+internal object QinblyPostEdits {
+    val version = androidx.compose.runtime.mutableIntStateOf(0)
+    private val edits = HashMap<String, QinblyApi.PostSummary>()
+    fun record(updated: QinblyApi.PostSummary) { edits[updated.id] = updated; version.intValue = version.intValue + 1 }
+    fun merge(p: QinblyApi.PostSummary): QinblyApi.PostSummary {
+        val e = edits[p.id] ?: return p
+        return p.copy(caption = e.caption, mediaUrl = e.mediaUrl, mediaUrls = e.mediaUrls, mediaType = e.mediaType, musicTitle = e.musicTitle, musicArtist = e.musicArtist, musicUrl = e.musicUrl)
+    }
+    @androidx.compose.runtime.Composable
+    fun latest(p: QinblyApi.PostSummary): QinblyApi.PostSummary { version.intValue; return merge(p) }
+}
+
 private object QinblyCache {
     var feed: List<QinblyApi.PostSummary> = emptyList()
     /** Hora (ms) da última vez que o feed veio do servidor; evita buscar de novo ao só trocar de aba. */
@@ -4796,6 +4809,13 @@ private object QinblyCache {
         context.getSharedPreferences("qbly_local_cache", android.content.Context.MODE_PRIVATE).edit().remove("feed_posts_v2").apply()
     }
     /** Publicação apagada some de todas as cópias em memória (feed, meu perfil e perfis já abertos). */
+    /** Legenda editada: troca a publicação em todas as cópias em memória. */
+    fun updatePost(updated: QinblyApi.PostSummary) {
+        fun fix(p: QinblyApi.PostSummary) = if (p.id == updated.id) QinblyPostEdits.merge(p.copy(caption = updated.caption, mediaUrl = updated.mediaUrl, mediaUrls = updated.mediaUrls, mediaType = updated.mediaType)) else p
+        feed = feed.map(::fix)
+        own = own?.let { o -> o.copy(posts = o.posts.map(::fix)) }
+        profiles.keys.toList().forEach { k -> profiles[k]?.let { (info, list) -> profiles[k] = info to list.map(::fix) } }
+    }
     fun forgetPost(id: String) {
         feed = feed.filterNot { it.id == id }
         own = own?.let { o -> if (o.posts.any { it.id == id }) o.copy(posts = o.posts.filterNot { it.id == id }, postsCount = maxOf(0, o.postsCount - 1)) else o }
@@ -5493,7 +5513,7 @@ private fun QinblyViewerNavBar(onGo: (String) -> Unit) {
  */
 @Composable
 private fun QinblyPhotoViewerDialog(
-    post: QinblyApi.PostSummary,
+    postIn: QinblyApi.PostSummary,
     prefs: android.content.SharedPreferences,
     currentUsername: String,
     onNotice: (String) -> Unit,
@@ -5502,6 +5522,7 @@ private fun QinblyPhotoViewerDialog(
     onShare: (QinblyApi.PostSummary) -> Unit,
     onOpenProfile: (String) -> Unit
 ) {
+    val post = QinblyPostEdits.latest(postIn)
     val context = androidx.compose.ui.platform.LocalContext.current
     val images = remember(post.id) { post.mediaUrls.ifEmpty { listOf(post.mediaUrl) }.filter { it.isNotBlank() } }
     var menuOpen by remember { mutableStateOf(false) }
@@ -5754,7 +5775,7 @@ private fun QinblyPhotoViewerDialog(
                 Icon(Icons.Outlined.Redeem, contentDescription = null, tint = QiblyTheme.text, modifier = Modifier.size(26.dp).clickable { onComment(post) })
             }
         }
-        if (editingCaption) QinblyEditCaptionDialog(post, prefs, onNotice, onDismiss = { editingCaption = false }, onDeleted = { onDismiss() }) { _ -> editingCaption = false; onDismiss() }
+        if (editingCaption) QinblyEditCaptionDialog(post, prefs, onNotice, onDismiss = { editingCaption = false }, onDeleted = { onDismiss() }) { _ -> editingCaption = false }
         if (blockingAuthor) AlertDialog(
             shape = RoundedCornerShape(28.dp),
             onDismissRequest = { blockingAuthor = false },
@@ -6607,6 +6628,7 @@ private fun QinblyPostCard(
     badge: String? = null,
     smallVideo: Boolean = false
 ) {
+    @Suppress("NAME_SHADOWING") val post = QinblyPostEdits.latest(post)
     val context = androidx.compose.ui.platform.LocalContext.current
     var editingCaption by remember(post.id) { mutableStateOf(false) }
     var reportingPost by remember(post.id) { mutableStateOf(false) }
@@ -7391,7 +7413,7 @@ private fun QinblyEditCaptionDialog(
         Thread {
             try {
                 val updated = QinblyApi.editPostFull(token, post.id, qinblyAttachMusic(text.trim(), post.music()), null, "", false)
-                android.os.Handler(android.os.Looper.getMainLooper()).post { busy = false; onSaved(updated); onNotice("Publicação atualizada."); onDismiss() }
+                android.os.Handler(android.os.Looper.getMainLooper()).post { busy = false; QinblyPostEdits.record(updated); QinblyCache.updatePost(updated); onSaved(updated); onNotice("Publicação atualizada."); onDismiss() }
             } catch (e: Exception) {
                 android.os.Handler(android.os.Looper.getMainLooper()).post { busy = false; onNotice(e.message ?: "Não foi possível salvar.") }
             }
