@@ -3000,9 +3000,8 @@ private fun NotificationsPage(
             }
         }
     }
-    // Fundo com um brilho roxo no alto (em vez de tudo preto/branco liso).
-    val glowTop = if (QiblyTheme.dark) Color(0xFF2E1065) else Color(0xFFE9DDFF)
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to glowTop, 0.5f to QiblyTheme.background)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+    // Fundo liso, na cor padrão do app (sem brilho roxo/rosa).
+    Column(Modifier.fillMaxSize().background(QiblyTheme.background).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = QiblyTheme.text) }
             Text("Atividade", color = QiblyTheme.text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
