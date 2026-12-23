@@ -5621,13 +5621,33 @@ private fun QinblyPhotoViewerDialog(
                 QinblyPostActionBar(post, prefs, QinblyTone.Screen, onNotice, onComment = { onComment(post) }, onShare = { onShare(post) }, modifier = Modifier.fillMaxWidth().padding(top = mdp(20f)), showRepost = false, edgePad = mdp(24f), scale = 24f / 22f, iconSizeOverride = 24.dp, textSizeOverride = 14.sp)
                 val likeN = QinblyEngagement.likeCount(post)
                 Column(Modifier.fillMaxWidth().padding(horizontal = mdp(36f))) {
-                    if (likeN > 0) Text(
-                        androidx.compose.ui.text.buildAnnotatedString {
-                            append("Curtido por ")
-                            withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Medium)) { append(if (likeN == 1) "1 pessoa" else "${qinblyCount(likeN)} pessoas") }
-                        },
-                        color = QiblyTheme.text, fontSize = 14.sp, modifier = Modifier.padding(top = mdp(18f))
-                    )
+                    if (likeN > 0) Row(Modifier.fillMaxWidth().padding(top = mdp(18f)), verticalAlignment = Alignment.CenterVertically) {
+                        val shown = post.likers.take(3)
+                        if (shown.isNotEmpty()) {
+                            Box(Modifier.width(mdp(40f + 24f * (shown.size - 1))).height(mdp(40f))) {
+                                shown.forEachIndexed { i, (lu, la) ->
+                                    Box(Modifier.offset(x = mdp(24f * i)).size(mdp(40f)).clip(CircleShape).background(QiblyTheme.background).padding(mdp(2f))) {
+                                        QiblyAccountAvatar(lu, la, mdp(36f)) { onOpenProfile(lu) }
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.width(mdp(12f)))
+                        }
+                        Text(
+                            androidx.compose.ui.text.buildAnnotatedString {
+                                append("Curtido por ")
+                                val first = shown.firstOrNull()?.first
+                                if (first != null) {
+                                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Medium)) { append(first) }
+                                    if (likeN > 1) {
+                                        append(" e ")
+                                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Medium)) { append(if (likeN == 2) "outra pessoa" else "outras ${qinblyCount(likeN - 1)} pessoas") }
+                                    }
+                                } else withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Medium)) { append(if (likeN == 1) "1 pessoa" else "${qinblyCount(likeN)} pessoas") }
+                            },
+                            color = QiblyTheme.text, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
                     // Legenda (nome em negrito com selo) e hashtags em azul.
                     val (legend, tags) = remember(post.id) { qinblySplitCaption(post.caption) }
                     val name = post.displayName.ifBlank { post.username }

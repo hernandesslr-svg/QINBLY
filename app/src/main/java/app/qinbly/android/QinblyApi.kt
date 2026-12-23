@@ -235,7 +235,9 @@ object QinblyApi {
         /** Cidade de quem postou (só preenchida no Perto de mim). */
         val authorCity: String = "",
         /** Preenchido quando o post aparece no feed porque alguém que você segue repostou. */
-        val repostedByUsername: String = "", val repostedByName: String = "", val repostedByAvatar: String = "", val repostedAt: String = ""
+        val repostedByUsername: String = "", val repostedByName: String = "", val repostedByAvatar: String = "", val repostedAt: String = "",
+        /** Os 3 últimos que curtiram (usuário, foto): as bolinhas do "Curtido por". */
+        val likers: List<Pair<String, String>> = emptyList()
     )
 
     /** Converte uma publicação do JSON da API. `fallback` (dono do perfil) preenche o autor quando a lista não o traz. */
@@ -279,7 +281,8 @@ object QinblyApi {
         repostedByUsername = post.optJSONObject("repostedBy")?.optString("username").orEmpty(),
         repostedByName = post.optJSONObject("repostedBy")?.optString("displayName").orEmpty(),
         repostedByAvatar = post.optJSONObject("repostedBy")?.optString("avatarUrl").orEmpty(),
-        repostedAt = post.optString("repostedAt")
+        repostedAt = post.optString("repostedAt"),
+        likers = post.optJSONArray("likers")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { it.optString("username") to it.optString("avatarUrl") }.filter { it.first.isNotBlank() } } ?: emptyList()
             )
     }
 

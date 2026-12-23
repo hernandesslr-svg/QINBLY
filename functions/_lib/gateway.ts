@@ -152,7 +152,7 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
       if (!rows.length) return [];
       const f = inList(rows.map((r) => r.id));
       const [likes, comms, reps, saved, votes, tagRows, following] = await Promise.all([
-        rest(`post_likes?post_id=in.(${f})&select=post_id,user_id`),
+        rest(`post_likes?post_id=in.(${f})&select=post_id,user_id,created_at&order=created_at.desc`),
         rest(`comments?post_id=in.(${f})&select=post_id`),
         rest(`post_reposts?original_post_id=in.(${f})&select=original_post_id,user_id`),
         viewerId ? rest(`saved_posts?post_id=in.(${f})&user_id=eq.${viewerId}&select=post_id`) : [],
@@ -161,6 +161,10 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
         myFollowing([...new Set(rows.map((r) => r.user_id).filter(Boolean))]),
       ]);
       const tagProfiles = await profilesByIds((tagRows || []).map((t: any) => t.tagged_user_id));
+      // Os 3 últimos que curtiram cada publicação (bolinhas "Curtido por").
+      const recentLikers = new Map<string, string[]>();
+      for (const l of (likes || [])) { const arr = recentLikers.get(l.post_id) || []; if (arr.length < 3) { arr.push(l.user_id); recentLikers.set(l.post_id, arr); } }
+      const likerProfiles = await profilesByIds([...recentLikers.values()].flat());
       const cnt = (list: any[], key: string, id: string) => (list || []).filter((x) => x[key] === id).length;
       return rows.map((p) => {
         const mine = (list: any[], key: string) => !!viewerId && (list || []).some((x) => x[key] === p.id && x.user_id === viewerId);
@@ -174,6 +178,7 @@ export async function handleApi(req: Request, env: any): Promise<Response> {
           scheduledAt: p.publish_at && Date.parse(p.publish_at) > Date.now() ? p.publish_at : "",
           author: authorDto(p.profiles), authorId: p.user_id,
           likes: cnt(likes, "post_id", p.id), comments: cnt(comms, "post_id", p.id),
+          likers: (recentLikers.get(p.id) || []).map((uid) => authorDto(likerProfiles.get(uid))).filter((u: any) => u.username),
           likedByMe: mine(likes, "post_id"), savedByMe: !!viewerId && (saved || []).some((x: any) => x.post_id === p.id),
           repostedByMe: mine((reps || []).map((r: any) => ({ post_id: r.original_post_id, user_id: r.user_id })), "post_id"),
           reposts: cnt(reps, "original_post_id", p.id),
