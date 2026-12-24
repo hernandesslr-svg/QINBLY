@@ -9215,9 +9215,12 @@ private fun MessagesPage(scrollToTopRequest: Int, recipientUsername: String, onS
     var sending by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf("Todas") }
     // Avisos ainda não vistos (mesma conta do antigo sino do Início): aparecem na linha "Notificações" daqui.
-    var unreadNotifications by remember { mutableIntStateOf(0) }
-    var notifList by remember { mutableStateOf<List<QinblyApi.NotificationSummary>>(emptyList()) }
-    var notifSeen by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Começa com os avisos da última vez (guardados no aparelho): as linhas "Novos seguidores / Atividade / Sistema" já abrem preenchidas, sem piscar "Nenhum aviso".
+    val notifStart = remember { if (prefs.getString("token", null).isNullOrBlank()) emptyList() else QinblyApi.getCachedNotifications() }
+    val seenStart = remember { context.getSharedPreferences("qinbly_session", android.content.Context.MODE_PRIVATE).byAccount().getStringSet("notif_seen_ids", emptySet()).orEmpty() }
+    var unreadNotifications by remember { mutableIntStateOf(notifStart.count { it.readAt.isBlank() && it.kind != "message" && it.id !in seenStart }) }
+    var notifList by remember { mutableStateOf<List<QinblyApi.NotificationSummary>>(notifStart) }
+    var notifSeen by remember { mutableStateOf<Set<String>>(seenStart) }
     LaunchedEffect(prefs.getString("token", null)) {
         val token = prefs.getString("token", null)
         if (token.isNullOrBlank()) {
